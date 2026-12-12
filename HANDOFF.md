@@ -1,0 +1,236 @@
+# Gameday — handoff guide for the next AI
+
+Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
+
+Last updated: Dec 11, 2026 (Stage 4.8 shipped). Live version `1797045xxx`+ (see latest publish).
+
+---
+
+## 1. What this is
+
+**Gameday** is a personal college football video game that runs in a web browser. It's built and played on a phone (iPhone Duo foldable, folded and unfolded), iPad and laptop. It is **not for sale**. The owner plays it and may share it with a few friends.
+
+North star: **EA College Football 27's world and presentation, with arcade-style play on the field** (Retro Bowl / Dimes). Three modes that must feel fundamentally different: **Exhibition**, **Road to Glory** (high school QB → college → Heisman) and **Dynasty** (head coach).
+
+- Live game (public link): https://claude.ai/artifact/UALdcZ31cVY23adwXNPTav
+- It's a claude.ai **artifact** (a hosted web page). Artifact slug: `dbf48933-8519-445d-b3ab-7250a6243457`. Its sharing is set to **public** (anyone with the link).
+- If you're a Claude session with the artifact tools, republish with `publish_files` (mode `patch`, `shared_live: "public"`, `artifact_title: "Gameday"`). Only the owner's account can publish to that artifact. If you can't, host the folder anywhere static (Vercel, Netlify, GitHub Pages). The owner already uses Vercel.
+
+## 2. Files (everything is in this folder)
+
+| File | What it does |
+|---|---|
+| `index.html` | All screens (menu, matchup setup, game) and all CSS. Loads fonts from Google Fonts (Barlow Condensed, Archivo Narrow). |
+| `teams.js` | `window.FBS`: all 138 FBS programs in their 2026 conferences (school, mascot, abbreviation, color, made-up historical prestige 1–100), conference game counts, P4/G6 lists. Exhibition ratings come from prestige. |
+| `season.js` | `window.Season`: league + season engine. Yearly ratings from current prestige plus variance (realism level 1–5), schedules (conference + non-conference, independents scheduled first), weekly sims (full play-by-play engine for every game), Elo-based Top 25, conference standings and title games, the 12-team CFP (2026 rules), ~32 named bowls, season stat leaders, history, prestige that moves with results. |
+| `world.js` | `window.World`: real-world layer. School states + regions (recruiting distance), 55 rivalries with names/trophies (`RIV`, `protected` = scheduled every year), bowl conference tie-ins (`BOWLS`), the 32 NFL teams, and real history: every Heisman winner 1935–2025 with a stat line (from Sports Reference's Heisman page) and every national champion 1936–2025 (AP through 1997, then BCS/CFP; splits shown as "A / B"). |
+| `awards.js` | `window.Awards`: the full awards slate (Heisman + finalists, Maxwell, Walter Camp, O'Brien, Unitas, Doak Walker, Biletnikoff, Mackey, Outland, Rimington, Bednarik, Nagurski, Butkus, Thorpe, Hendricks, Groza, Ray Guy, Burlsworth), All-American and All-Conference first teams, the weekly Heisman watch, and the record book (`L.rb`: program totals, single-season and single-game top 5s, rivalry series, draft counts). |
+| `dynasty.js` | `window.Dyn`: Dynasty mode engine. 45-man rosters for all 138 programs, lineups and the depth chart, team ratings from starters, the weekly recruiting board (1,650 recruits a year, interest race against the leading school, your staff spending unused hours), Coach of the Year, trophies, job security, firings, job offers, the AI coaching carousel, the offseason (graduation, early draft, transfers, development), the transfer portal and signing day. |
+| `lz.js` | lz-string 1.5.0 (MIT), bundled locally. Compresses saves (a dynasty is about 800 KB of data, about 170 KB packed). |
+| `store.js` | `window.Store`: save slots (autosave, "before your last game" checkpoint, 6 manual slots). Always saved in the browser (localStorage). Also synced to the viewer's Claude account via the artifact `db` + `user` capabilities when signed in (docs at `data/users/<id>/save-<slot>`). |
+| `hub.js` | Season and Dynasty UI: new season / new dynasty setup (team or "start small", coach name, realism slider, quarter length), the hub tabs (This week, Top 25, Standings, Schedule, Playoff + bowls, Leaders, History; Dynasty adds Recruiting, Roster, Depth chart, Trophy case), play/sim/redo, the Heisman ceremony and awards, the 4-step dynasty offseason, saves dialog. |
+| `engine.js` | `window.CFB`: teams, generated rosters, game state, CPU-simulated plays, scoring, clock, overtime, drive tracker, defensive-call effects, and `userPlay()` which applies the result of a snap the player played. |
+| `field.js` | `window.Field`: the playable top-down canvas field. Formations, routes, man/zone coverages (with disguises), pass rush and sacks, bullet/lob throws, catches, run blocking, YAC blocking, juke/spin, tackles, TD celebrations, particles, confetti, broadcast lower-third banners, the cached stadium field drawing. |
+| `app.js` | Screen flow and UI: menu, tale-of-the-tape setup, play-calling sheet, defense calls, kick meters, scorebug, play-by-play, box score, game-notes panel, school-color wipes, final screen, sound toggle. |
+| `sfx.js` | `window.SFX`: sounds made on the fly with Web Audio (whistle, crowd, hits, whoosh, kick, catch). No audio files. |
+| `PRODUCT.md` | Product truth: who it's for, purpose, constraints. |
+| `DESIGN.md` + `.impeccable/design.json` | The visual system (broadcast look): colors, type, shapes, components, rules. **Follow it for every new screen.** |
+| `.impeccable/surfaces/index-html.md` | The design direction contract. |
+| `tests/engine-stress.js` | `node tests/engine-stress.js` sims 3,000+ games and checks invariants. |
+| `tests/season-sim.js` | `node tests/season-sim.js 30 2` sims 30 seasons at realism 2: checks schedules, playoff rules, prints champions, playoff spots by conference, upset rates, prestige movement. |
+| `tests/dynasty-sim.js` | `node tests/dynasty-sim.js 15 lsu staff` sims a 15-year dynasty (the `staff` option lets your staff recruit; without it a simple test bot recruits). Prints records, team ratings, firings, champions and the league's talent spread. |
+| `tests/dynasty-50yr.js` | 50-year dynasty: stability, speed (~190 ms/season) and packed save size. |
+| `tests/dynasty-browser-qa.py` | Plays through a dynasty in headless Chrome (setup, recruiting, depth chart, sim, the whole offseason, next season, reload) and saves screenshots. Edit the sizes list at the top. |
+| `tests/browser-qa.py` | Playwright script that plays real games in headless Chrome with random inputs at many screen sizes and saves screenshots. Needs a local server (`python3 -m http.server 8765` in the project folder) and Chrome. Font helper: `tests/_fonts_helper.py` (the screenshots use locally served copies of the Google Fonts). |
+
+No build step, no framework, no dependencies. Plain HTML/CSS/JS. Open with any static server.
+
+## 3. How the code fits together
+
+- **Coordinates (field.js):** x = 0..53.33 yards (sideline to sideline), y = yards from the **offense's** own goal line (0..100; end zones −10..0 and 100..110). The offense always moves **up** the screen. The camera follows the ball.
+- **Game loop:** `app.js next()` decides what happens. If it's the user's snap (`CFB.userTurn()`), it calls `Field.setup(info)` and shows the play-call sheet. Otherwise it steps the CPU engine (`CFB.step()`) on a timer, and the field shows the formation (`Field.idle`).
+- **A user snap:** pick play → `Field.setPlay` → Hike → `Field.snap()` → the player throws, runs, etc. → `Field` calls `hooks.done(result)` → `CFB.userPlay(result)` → `next()`.
+- **Kicking:** FG and punt use a timing meter in `app.js kickMeter()`, then `CFB.userFG(made)` / `CFB.userPunt(distance)`.
+- **Defense:** the player's team is never controlled on defense. While the CPU has the ball, the player picks a call (zone, man, blitz, stop the run, prevent) stored in `g.dcall`. `engine.js play()` reads it through the `DC` table and shifts completion, big-play, sack, INT and run odds.
+- **Ratings:** each team has `o` (offense) and `d` (defense), roughly 70–91. **They are made up.** Player names and numbers are generated from a seeded random generator per team, so they're stable.
+- **Quarter length:** 5, 8 or 15 minutes. The clock runs off realistically per play (about 18 seconds of runoff on in-bounds plays, less in hurry-up).
+- **Hot reload snapshot:** the page saves only menu settings (`window.claude.hot`). There are no real saves yet.
+
+## 4. What's done
+
+- **Stage 1:** watch a simulated game.
+- **Stage 2:** playable Exhibition.
+  - **On the field:** every SEC team (16), home/away/watch, quarter length, 10 plays in 5 groups, coverage read hints, tap to fire / hold to lob, keys 1–5 (Shift = lob), scramble, throw away, drag/arrow-key steering, juke (space), spin (S), blocking, FG/punt meters, defense calls, OT (including 2-point shootouts from the 3rd OT).
+  - **Presentation:** TD celebrations (spike, jump, spin, leap, mob), broadcast lower-thirds, school-color wipes, sounds, and a final screen with player of the game.
+- **Layouts:** phone; Duo folded; Duo open / iPad landscape (field plus a side column, compact drive row on top); iPad portrait (stacked like a phone); laptop (three columns: game notes, field, play sheet). The breakpoints are 600px and 1100px, and both require an aspect ratio ≥ 4/5 for side-by-side.
+- **Look:** "Full TV broadcast." The user **rejected a "coach's call sheet" look as cheap**. Do not bring back paper, marker or sheet styling. The user also dislikes anything that looks like a website template, cartoony, or dark and flat.
+- **QA (Dec 11):** 3,000-game engine stress test passes. Full browser games at 7 screen sizes: no errors, no frozen plays, no broken player positions.
+
+### Bugs fixed in the last pass (for context)
+1. Blitzing defenders vanished on run plays and QB draws (their positions became NaN), so they never made tackles.
+2. The kick meter could be triggered twice by tapping the play sheet while it was open.
+3. Quitting mid-kick left the meter or the final card on screen in the next game.
+4. A new game opened on the Box Score tab instead of Play-by-play.
+5. The drive panel broke after "Sim to the end" (it showed 42 plays). Drive tracking now lives in the engine.
+6. The scoring summary said "TOUCHDOWN LSU!" instead of the actual scoring play, credited safeties to the wrong team, and listed 2-point tries oddly.
+7. A punt button appeared in overtime.
+8. The defense-call panel rebuilt itself every CPU play, so taps could get lost.
+9. In the 3rd+ OT, the player's own 2-point try was labeled as "defense".
+10. On iPad portrait, the field showed big black empty areas above and below. It now stacks like a phone, and the camera centers when the whole field fits.
+11. After picking a play low in the list on a phone, the selected-play header was scrolled out of view.
+12. The final screen had a black, empty middle. It's now a full broadcast final graphic.
+13. A route-number font that doesn't exist, a missing yellow header-chip style, dead leftover markup and a stale design-check exception were removed.
+
+### Stage 3 (done, Dec 11)
+- **Menu:** Season (lead), Exhibition, Road to Glory / Dynasty (coming soon). Exhibition can pick any of the 138 teams (grouped by conference).
+- **Season:** pick a team, realism (1 Strict, 2 Realistic, 3 Balanced, 4 Wild, 5 Chaos) and the quarter length for games you play. Each week you **Play it** (launches the playable game with season ratings, home team gets +1), **Sim it**, or sim the whole week. There's also "Sim to postseason" / "Sim to season end."
+- **Postseason:** after the regular season come the conference title games (top 2 in conference standings), then selection. Field rules: the 4 P4 champions, the top G6 champion, Notre Dame if top 12, then 7 at-large, straight-seeded by ranking, with 1–4 getting byes. Then the first round (campus) and bowls, quarterfinals (Rose/Fiesta/Cotton/Peach), semifinals (Orange/Sugar) and the title game. Then "Start next season" (unlimited seasons, history kept).
+- **Redo:** playing a game first saves a checkpoint. "Redo your last game" and the final screen's "Replay game" load it.
+- **Prestige** moves each offseason based on finish vs. expectation, playoff, titles and rankings, with a pull back toward the historical level. It's shown as 5 bars. Tuned so 25 years produce realistic rises and falls.
+- **Realism checks (30 seasons, Realistic):** blue bloods win most titles, about 1–1.5 Group of 6 teams make the playoff each year, favorites with a 10+ prestige-point edge win about 87%. Chaos mode produces long-shot champions.
+- **Note:** bowl names are a fixed list of real bowls, paired by ranking (no conference tie-ins yet). The title game is just "CFP National Championship."
+
+### Stage 4 (done, Dec 11): Dynasty
+- **Start:** menu → Dynasty. Pick any school, or "Start small" (a random low-prestige program, with "Different job" to reroll). Enter a coach name. The Dynasty button continues your newest dynasty save. "New dynasty" is in the menu footer.
+- **Rosters:** every team has persistent made-up players (position, year, overall, potential, number). The team ratings used in games come from the starters. When you play a game, these are the real names on the field.
+- **Depth chart:** pick a starter for every spot. Picking someone who starts elsewhere swaps them. Picks reset each offseason.
+- **Recruiting (weekly board, like CFB 27):** 100 hours a week, max 40 per recruit, 25 on the board. Each week your hours add interest and the leading AI school's interest grows. A recruit commits when you hit 100 first. Pitch fit depends on prestige and position need. **Bottom-feeder schools almost never land 5-stars**: about 1 in 30 five-stars is open to small schools as "chaos." **Auto recruiting** (on/off on the Recruiting tab): your staff spends hours you leave open, but it's deliberately worse than the player. It never targets 5-stars or the top 100 prospects and its pitch counts 80% (`STAFF_EFF`, `STAFF_TOP` in dynasty.js). An all-auto Alabama settles around 80 overall vs about 85 for an AI-run Alabama. Uncommitted leftovers are split on signing day, and you get a share.
+- **Offseason, 4 steps:** (1) Awards night: champion, the Heisman ceremony (finalists, then "Open the envelope"), the other awards, your season; (2) Coaching carousel: job security, offers (take one or stay; if fired, you must pick one); (3) Transfer portal: who left your program, the coaching moves, and 3 portal offers (+2 if you changed jobs); (4) Signing day: your new class and the new team overall. "Sim the whole offseason" skips straight to signing day.
+- **Job rules (owner's request):** bigger jobs only call after at least 8 wins and .600. A .500 coach never gets a blue-blood job. AI openings at big programs poach proven winners from smaller schools (a 3–4 year record of .700+ is needed for 80+ prestige jobs). The school that loses its coach promotes a coordinator. If you take a new job, your commits stay with the old school.
+- **Transfer portal (realistic):** about 300 players a year. Backups looking for playing time leave most (10–16%). Good Group of 6 starters move up (10%). Starters on losing teams leave more often. Starters on contenders rarely leave (about 0.6%), and a contender's starting QB almost never does (0.4%). That's `portalOdds()` in dynasty.js. You get 8 portal offers a year (+3 after a job change). Stars (82+) are pickier about the program.
+- **Player history:** every player keeps his college stat lines (`p.cs`, one compact row per season) and awards (`p.aw`: Heisman, finalist, O'Brien, Doak Walker, Biletnikoff, Mackey) wherever he goes. These show on portal rows, the signing class, roster tags and a player card (tap a name on the Roster or Portal). Defensive players and linemen have no stat lines yet.
+- **Simmed stat realism (Dec 11):** two running backs now share carries (RB2 was added to the engine roster, the depth chart and `SLOTS`). Rushing ypc and big-play odds were lowered, and clock runoff was trimmed so teams run about 70 plays. Typical national leaders: rushing 1,700–1,900 yards (2,000+ is rare), passing 4,200–4,700, receiving 1,300–1,550. Team average about 23 points with 15-minute quarters.
+- **Trophy case tab:** coach card, counts (national titles, playoff trips, conference titles, bowl wins, Coach of the Year, Heisman winners), every trophy by year ("Won the Sugar Bowl", "Tyler Mayfield won the Biletnikoff Award"), job security, and a season-by-season career list.
+- **Season mode** also got the Heisman ceremony and awards on the season-complete screen.
+- **Heisman** scoring was rebalanced: QBs win most years, RBs sometimes.
+- **Tested:** 50-year dynasty, no errors. League talent stays stable (top teams about 85, median about 73), blue bloods stay on top with turnover, champions vary. Without recruiting, a team slowly declines (LSU 84 → 74 in 3 years); with the staff it holds steady. Browser runs at phone, Duo open, iPad portrait and landscape, and laptop show no page errors.
+
+### Stage 4.5 (done, Dec 11): the world, awards and a deeper Dynasty
+- **Season mode now uses the same persistent world as Dynasty** (real rosters that age, develop and transfer; `Dyn.init` runs for both modes, and season.js checks `L.ros` instead of the mode). Old Season saves without rosters still load on the legacy path.
+- **Eligibility setting** at setup (both modes): 2026 rule (5 seasons; some seniors leave after year 4) or Classic (4 seasons + redshirt; non-starting freshmen usually redshirt). `Dyn.yr()` labels FR/SO/JR/SR/5TH or RS FR…
+- **Separate ratings:** every player has an archetype and 5 position attributes (speed, throw power, man coverage…), computed from his id and overall, so they cost no save space (`Dyn.attrs`). Shown on the player card.
+- **Defense is simmed** (owner's call), but defenders get tackles, sacks and INTs, weighted by player quality. A team's best pass rusher and its coverage group change sack, completion and INT odds. Kickers and punters have stats, and their ratings change FG% and punt distance.
+- **Engine:** accelerated clock for short quarters, scoring tuned to about 26 points per team in full games (about 22 with 5-minute quarters), weather (clear/heat/rain/snow/wind) by home state and week, with effects and rain/snow on the field, timeouts (yours plus CPU), choosing XP or 2 after your TDs, kick deep or onside on your kickoffs, CPU onside kicks, kick and punt returns (including return TDs), Audible (pre-snap play change), and **Sim the snap** (light coach mode: you call it, the sim runs it).
+- **Simple injuries:** starters can miss 1 week to the whole season, and the lineup skips injured players. There's an injury report on the week tab.
+- **Rivalries:** protected rivalries are built into the conference schedule (ring ordering keeps rivals adjacent) and into non-conference slots, and they mostly land late (rivalry week). The record book keeps rivalry series records.
+- **Bowls** use conference tie-ins (Citrus = SEC vs B1G, etc.), filling with the best available teams.
+- **Awards tab** (Heisman watch during the season; every award, All-Americans and All-Conference after it). The weekly Heisman watch is also on the week tab. **Record book tab:** league champions plus real 1936–2025 champions, league Heismans plus real 1935–2025 winners, program records, single-season and single-game records, rivalry series.
+- **Coach of the Year** rewards overachievers (a G6 playoff team usually beats an undefeated blue blood), with some love for champions.
+- **AD goals** (Dynasty): school- and prestige-specific (win target that rises with recent success, CFP/bowl, conference, beat your rival, 4★+ signings), an AD personality (Win now / Patient builder / Rivalry obsessed / Recruiting focused) and a long-term goal. Goals drive job security. Shown on the Trophy case tab and reviewed in the offseason.
+- **Coordinators (light):** OC and DC with a trait (play caller = game rating, developer = faster development, recruiter = more hours) and a level from 1 to 5. They can be poached after big years. A "Your staff" offseason step hires replacements.
+- **Recruiting:** dealbreakers (playing time, close to home, prestige, contender, Power 4) cut interest to 20% if not met. They also apply to portal offers. Soft commits stay open, so you can flip other schools' soft commits and lose yours on signing day. Scouting (8 hours) reveals the true rating (gems and busts exist); unscouted recruits show a range.
+- **NFL Draft** (7 rounds × 32) after signing day, with an offseason step that shows your draftees and round 1.
+- **Offseason steps now:** Awards night → Coaching carousel → Your staff → Transfer portal → Signing day → NFL Draft.
+- **Menu:** the featured matchup is now a random real rivalry each visit. The mid-play "BROKEN TACKLE" banner is now a small chip at the top edge (owner said it blocked play).
+- **Not done / known:** a full season sims in about 0.7 s (it was 0.2 s) because of awards and injuries. Save is about 1.1–1.2 MB raw (about 250 KB packed). Award sweeps by one QB are possible. Defensive player stats are simmed even in games you play.
+
+### Stage 4.6 (done, Dec 11)
+- **Archetypes affect play** (engine.js `arc()`, `TGB`). Dual-threat QBs run about twice as often and pocket passers rarely run. Pocket passers +1.5% completions; field generals take fewer sacks. Deep threats and vertical TEs get more big plays; possession and route WRs catch more. Elusive backs break long runs and power backs score more at the goal line. Speed rushers get more sacks, power rushers stop the run, man corners allow fewer completions and zone corners pick off more.
+- **Defense everywhere:** Leaders tab (tackles, sacks, INTs, FGs), in-game box score (team sacks/INTs + tackle, sack, FG leaders), and defensive stat lines on portal rows and player cards.
+- **Coach this drive** (app.js `coachDrive`): call plays and the sim runs them until the drive ends ("Play it myself" to take back over).
+- **Weather changes** at quarter breaks (engine `wxShift`; snow only at cold-state schools), with wind streak and heat shimmer visuals.
+- **Neutral-site rivalries:** Red River (Cotton Bowl, Dallas), Florida–Georgia (Jacksonville), Army–Navy.
+- **Team stats page** (League → Team stats; `L.s.ts`): scoring, yards, pass and run offense/defense, turnover margin, sacks.
+- **Record book additions:** career records (logged when a player's college career ends), coaches by career wins (AI coaches carry `cw`/`cl` between jobs), best team seasons, your seasons (the old History tab, now merged in).
+- **Recruiting class rankings** (`Dyn.classRanks`; top 25 commits weighted). The AD recruiting goal is now "Sign a top-X class" (10/25/40/60 by prestige).
+- **Keeping your players** (new offseason step between Staff and Portal): an at-risk list with % and reasons, 4 meetings (+1 with a developer coordinator), and the choices Promise playing time / Sell the program / Coordinator sit-down / Let him go. Promises are checked at season end (start half the games), and a roster trust meter (`L.trust`) moves up and down and scales everyone's risk. `Dyn.riskOf` is the same formula the portal uses for your team.
+- **Tabs grouped:** This week / Team (roster, depth chart, recruiting) / League (Top 25, standings, schedule, playoff, leaders, team stats) / Awards & records / Trophy case; sub-tabs are chips. `Hub.go(tab)` jumps to any tab (used by the QA script).
+- **Removed:** the History tab (merged into the Record book) and the legacy Season awards path. Saves made before Stage 4.5 can't be loaded (they show "Old version").
+- **Speed:** the Heisman watch now reads stats directly. A full season is about 0.6 s in Node.
+
+### Stage 4.7 (done, Dec 11)
+- **Conference schedules match 2026:** SEC 9 games (`CONF_GAMES.SEC=9`; protected rivalries stay annual). ACC: 2026 is a transition year (Clemson, Georgia Tech, Florida State, North Carolina and Boston College play 8, the other 12 play 9); from 2027, one rotating school plays 8. SEC and ACC teams get at least one Power 4 non-conference game (two if they play 8 league games). Rare short schedules get a 13th game.
+- **Scoring** tuned: full regular seasons average about 27 points per team (best offenses 44–49, best defenses about 11–12).
+- **Difficulty** (Freshman/Varsity/All-American/Heisman): set in Exhibition setup and new Season/Dynasty (`L.diff`). The engine `DIFF` shifts the edge on simmed snaps in your games; field.js `setDiff` changes defender speed on your snaps.
+- **Penalties:** about 5.5% of simmed snaps (false start, holding, offsides, pass interference), plus PI on some of your incompletions and holding on some of your long gains. Shown in the box score.
+- **Playbook:** 18 plays (added RB screen, bubble, hot outs, slot fade, RPO glance, HB toss, power, QB sneak). Coach-mode biases cover every play.
+- **Exhibition uses the real league:** your loaded save if there is one (`Hub.L`), otherwise a fresh league built on demand.
+- **How to play** dialog on the menu.
+- **Portal rows show dealbreakers.** Portal players carry `db` and `hs`.
+- **Record book:** award winners by year (year chips).
+- **Player development report** on signing day (biggest jumps), from `o.devRep`.
+- **Save backups:** "Back up" downloads a JSON save, and "Load a backup file" restores it into the first empty slot (`Store.exportSlot`, `Store.importTo`).
+- **Recruiting visits:** host up to 3 board recruits at a home game, with a bigger boost if you win and extra for ranked or rivalry opponents (`Dyn.invite`, `visitsResolve`).
+- **Playoff committee rankings:** from 4 weeks before the end of the regular season, Top 25 toggles AP vs Committee. The committee adds strength of schedule (`Season.cfpRank`), which is also used for playoff selection.
+
+### Stage 4.8 (done, Dec 11)
+- **What Season mode is** (explained to the owner): the "just play football" mode in the same world as Dynasty, with no management. The sim runs recruiting and offseasons.
+- **Clock management:** you get Kneel, Spike and a Hurry-up toggle late in each half (app.js `clockBtns`). The CPU kneels to end games and halves (engine `cpuKneel`, which accounts for the defense's timeouts and the accelerated clock).
+- **Mid-game injuries** (engine `injuryCheck`, about 0.26% per snap): a starter goes down, the backup from `engineRoster().b` comes in, and it's logged. After the game `Dyn.injuries(L,g,G)` turns it into weeks missed. Each game copies its rosters (`rosterSrc`), so swaps don't leak.
+- **Fake punts and fake field goals:** one tap, and the sim decides (`E.fake`); success odds depend on distance and team edge. The CPU fakes rarely (trailing, second half, short yardage).
+- **Game-by-game stats** for your team's players this season (`L.s.gl`), shown on player cards.
+- **Legacy scores** (awards.js): player = 100 per Heisman + other honors (capped at 45) + 20 per national title + best single season. Coach = wins + 40 per national title + win% bonus. **Legends:** 14 real coaches (records through 2025 from Wikipedia's coaching wins list; titles cross-checked with the champions list) and every real Heisman winner (scored on Heisman wins, a same-year title and the Heisman season only, which is why other honors are capped for league players).
+- **Legacy (final version):** one formula for everyone: every honor at full value (`AWV`: Heisman 100, Maxwell/Camp 25, first-team All-American 15, all-conference 5…) + 20 per national title + career production (`prodC`). **21 legends** with full college careers from Wikipedia (`LEG_P` in awards.js): Burrow, Tebow, Lamar Jackson, Mayfield, Vince Young; Sanders, Walker, Henry, Ricky Williams, Jeanty; DeVonta Smith, Fitzgerald, Calvin Johnson, Crabtree, Desmond Howard, Jeremiah Smith (through 2026, still playing); Woodson, Suh, Kuechly, Chase Young, Travis Hunter.
+- **Breakable real records (Stage 4.10):** `World.REC` in world.js holds real records through 2025 as `[value, holder, school, years]`: national (FBS) single-season, career and single-game for passing, rushing, receiving yards and TDs plus sacks, interceptions and tackles; each conference's single-season and career passing, rushing and receiving yards and TDs (null = not on file; most gaps are Sun Belt, American, C-USA and MAC). `Awards.rbook(L)` copies them into `L.rb.rec` on first use. `recCheck` runs after every game (season totals so far, career = `p.cs` + this season, single game), logs breaks to `L.rb.recLog` and `L.s.recs`, and stores them on the player as `p.rb`. Legacy: national season +30, career +40, single game +15; conference season +10, career +15 (`RPTS`). Real legends get the same points for records they still hold (`realRecPts`). UI: Record book "National and conference records" sheet with conference chips and "Record-breaking moments"; "Records broken this season" on This week; Records on the player card.
+- Early NFL entry now scales with overall (3+ seasons used: 86+ 75%, 82+ 45%, 78+ 15%) so career totals stay closer to real ones. Sacks are spread a bit wider (`SKW`, gentler quality curve) so the 24-sack record is rare.
+- **Hall of Fame (real rules, selective):** only first-team All-Americans, eligible 5 seasons after their last college season; each class takes at most 4 players with legacy 160+, best first. Coaches need 180+, 3 years after leaving, 1 per year. The rest wait on the ballot. The retiring user coach goes in immediately if 230+. Record book: Hall of Fame, coach legacy board, player legacy board. Trophy case: your coach legacy and rank, plus **Retire** (two taps). Retiring ends the career; everything stays browsable.
+
+### Device layouts (done, Dec 11)
+- Checked at 7 sizes with /tmp/devqa.py-style screenshots: phone/Duo folded 390×844, small phone 375×667, Duo open 860×900, iPad portrait 820×1180, iPad landscape 1180×820, laptop 1440×860, phone sideways 844×390.
+- **Phone sideways** (`@media (orientation:landscape) and (max-height:520px)` in index.html): the menu becomes two columns (brand and featured game on the left, mode buttons on the right) with smaller type, so every mode is on screen. The hub matchup card, news lead and champion banner shrink.
+- **Wide This week** (900px+): everything stays in the left column and the Top 25 games list fills the right, instead of the left going empty under the matchup.
+- **Foldables that report a hinge** (`horizontal-viewport-segments:2`): the game, the dynasty columns and This week split at the fold using `env(viewport-segment-*)`. Browsers that don't report the fold ignore it, and the normal 600px+ two-column layout still applies when opened.
+- **Field sharpness:** canvas resolution is capped at 2× on phone-size screens (2.5× elsewhere) to save battery and keep frame rate up.
+
+### Saturday night TV look (done, Dec 11)
+Owner picked "Saturday night TV" out of three directions (vs console menus, coach's war room). Only visuals changed.
+- **Field (field.js `fieldCache`):** night grass, light pools from towers on both sidelines, darker edges, a padded home-color wall and student section behind each end zone. Players get two soft shadows (one per light bank), a dark outline and a helmet shine. A screen vignette (`vignette()`, cached at half size) and a glowing first-down line are drawn each frame. A small "GAMEDAY" network bug sits top right.
+- **Pre-snap lower third:** offense chip, ball spot ("LSU 32") and down and distance, top left of the field.
+- **Big moments:** touchdowns, interceptions, fumbles, safeties and pick sixes get a full-width team-color stinger with a light sweep behind the banner (`big` flag set in `end()`), lasting 2.3s. Crowd camera flashes during celebrations.
+- **Panels (last `<style>` block in index.html, "Saturday night TV skin"):** every `.sheet` is black glass. It works by redefining `--ink`, `--sub`, `--line`, `--soft` and `--btn` inside sheets, so old rules turn light-on-dark automatically. Text on yellow is forced back to dark there. Your-team rows get a yellow fade and edge. Menu mode cards and buttons are dark glass with a yellow edge.
+- `Field._st()` returns the live play state (testing only).
+
+## 5. What the owner wants next (roadmap, in order)
+
+**Stage 3: the league. (DONE — see above. Kept here for the original asks.)**
+- Every FBS school (130+) in its real 2026 conference, with real names and colors. No official logos. Players stay made up.
+- A full schedule. Results move a weekly **Top 25** up and down.
+- Conference title games, a **12-team playoff** based on conferences (verify the current CFP format with a web search before building it), and bowl games by name (Sugar, Cotton, Rose, etc.).
+- **Program realism:** each school gets a hidden long-term **prestige** plus yearly variance. Blue bloods and weak programs must not have equal odds. Rare surprise runs (a Big 12 or ACC team at #1, a Rutgers-type rise) can happen but should be rare. Include a **realism slider** in settings that controls how often chaos happens. The SEC should usually be stronger than Conference USA.
+- Exhibition should then let you pick any two FBS teams.
+
+**Stage 4: Dynasty (head coach). (DONE — see above.)**
+- Recruiting, the transfer portal, the offseason (players graduate and develop), depth charts.
+- Taking jobs at other schools, job offers, Coach of the Year.
+- A **trophy case**: titles, bowls by name (e.g. "Won the Sugar Bowl 2029"), conference titles, and your players' awards (e.g. "your QB, name, won the Heisman in 2031").
+- **No year limit.** Keep each season's history as compact summaries so 50+ year dynasties work.
+
+**Stage 5: done (returns).** Playable kick and punt returns: `Field.ret(info)` builds a return scene (returner, 10 blockers, 11 coverage players; `updRet`, `finishRet`, `fairCatch`). The engine hands off non-touchback kickoffs and punts to you through `g.pendRet` (`setRetPlay`, `retInfo`, `finishRet`; `step()` auto-resolves a pending return when you skip ahead). Tested: kickoffs average about 20 yards, punts about 10. Toggle "Play returns" on the defense sheet (`gd-pref` in localStorage). **Playable defense was built and then removed at the owner's request: he only wants to call the defense and let the AI run it.** A copy of that field code is not kept in the project.
+
+**Stage 6: done (news).** `news.js` (`window.News`) writes, from templates: game recaps for your games, upsets, ranked-vs-ranked games, close top-10 games, rivalries and every postseason game (`News.game`, called at the end of `Season.record`); weekly headlines for a new No. 1, big risers, the Heisman favorite, broken records, conference champions and the playoff field (`News.week`, called after `Season.advance`); end-of-season Heisman and awards-night stories (`News.season`). Stored in `L.s.news` (cap 160 per season, newest last). Social feed with made-up handles (`@LSUNation`, `@CFBTicker`, `@TheStatSheet`, `@RivalryWeekly`). Hub: "News" sub-tab under This week (lead story, filters, stories, social feed) and "Top stories" on This week. Big stories (your games and top games) keep `facts` so Claude can write the full story by itself through the artifact's `sample` capability (declared): `autoStory()` in hub.js writes at most one a week (your big game first, then a ranked-vs-ranked game), only for viewers who can use Claude, and stops for the session if Claude is refused or busy. No button. The Heisman envelope and awards night already existed. Not tested locally: the Claude story button (needs the live artifact).
+
+**Stage 7: Road to Glory.** (moved last: it needs playable defense and returns from Stage 5, and the news from Stage 6)
+- Start as a high school QB, get recruited, choose a college, progress, transfer, win awards.
+- A trophy case of your own awards by year.
+- Eligibility **setting**: the **2026 NCAA rule** (5 years to play 5 seasons, no redshirts; adopted June 23, 2026 for athletes enrolling fall 2026 and later) or the **classic rule** (4 seasons in 5 years, with the redshirt allowing up to 4 regular-season games).
+- A **Heisman ceremony** screen. Text is fine, graphics if possible.
+
+**Saves:** saves must sync between phone and laptop. With the artifact, use the `db` capability (per-person private data at `data/users/<id>/`). It needs a signed-in Claude user, so for signed-out friends, fall back to saves in their own browser. If the owner later wants full saves for friends without Claude accounts, host it on Vercel with a small database (the owner has used Firebase before).
+
+## 6. The owner's preferences (important)
+
+- **Name:** Blaise.
+- Explain things in **plain, non-technical language**. He has asked for simpler wording more than once.
+- Make **surgical edits** to existing files. Don't rebuild from scratch.
+- Don't invent deliverables or deadlines he didn't ask for.
+- He wants to be asked questions when something is genuinely his decision. Give honest pros and cons.
+- He tests on his phone and sends screenshots. Fix what he points out, and check every screen size.
+- He wants status reports when he asks, and an honest "can / can't" when scoping.
+- Don't bring up his GTA 6 clipping page unless he does.
+- He likes ambitious, "badass" depth (trophy cases, ceremonies, rankings), but realism matters.
+
+## 7. Known limitations / honest notes
+
+- 2D top-down graphics, not EA-level 3D. The owner accepted this.
+- Ratings, players and coverage behavior are simplified and made up.
+- Only offense is playable. Defense is called, not controlled.
+- Saves exist (8 slots, compressed, synced through the Claude account when signed in). Signed-out friends' saves stay in their own browser.
+- Dynasty has no coordinators, NIL, injuries, player morale or scouting yet. Recruit ratings are visible, not hidden.
+- Phone landscape works, but the field is small. Portrait is the intended phone experience.
+- Average scoring with 15-minute quarters is about 23–24 points per team (real college football is about 28). Tune if needed.
+
+## 8. How to verify after any change
+
+1. `node tests/engine-stress.js`: there should be no invariant lines after the summary.
+2. Serve the folder locally, then run `python3 tests/browser-qa.py sizes` (screenshots of every screen at 7 sizes) and `python3 tests/browser-qa.py full 2` (two full games with random inputs). Errors print at the end of each line. Edit the paths at the top of the scripts for your machine.
+3. Look at the screenshots, especially the phone (390×844), the open Duo (about 860×900), iPad portrait (820×1180) and laptop (1440×860).

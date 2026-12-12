@@ -1,0 +1,292 @@
+/* League + season engine: yearly ratings from prestige (with a realism level), schedules,
+   weekly sims, the Top 25, conference title games, the 12-team playoff and bowls. */
+window.Season=(function(){
+const F=window.FBS,E=window.CFB,R=Math.random;
+const norm=(m,s)=>m+s*Math.sqrt(-2*Math.log(1-R()))*Math.cos(2*Math.PI*R());
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const REALISM=[
+ {n:'Strict',sd:3.5,tip:'Blue bloods almost always on top'},
+ {n:'Realistic',sd:5.5,tip:'Like real college football'},
+ {n:'Balanced',sd:8,tip:'More surprise teams'},
+ {n:'Wild',sd:11,tip:'Upsets everywhere'},
+ {n:'Chaos',sd:15,tip:'Anyone can win it all'}];
+const BOWLS=['Citrus Bowl','ReliaQuest Bowl','Alamo Bowl','Gator Bowl','Holiday Bowl','Music City Bowl','Las Vegas Bowl','Texas Bowl','Liberty Bowl',"Duke's Mayo Bowl",'Pop-Tarts Bowl','Sun Bowl','Pinstripe Bowl','Fenway Bowl','Military Bowl','Birmingham Bowl','Armed Forces Bowl','Independence Bowl','First Responder Bowl','Boca Raton Bowl','New Mexico Bowl','LA Bowl','Frisco Bowl','Myrtle Beach Bowl','Cure Bowl','Gasparilla Bowl',"Hawai'i Bowl",'Camellia Bowl','Bahamas Bowl','68 Ventures Bowl','Arizona Bowl','Famous Idaho Potato Bowl','New Orleans Bowl','Salute to Veterans Bowl','Rate Bowl','GameAbove Sports Bowl'];
+const QF_BOWLS=['Rose Bowl','Fiesta Bowl','Cotton Bowl','Peach Bowl'],SF_BOWLS=['Orange Bowl','Sugar Bowl'];
+const ROUND_N={reg:'Regular season',ccg:'Conference championships',cfp1:'CFP first round',bowl:'Bowl games',cfpq:'CFP quarterfinals',cfps:'CFP semifinals',cfpf:'National championship'};
+
+/* ---------- league ---------- */
+function newLeague(o){const L={v:1,mode:o.mode||'season',year:o.year||2026,realism:o.realism||2,follow:o.follow,qlen:o.qlen||300,dev:{},history:[],pres:{}};
+ for(const t of F.teams)L.pres[t.id]=t.p;
+ Dyn.init(L,o);
+ startSeason(L);return L}
+/* current prestige: starts at the program's historical level, then moves with results */
+const P=(L,id)=>L.pres&&L.pres[id]!=null?L.pres[id]:F.byId[id].p;
+const clampN=(x,a,b)=>Math.max(a,Math.min(b,x));
+function updatePrestige(L){
+ const s=L.s,fin=s.polls.at(-1),cfp=new Set(s.cfp?s.cfp.seeds:[]),champs=new Set(Object.values(s.champs)),out={},N=F.teams.length;
+ /* judged against expectations: where the program finished (by end-of-season Elo) vs where its prestige ranked it */
+ const byP=F.teams.map(t=>t.id).sort((a,b)=>P(L,b)-P(L,a)),byE=F.teams.map(t=>t.id).sort((a,b)=>s.rec[b].elo-s.rec[a].elo);
+ const raw={};let mean=0;
+ for(const t of F.teams){
+  const p0=P(L,t.id),rank=fin.indexOf(t.id)+1,g6=F.G6.includes(t.conf);
+  let d=(byP.indexOf(t.id)-byE.indexOf(t.id))/N*14+(rank?(26-rank)*.03:0)+(champs.has(t.id)?.4:0)+(cfp.has(t.id)?.7:0)+(s.champ===t.id?2:0);
+  if(g6&&d>0&&p0>60)d*=.5;
+  raw[t.id]=clampN(d,-6,6);mean+=raw[t.id]/N;
+ }
+ for(const t of F.teams){
+  const p0=P(L,t.id),p1=+clampN(p0+raw[t.id]-mean+(t.p-p0)*.08,10,99).toFixed(1);
+  L.pres=L.pres||{};L.pres[t.id]=p1;out[t.id]=[p0,p1];
+ }
+ return out;
+}
+function rate(L){
+ const sd=REALISM[L.realism-1].sd,S={};
+ for(const t of F.teams){
+  const dev=(L.dev[t.id]||0)*.5+norm(0,sd);L.dev[t.id]=+dev.toFixed(2);
+  if(L.ros){const r=Dyn.ratings(L,t.id),no=norm(0,sd*.3),nd=norm(0,sd*.3);
+   S[t.id]={str:+(((r.o+r.d)/2-50)/.42).toFixed(1),o:Math.round(r.o+no),d:Math.round(r.d+nd),no:+no.toFixed(2),nd:+nd.toFixed(2)};continue}
+  const str=Math.max(5,Math.min(100,P(L,t.id)+dev)),b=50+str*.42,tilt=norm(0,2.5);
+  S[t.id]={str:+str.toFixed(1),o:Math.round(b+tilt),d:Math.round(b-tilt)};
+ }
+ return S;
+}
+function team(L,id){const t=F.byId[id],r=L.s.R[id];
+ if(L.ros){const q=Dyn.ratings(L,id);return {...t,o:Math.round(q.o+r.no),d:Math.round(q.d+r.nd),roster:Dyn.engineRoster(L,id)}}
+ return {...t,o:r.o,d:r.d}}
+function startSeason(L){
+ const s=L.s={year:L.year,week:1,phase:'reg',R:rate(L),rec:{},games:[],polls:[],champs:{},cfp:null,stats:{},log:[]};
+ for(const t of F.teams){
+  const r=s.R[t.id];
+  const pp=P(L,t.id);s.rec[t.id]={w:0,l:0,cw:0,cl:0,pf:0,pa:0,elo:Math.round(1500+(pp-60)*8+(r.str-pp)*4+norm(0,18))};
+ }
+ schedule(L);
+ s.polls.push(poll(L));
+ if(L.ros)Dyn.startSeasonHook(L);
+}
+
+/* ---------- schedule ---------- */
+/* weather by home state and time of year (neutral-site postseason games are mostly indoors or warm) */
+const COLD=new Set(['MI','OH','IN','IL','WI','MN','IA','NE','ND','PA','NY','NJ','MA','CT','CO','WY','UT','ID','WA','OR','KS','MO','WV','MD','DE','VA','KY','NV','NM']);
+const isCold=id=>COLD.has(World.ST[id]);
+function wxFor(home,wk,neutral){if(neutral)return R()<.12?'rain':'clear';const st=World.ST[home],x=R(),sth=['TX','FL','LA','AL','MS','GA','SC','AZ','OK','AR'].includes(st);
+ if(wk<=3&&sth&&x<.3)return 'heat';if(wk>=11&&COLD.has(st)&&x<.2)return 'snow';if(x<.14)return 'rain';if(x<.21)return 'wind';return 'clear'}
+function schedule(L){
+ const s=L.s,games=[],count={};
+ for(const t of F.teams)count[t.id]=0;
+ const has=new Set(),key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+ const addG=(a,b,conf)=>{if(R()<.5)[a,b]=[b,a];games.push({a,h:b,conf,type:'reg'});count[a]++;count[b]++;has.add(key(a,b))};
+ for(const c of F.order){
+  const k=F.CONF_GAMES[c],ts=shuffle(F.confs[c].teams.map(t=>t.id)),n=ts.length;if(!k)continue;
+  if(k>=n-1){for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)addG(ts[i],ts[j],c);continue}
+  const prot=World.RIV.filter(r=>r[4]&&F.byId[r[0]].conf===c&&F.byId[r[1]].conf===c).map(r=>[r[0],r[1]]);
+  /* order the ring so every protected rivalry sits side by side; the ring always schedules neighbors */
+  const adj={};for(const [a,b] of prot){(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)}
+  const seen=new Set(),chains=[];
+  for(const t0 of ts.filter(t=>adj[t]&&adj[t].length===1).concat(ts.filter(t=>adj[t]))){if(seen.has(t0))continue;const ch=[];let t=t0;
+   while(t&&!seen.has(t)){seen.add(t);ch.push(t);t=(adj[t]||[]).find(x=>!seen.has(x))}chains.push(ch)}
+  for(const t of ts)if(!seen.has(t))chains.push([t]);
+  const ord=shuffle(chains).flat();
+  for(let i=0;i<n;i++)for(let d=1;d<=Math.floor(k/2);d++){const j=(i+d)%n;if(!has.has(key(ord[i],ord[j])))addG(ord[i],ord[j],c)}
+  if(k%2)for(let i=0;i<n/2;i++){const j=i+n/2;if(!has.has(key(ord[i],ord[j])))addG(ord[i],ord[j],c)}
+ }
+ /* ACC: 17 teams, so not everyone gets a ninth league game. 2026 is the transition year (five schools stay at eight);
+    from 2027 one rotating school plays eight */
+ {const acc=F.confs.ACC.teams.map(t=>t.id),eight=L.year===2026?['clem','gt','fsu','unc','bc']:[acc.slice().sort()[L.year%acc.length]];
+  for(let tries=0;tries<60;tries++){const pool=shuffle(acc.filter(id=>!eight.includes(id))),added=[];
+   while(pool.length>1){const a=pool.shift(),j=pool.findIndex(b=>!has.has(key(a,b)));if(j<0)continue;const b=pool.splice(j,1)[0];added.push([a,b])}
+   if(added.length>=Math.floor((acc.length-eight.length)/2)||tries===59){for(const [a,b] of added)addG(a,b,'ACC');break}}}
+ /* SEC and ACC schools must play at least one Power 4 non-conference opponent (two if they only play eight league games) */
+ const P4ish=id=>F.P4.includes(F.byId[id].conf)||id==='nd';
+ for(const c of ['SEC','ACC'])for(const t of F.confs[c].teams){const id=t.id,need=count[id]<9?2:1;
+  const have=()=>games.filter(g=>!g.conf&&(g.a===id||g.h===id)&&P4ish(g.a===id?g.h:g.a)).length+World.RIV.filter(r=>r[4]&&(r[0]===id||r[1]===id)&&F.byId[r[0]].conf!==F.byId[r[1]].conf).length;
+  if(have()>=need)continue;
+  const opts=shuffle(F.teams.filter(o=>P4ish(o.id)&&o.conf!==c&&count[o.id]<12&&!has.has(key(id,o.id))).map(o=>o.id));
+  for(const o of opts){if(have()>=need||count[id]>=12)break;if(count[o]<12)addG(id,o,null)}}
+ /* protected non-conference rivalries (Clean, Old-Fashioned Hate, the Palmetto Bowl, Notre Dame-USC...) */
+ for(const r of World.RIV){if(!r[4])continue;const [a,b]=r;if(F.byId[a].conf===F.byId[b].conf&&F.byId[a].conf!=='IND')continue;if(!has.has(key(a,b))&&count[a]<12&&count[b]<12)addG(a,b,null)}
+ /* independents first, so they can find a full slate */
+ for(const t of F.confs.IND.teams){
+  const pool=shuffle(F.teams.filter(o=>o.conf!=='IND'&&o.id!==t.id).map(o=>o.id)).map(o=>[o,Math.abs(F.byId[o].p-t.p+norm(0,30))]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
+  for(const o of pool){if(count[t.id]>=12)break;if(count[o]<12&&!has.has(key(t.id,o)))addG(t.id,o,null)}
+ }
+ /* non-conference: fill everyone to 12 games */
+ for(let pass=0;pass<40;pass++){
+  const need=shuffle(F.teams.filter(t=>count[t.id]<12).map(t=>t.id)).sort((x,y)=>count[x]-count[y]);if(need.length<2)break;
+  for(let i=0;i<need.length;i++){const a=need[i];if(count[a]>=12)continue;
+   const opts=need.filter(b=>b!==a&&count[b]<12&&F.byId[b].conf!==F.byId[a].conf&&!has.has(key(a,b)));
+   if(!opts.length)continue;
+   const pa=F.byId[a].p;opts.sort((x,y)=>Math.abs(F.byId[x].p-pa+norm(0,25))-Math.abs(F.byId[y].p-pa+norm(0,25)));
+   addG(a,opts[0],null)}
+ }
+ /* rare leftovers: give a short team a game against someone with room for a 13th (like Hawai'i's exemption) */
+ for(const t of F.teams){if(count[t.id]>=12)continue;const o=shuffle(F.teams.filter(x=>x.conf!==t.conf&&x.id!==t.id&&!has.has(key(t.id,x.id))).map(x=>x.id)).sort((a,b)=>count[a]-count[b])[0];if(o)addG(t.id,o,null)}
+ /* weeks: non-conference first, then conference */
+ const busy={};let maxW=0;
+ const SITES={'ou|tex':'Cotton Bowl, Dallas','fla|uga':'Jacksonville','army|navy':'Neutral site'};
+ for(const g of games){const rv=World.rivalry(g.a,g.h);if(rv)g.riv=rv.n;const st=SITES[World.rivKey(g.a,g.h)];if(st){g.neutral=true;g.site=st}}
+ /* rivalry games go last, so most land in rivalry week */
+ const order=shuffle(games.filter(g=>!g.conf&&!g.riv)).concat(shuffle(games.filter(g=>g.conf&&!g.riv)),shuffle(games.filter(g=>g.riv)));
+ for(const g of order){let w=1;while((busy[g.a]||new Set()).has(w)||(busy[g.h]||new Set()).has(w))w++;
+  g.wk=w;(busy[g.a]=busy[g.a]||new Set()).add(w);(busy[g.h]=busy[g.h]||new Set()).add(w);maxW=Math.max(maxW,w)}
+ games.forEach((g,i)=>{g.id='r'+i;g.wx=wxFor(g.h,g.wk,!!g.site)});
+ s.games=games;s.regWeeks=maxW;
+}
+
+/* ---------- playing games ---------- */
+function sim(L,g){
+ const s=L.s,H=team(L,g.h),A=team(L,g.a);
+ if(!g.neutral){H.o+=1;H.d+=1}
+ const qlen=900,G=E.newGame(A,H,{qlen,wx:g.wx,cold:isCold(g.h)});
+ let n=0;while(!G.over&&n++<5000)E.step();
+ return G;
+}
+function record(L,g,G){
+ const s=L.s,[A,H]=G.T;if(L.ros)Dyn.injuries(L,g,G);
+ /* game-by-game log for your players */
+ if(g.a===L.follow||g.h===L.follow){const me=g.a===L.follow?0:1,T=G.T[me],opp=me?g.a:g.h;s.gl=s.gl||{};
+  for(const [nm,p] of Object.entries(T.pl)){const v=E.KEYS.map(k=>p[k]||0);if(v.some(x=>x))(s.gl[nm]=s.gl[nm]||[]).push([s.week,opp,me?1:0,v])}}
+ g.as=A.pts;g.hs=H.pts;g.ot=G.ot||0;g.played=true;
+ const ra=s.rec[g.a],rh=s.rec[g.h],aw=g.as>g.hs;
+ ra.pf+=g.as;ra.pa+=g.hs;rh.pf+=g.hs;rh.pa+=g.as;
+ if(aw){ra.w++;rh.l++}else{rh.w++;ra.l++}
+ if(g.conf){if(aw){ra.cw++;rh.cl++}else{rh.cw++;ra.cl++}}
+ /* elo with margin of victory */
+ const ea=ra.elo,eh=rh.elo+(g.neutral?0:40),exp=1/(1+10**((eh-ea)/400)),m=Math.abs(g.as-g.hs),win=aw?ea:eh,lose=aw?eh:ea;
+ const k=34*Math.log(m+1)*(2.2/((win-lose)*.001+2.2)),d=k*((aw?1:0)-exp);
+ ra.elo=Math.round(ra.elo+d);rh.elo=Math.round(rh.elo-d);
+ /* season player stats */
+ for(const [ti,T] of [[g.a,A],[g.h,H]]){const st=s.stats[ti]=s.stats[ti]||{};
+  for(const [nm,p] of Object.entries(T.pl)){let q=st[nm];if(!q){q=st[nm]={pos:p.pos,gp:0};for(const k2 of E.KEYS)q[k2]=0}q.gp++;
+   for(const k2 of E.KEYS)q[k2]=k2==='lng'?Math.max(q[k2]||0,p[k2]||0):(q[k2]||0)+(p[k2]||0)}}
+ if(L.ros){Awards.game(L,g,G);const ts=s.ts=s.ts||{};[[g.a,0],[g.h,1]].forEach(([id,i])=>{const T=G.T[i],O=G.T[1-i],x=ts[id]=ts[id]||{g:0,pf:0,pa:0,py:0,ry:0,pya:0,rya:0,to:0,tk:0,sk:0,fd:0};
+  x.g++;x.pf+=T.pts;x.pa+=O.pts;x.py+=T.py;x.ry+=T.ry;x.pya+=O.py;x.rya+=O.ry;x.to+=T.to;x.tk+=O.to;x.sk+=O.sk;x.fd+=T.fd})}
+ if(window.News)try{News.game(L,g,G)}catch(e){console.error(e)}
+}
+function weekGames(L,w){return L.s.games.filter(g=>g.wk===w)}
+function myGame(L){return L.s.games.find(g=>g.wk===L.s.week&&!g.played&&(g.a===L.follow||g.h===L.follow))||null}
+/* sim every unplayed game in the current week, then move on */
+function advance(L){const s=L.s,prev=(s.polls[s.polls.length-1]||[]).slice(),wk=s.week,r=adv0(L);if(window.News)try{News.week(L,wk,prev)}catch(e){console.error(e)}return r}
+function adv0(L){
+ const s=L.s;
+ for(const g of weekGames(L,s.week))if(!g.played)record(L,g,sim(L,g));
+ const done=s.week;
+ if(s.phase==='reg'){
+  s.polls.push(poll(L));
+  if(L.ros){Dyn.recruitWeek(L);if(window.News)try{News.recruits(L)}catch(e){}Dyn.heal(L);Awards.snapshotWatch(L)}
+  if(s.week<s.regWeeks){s.week++;return}
+  return startCCG(L);
+ }
+ if(s.phase==='ccg'){for(const g of weekGames(L,done))s.champs[g.conf]=g.as>g.hs?g.a:g.h;
+  for(const c of F.order)if(!s.champs[c]&&c!=='IND')s.champs[c]=confStand(L,c)[0];
+  s.polls.push(poll(L,true));return startPost(L)}
+ if(L.ros)Dyn.heal(L);
+ if(s.phase==='post1')return startQF(L);
+ if(s.phase==='qf')return startSF(L);
+ if(s.phase==='sf')return startF(L);
+ if(s.phase==='final')return endSeason(L);
+}
+function winner(g){return g.as>g.hs?g.a:g.h}
+
+/* ---------- standings + polls ---------- */
+function pct(r){const n=r.w+r.l;return n?r.w/n:0}
+function confStand(L,c){
+ const s=L.s;return F.confs[c].teams.map(t=>t.id).sort((a,b)=>{const A=s.rec[a],B=s.rec[b];
+  const ca=A.cw/(A.cw+A.cl||1),cb=B.cw/(B.cw+B.cl||1);if(cb!==ca)return cb-ca;
+  const h2h=s.games.find(g=>g.played&&((g.a===a&&g.h===b)||(g.a===b&&g.h===a)));if(h2h)return winner(h2h)===a?-1:1;
+  return pct(B)-pct(A)||B.elo-A.elo})
+}
+function score(L,id,final){const r=L.s.rec[id],t=F.byId[id];let v=r.elo+r.w*6-r.l*38+(r.l===0&&r.w>=3?25:0)+(F.P4.includes(t.conf)||id==='nd'?18:0);
+ if(final&&Object.values(L.s.champs).includes(id))v+=22;return v}
+function rankAll(L,final){return F.teams.map(t=>t.id).sort((a,b)=>score(L,b,final)-score(L,a,final))}
+function poll(L,final){return rankAll(L,final).slice(0,25)}
+function rankOf(L,id){const p=L.s.polls[L.s.polls.length-1]||[];const i=p.indexOf(id);return i<0?null:i+1}
+
+/* ---------- postseason ---------- */
+function startCCG(L){
+ const s=L.s;s.phase='ccg';s.week=s.regWeeks+1;
+ for(const c of F.order){if(c==='IND')continue;const st=confStand(L,c);
+  s.games.push({id:'c'+c,a:st[1],h:st[0],conf:c,type:'ccg',name:`${F.confs[c].n} Championship`,neutral:true,wk:s.week})}
+}
+/* playoff committee rankings: results plus strength of schedule */
+function sos(L,id){const gs=L.s.games.filter(g=>g.played&&(g.a===id||g.h===id));if(!gs.length)return 1500;return gs.reduce((a,g)=>a+L.s.rec[g.a===id?g.h:g.a].elo,0)/gs.length}
+function cfpRank(L){return F.teams.map(t=>t.id).map(id=>[id,score(L,id,true)+(sos(L,id)-1500)*.35]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function startPost(L){
+ const s=L.s,rank=cfpRank(L),ch=s.champs,field=new Set();
+ F.P4.forEach(c=>field.add(ch[c]));
+ field.add(rank.find(id=>F.G6.some(c=>ch[c]===id)));
+ const nd=rank.indexOf('nd');if(nd>=0&&nd<12)field.add('nd');
+ for(const id of rank){if(field.size>=12)break;field.add(id)}
+ const seeds=[...field].sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
+ s.cfp={seeds,rank:rank.slice(0,25)};
+ s.phase='post1';s.week++;
+ const r1=[[5,12],[6,11],[7,10],[8,9]];
+ r1.forEach(([x,y],i)=>s.games.push({id:'p1'+i,a:seeds[y-1],h:seeds[x-1],type:'cfp1',name:`CFP First Round: No. ${y} at No. ${x}`,wk:s.week,slot:i}));
+ /* bowls for everyone else with 6+ wins */
+ /* bowls follow conference tie-ins, best available team on each side, then fill with anyone left */
+ const elig=rank.filter(id=>!field.has(id)&&s.rec[id].w>=6),used=new Set();let b=0;
+ const met=(a,x)=>s.games.some(g=>(g.a===a&&g.h===x)||(g.a===x&&g.h===a));
+ for(const [name,sa,sb] of World.BOWLS){
+  let a=elig.find(id=>!used.has(id)&&sa.includes(F.byId[id].conf));if(!a)a=elig.find(id=>!used.has(id));if(!a)break;
+  let x=elig.find(id=>id!==a&&!used.has(id)&&sb.includes(F.byId[id].conf)&&F.byId[id].conf!==F.byId[a].conf&&!met(a,id));
+  if(!x)x=elig.find(id=>id!==a&&!used.has(id)&&F.byId[id].conf!==F.byId[a].conf&&!met(a,id));if(!x)continue;
+  used.add(a);used.add(x);s.games.push({id:'b'+b,a:x,h:a,type:'bowl',name,neutral:true,wk:s.week,wx:wxFor(a,20,true)});b++}
+}
+function startQF(L){
+ const s=L.s,sd=s.cfp.seeds,w=i=>winner(s.games.find(g=>g.id==='p1'+i));
+ const pairs=[[sd[0],w(3)],[sd[1],w(2)],[sd[2],w(1)],[sd[3],w(0)]],bowls=shuffle(QF_BOWLS.slice());
+ s.phase='qf';s.week++;
+ pairs.forEach(([h,a],i)=>s.games.push({id:'q'+i,a,h,type:'cfpq',name:`CFP Quarterfinal · ${bowls[i]}`,neutral:true,wk:s.week}));
+}
+function startSF(L){
+ const s=L.s,w=i=>winner(s.games.find(g=>g.id==='q'+i)),b=shuffle(SF_BOWLS.slice());
+ s.phase='sf';s.week++;
+ s.games.push({id:'s0',a:w(3),h:w(0),type:'cfps',name:`CFP Semifinal · ${b[0]}`,neutral:true,wk:s.week});
+ s.games.push({id:'s1',a:w(2),h:w(1),type:'cfps',name:`CFP Semifinal · ${b[1]}`,neutral:true,wk:s.week});
+}
+function startF(L){
+ const s=L.s,w=i=>winner(s.games.find(g=>g.id==='s'+i));
+ s.phase='final';s.week++;
+ s.games.push({id:'f',a:w(1),h:w(0),type:'cfpf',name:'CFP National Championship',neutral:true,wk:s.week});
+}
+function endSeason(L){
+ const s=L.s,f=s.games.find(g=>g.id==='f');s.champ=winner(f);s.phase='done';
+ s.polls.push([s.champ].concat(rankAll(L,true).filter(id=>id!==s.champ)).slice(0,25));
+ s.awards=Awards.season(L);
+ if(window.News)try{News.season(L)}catch(e){console.error(e)}
+ const pres=updatePrestige(L);
+ if(L.ros){Dyn.afterSeason(L);Awards.season2(L)}
+ const me=s.rec[L.follow],mg=s.games.filter(g=>g.played&&(g.a===L.follow||g.h===L.follow)&&g.type!=='reg'&&g.type!=='ccg');
+ L.history.push({year:s.year,champ:s.champ,runner:f.a===s.champ?f.h:f.a,score:[Math.max(f.as,f.hs),Math.min(f.as,f.hs)],top:s.polls.at(-1).slice(0,10),
+  aw:(s.awards||[]).filter(a=>a.win).map(a=>[a.k,a.n,a.win.nm,a.win.tid,a.win.pos||'',a.win.line||'']),aa:(s.aa||[]).map(x=>[x.slot,x.nm,x.tid]),
+  confChamps:{...s.champs},me:{w:me.w,l:me.l,rank:rankOf(L,L.follow),pres:pres[L.follow],post:mg.map(g=>({n:g.name,won:winner(g)===L.follow}))}});
+}
+function nextSeason(L){if(window.News)try{News.archive(L)}catch(e){}
+ if(L.ros&&L.off&&!L.off.finished)autoOffseason(L);
+ if(L.off)L.off={finished:true,carousel:L.off.carousel||[],took:L.off.took||null};
+ L.year++;startSeason(L)}
+/* dynasty offseason without the player making choices (used by tests and "sim the offseason") */
+function autoOffseason(L){const o=L.off;
+ if(!o.filled){if(o.fired&&o.offers.length)Dyn.takeJob(L,o.offers[o.offers.length-1]);Dyn.fillOpenings(L)}
+ if(!o.dep)Dyn.departures(L);
+ if(!o.sd)Dyn.signingDay(L);
+ o.finished=true}
+/* ---------- awards ---------- */
+
+/* ---------- leaders ---------- */
+function leaders(L,k,n=10){
+ const out=[];for(const [tid,st] of Object.entries(L.s.stats))for(const [nm,p] of Object.entries(st))if(p[k]>0)out.push({tid,nm,...p});
+ return out.sort((a,b)=>b[k]-a[k]).slice(0,n);
+}
+
+/* projected playoff field from the current standings and poll (before selection) */
+function project(L){
+ const s=L.s;if(s.cfp)return s.cfp.seeds;
+ const rank=rankAll(L,false),ch={};for(const c of F.order)if(c!=='IND')ch[c]=confStand(L,c)[0];
+ const field=new Set();F.P4.forEach(c=>field.add(ch[c]));field.add(rank.find(id=>F.G6.some(c=>ch[c]===id)));
+ const nd=rank.indexOf('nd');if(nd>=0&&nd<12)field.add('nd');
+ for(const id of rank){if(field.size>=12)break;field.add(id)}
+ return [...field].sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
+}
+const stars=p=>Math.max(1,Math.min(5,Math.round(p/20)));
+return {cfpRank,isCold,wxFor,autoOffseason,prestige:P,stars,project,REALISM,ROUND_N,newLeague,startSeason,nextSeason,team,weekGames,myGame,sim,record,advance,confStand,rankOf,rankAll,leaders,winner,pct};
+})();

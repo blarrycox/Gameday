@@ -1,0 +1,292 @@
+{
+const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
+const team=id=>E.TEAMS.find(t=>t.id===id);
+const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
+const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
+let timer=null,chosen=null,watchFast=false;
+/* your setting for playable kick and punt returns */
+const PREF=Object.assign({pr:true},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
+const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
+
+/* ---------- screens ---------- */
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;cfg.screen=id}
+document.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.to)));
+$('mEx').addEventListener('click',()=>{show('setup');paintSetup()});
+
+/* ---------- exhibition setup ---------- */
+const opts=FBS.order.map(c=>`<optgroup label="${esc(FBS.confs[c].n)}">${FBS.confs[c].teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
+$('selA').innerHTML=opts;$('selH').innerHTML=opts;
+function paintSetup(){
+ $('selA').value=cfg.a;$('selH').value=cfg.h;
+ for(const [k,c] of [['A',cfg.a],['H',cfg.h]]){const t=team(c);
+  $('s'+k+'b').textContent=t.ab;$('s'+k+'m').textContent=t.m+(k==='A'?' · Away':' · Home')}
+ $('sideA').textContent=team(cfg.a).ab;$('sideH').textContent=team(cfg.h).ab;
+ const A=team(cfg.a),H=team(cfg.h);
+ for(const el of [$('menu'),$('setup')]){el.style.setProperty('--ca',A.c);el.style.setProperty('--ch',H.c)}
+ $('bigA').textContent=A.ab;$('bigH').textContent=H.ab;
+ $('fA').textContent=A.ab;$('fA').style.background=A.c;$('fH').textContent=H.ab;$('fH').style.background=H.c;
+ const rv=World.rivalry(cfg.a,cfg.h);document.querySelector('#feat b').textContent=rv?rv.n:'Featured';
+ const row=(n,a,h)=>{const t=Math.max(1,a+h-120);return `<div class="row"><span>${a}</span><div class="tr l"><i style="width:${Math.max(6,(a-60)/40*100)}%;background:${A.c}"></i></div><span>${n}</span><div class="tr"><i style="width:${Math.max(6,(h-60)/40*100)}%;background:${H.c}"></i></div><span>${h}</span></div>`};
+ $('tapeRows').innerHTML=row('Offense',A.o,H.o)+row('Defense',A.d,H.d)+row('Overall',Math.round((A.o+A.d)/2),Math.round((H.o+H.d)/2));
+ seg('segSide',cfg.side);seg('segQ',cfg.qlen);seg('segD',cfg.diff);
+ $('start').disabled=cfg.a===cfg.h;$('start').textContent=cfg.a===cfg.h?'Pick two different teams':'Kick off';
+}
+function seg(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',String(+b.dataset.v===v))}
+let exL=null;
+function exWorld(){if(window.Hub&&Hub.L&&Hub.L.ros)return Hub.L;return exL||(exL=Season.newLeague({mode:'season',follow:'lsu'}))}
+$('segD').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.diff=+b.dataset.v;seg('segD',cfg.diff)}});
+$('selA').addEventListener('change',e=>{cfg.a=e.target.value;paintSetup()});
+$('selH').addEventListener('change',e=>{cfg.h=e.target.value;paintSetup()});
+$('segSide').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.side=+b.dataset.v;paintSetup()}});
+$('segQ').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.qlen=+b.dataset.v;paintSetup()}});
+$('start').addEventListener('click',startGame);
+const sndTxt=()=>{$('snd').textContent='Sound: '+(SFX.on?'on':'off')};sndTxt();
+$('snd').addEventListener('click',()=>{SFX.on=!SFX.on;sndTxt()});
+window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
+
+/* ---------- game ---------- */
+F.init($('cv'),{phase:onPhase,done:onDone});
+let cur=null;
+function startGame(opt){
+ /* exhibition uses the real league: your loaded season or dynasty if there is one, otherwise a fresh league */
+ if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
+ cur=opt;clearTimeout(timer);watchFast=false;
+ const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.setRetPlay(PREF.pr&&opt.user!=null);F.setWeather(wx);curWx=wx;coachDrive=null;
+ const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
+ show('game');
+ const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
+ $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
+ const gm=$('game');gm.style.setProperty('--ca',g.T[0].t.c);gm.style.setProperty('--ch',g.T[1].t.c);gm.style.setProperty('--tm',g.T[g.user==null?1:g.user].t.c);lastPoss=null;
+ clearOverlays();tab('feed');
+ render();next();
+}
+function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe'))el.remove();kicking=false}
+$('quit').addEventListener('click',()=>{clearTimeout(timer);clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
+
+function info(){
+ const g=E.g,hurry=g.hurry||((g.q===2||g.q===4)&&g.clock<150);
+ return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18};
+}
+let curWx='clear';
+function next(){
+ clearTimeout(timer);
+ const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx)}
+ if(g.over)return final();
+ if(E.userConv()){$('call').innerHTML='<p class="cpu">Touchdown! Kick the extra point or go for two?</p>';
+  acts(`<button class="go" id="aXP">Kick the PAT</button><button id="a2pt">Go for 2</button>`);
+  $('aXP').onclick=()=>{E.convert(false);next()};$('a2pt').onclick=()=>{E.convert(true);next()};return}
+ if(E.userKick()&&!watchFast){$('call').innerHTML='<p class="cpu">Your kickoff.</p>';
+  acts(`<button class="go" id="aDeep">Kick deep</button><button id="aOn">Onside kick</button>`);
+  $('aDeep').onclick=()=>{E.kickoff(false);next()};$('aOn').onclick=()=>{E.kickoff(true);next()};return}
+ if(g.pendRet&&!watchFast){startRet();return}
+ if(E.userTurn()){
+  const rd=F.setup(info());chosen=null;callSheet(rd);return;
+ }
+ if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
+ if(!g.kick)F.idle(info());
+ const fast=watchFast,d=fast?0:g.kick?650:(g.user===null?900:1000);
+ acts((g.user===null?`<button id="aSkip">${fast?'Simming…':'Sim to the end'}</button>`:`<button id="aSkip">${fast?'Simming…':'Skip to my ball'}</button>`)+toBtn());
+ $('aSkip').onclick=()=>{watchFast=true;next()};bindTO();
+ timer=setTimeout(()=>{
+  if(watchFast){let n=0;while(!E.g.over&&!E.userTurn()&&n++<3000)E.step();watchFast=false}else E.step();
+  next();
+ },d);
+}
+
+/* clock management: kneel, spike and hurry-up late in each half */
+function clockBtns(){const g=E.g;if(g.ot||!(g.q===2||g.q===4))return '';const late=g.clock<=300;if(!late)return '';
+ return `<button id="aKneel">Kneel</button>${g.down<4?'<button id="aSpike">Spike</button>':''}<button id="aHurry" aria-pressed="${!!g.hurry}">Hurry-up: ${g.hurry?'on':'off'}</button>`}
+function bindClock(){const k=$('aKneel'),sp=$('aSpike'),h=$('aHurry');
+ if(k)k.onclick=()=>{chosen=null;F.setPlay({k:'none'});E.kneel();F.clear();next()};
+ if(sp)sp.onclick=()=>{chosen=null;F.setPlay({k:'none'});E.spike();F.clear();next()};
+ if(h)h.onclick=()=>{E.g.hurry=!E.g.hurry;h.textContent=`Hurry-up: ${E.g.hurry?'on':'off'}`;h.setAttribute('aria-pressed',String(E.g.hurry))}}
+/* timeouts: late in each half, stop the clock */
+function toBtn(){const g=E.g;return g.user!==null&&!g.ot&&(g.q===2||g.q===4)&&g.clock<=300&&g.tos[g.user]>0?`<button id="aTO">Timeout · ${g.tos[g.user]}</button>`:''}
+function bindTO(){const b=$('aTO');if(b)b.onclick=()=>{if(E.timeout(E.g.user)){SFX.whistle&&SFX.whistle();render();b.remove()}}}
+/* ---------- play calling ---------- */
+function art(pl){
+ const MID=26.665,dots=F.OFF.map(([p,x,y])=>`<circle cx="${x.toFixed(1)}" cy="${(23-y).toFixed(1)}" r="1.1"/>`).join('');
+ let paths='';
+ if(pl.k==='pass'){for(const pos of F.ELIG){const o=F.OFF.find(q=>q[0]===pos),x0=o[1],y0=o[2],rt=F.RT[pl.r[pos]],sg=x0<MID?1:-1;
+   if(!rt){paths+=`<path class="blk" d="M${x0.toFixed(1)} ${(23-y0).toFixed(1)}v-2.2"/>`;continue}
+   let d=`M${x0.toFixed(1)} ${(23-y0).toFixed(1)}`;for(const w of rt){const y=Math.min(w[1],21),x=E.clamp(x0+w[0]*sg*(w[1]>21?21/w[1]:1),.8,52.5);d+=` L${x.toFixed(1)} ${(23-y0-y).toFixed(1)}`;if(w[1]>21)break}
+   paths+=`<path d="${d}"/>`}}
+ else{const o=F.OFF.find(q=>q[0]===(pl.k==='qbrun'?'QB':'RB')),hx=pl.hole<0?MID:MID+pl.hole;paths=`<path d="M${o[1].toFixed(1)} ${(23-o[2]).toFixed(1)} L${hx.toFixed(1)} 22 L${hx.toFixed(1)} 13"/>`}
+ return `<svg viewBox="0 0 54 30" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="los" d="M0 23H54"/>${paths}${dots}</svg>`;
+}
+const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen']],['drop','Dropback','b',['dagger','flood','fade']],['shot','Shots','r',['verts']],['pa','Play action and RPO','g',['pa','rpo']],['run','Runs','o',['iz','oz','toss','power','draw','sneak']]];
+function callSheet(rd){
+ const g=E.g,fg=117-g.ball,pct=Math.round(E.fgPct(fg)*100),fourth=g.down===4;
+ const b=pl=>`<button data-p="${pl.id}">${art(pl)}<span>${esc(pl.n)}</span></button>`;
+ const spec=(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
+ $('call').innerHTML=`<div class="read"><span>Coverage look</span><b>${esc(rd.shellTxt)}</b></div>`+(fourth?spec:'')+
+  GROUPS.map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec);
+ $('call').onclick=e=>{const bt=e.target.closest('button');if(!bt||kicking)return;
+  if(bt.dataset.s==='fakep'||bt.dataset.s==='fakefg'){E.fake(bt.dataset.s==='fakep'?'punt':'fg');F.clear();return next()}
+  if(bt.dataset.s==='punt')return kickMeter('punt',0).then(v=>{E.userPunt(Math.round(30+v*30+E.rand(-3,3)));F.clear();next()});
+  if(bt.dataset.s==='fg')return kickMeter('fg',fg).then(v=>{const w=E.clamp(.32-(fg-20)*.006,.08,.3),base=E.fgPct(fg),av=Math.abs(v);
+   const made=Math.random()<(av<=w?Math.min(.99,base+.35):base*Math.max(0,1-(av-w)*1.8));E.userFG(made);F.clear();next()});
+  if(bt.dataset.p)pick(F.PLAYS.find(p=>p.id===bt.dataset.p),rd)};
+ acts(`<div class="hint">${coachDrive&&coachDrive===E.g.drive?'Coaching this drive: call a play':'Call a play'}</div>`+(coachDrive&&coachDrive===E.g.drive?`<button id="aPlay">Play it myself</button>`:'')+clockBtns()+toBtn());bindTO();bindClock();
+ if($('aPlay'))$('aPlay').onclick=()=>{coachDrive=null;callSheet(rd)};
+ if(window.matchMedia('(max-width:599px)').matches)$('side').scrollTop=0;
+}
+const DDESC={zone:'Keep it in front',man:'Tight, but risky',blitz:'Get home or get burned',run:'Load the box',prevent:'No deep shots'};
+function defSheet(){
+ const g=E.g,hd=$('call').querySelector('#defHd');
+ if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;return}
+ $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button></div>`:''}</div>`;
+ $('call').onclick=e=>{const pb=e.target.closest('button[data-p]');if(pb){PREF[pb.dataset.p]=!PREF[pb.dataset.p];savePref();E.setRetPlay(PREF.pr&&g.user!==null);$('call').innerHTML='';return defSheet()}
+  const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt)};
+}
+
+/* ---------- playable returns ---------- */
+function startRet(){const inf=E.retInfo();if(!inf)return next();
+ $('call').innerHTML=`<p class="cpu">${inf.kind==='ko'?'Kickoff':'Punt'} return: ${esc(E.sh(inf.kr.name))}. Steer him through the coverage.</p>`;F.ret(inf)}
+let kicking=false;
+function kickMeter(kind,dist){kicking=true;const game=E.g;return new Promise(res=>{
+ const el=document.createElement('div');el.className='kick';
+ const w=kind==='fg'?E.clamp(.32-(dist-20)*.006,.08,.3):.15;
+ el.innerHTML=`<div class="kbox"><div class="kt">${kind==='fg'?`${dist}-yard field goal`:'Punt'}</div><div class="kh">${kind==='fg'?'Stop the needle in the green.':'Stop the needle near the right for distance.'}</div><div class="track"><i class="zone" style="${kind==='fg'?`left:${(.5-w/2)*100}%;width:${w*100}%`:'left:85%;width:15%'}"></i><b class="ndl"></b></div><button id="kGo">Kick</button></div>`;
+ $('stage').appendChild(el);acts('');
+ const ndl=el.querySelector('.ndl'),t0=performance.now(),sp=kind==='fg'?1+Math.max(0,dist-20)/45:1.25;let v=0,raf=0,done=false;
+ const f=()=>{const t=(performance.now()-t0)/1000;v=kind==='fg'?Math.sin(t*sp*Math.PI):1-Math.abs(((t*sp)%2)-1);ndl.style.left=((kind==='fg'?(v+1)/2:v)*100)+'%';raf=requestAnimationFrame(f)};f();
+ const stop=e=>{if(done)return;done=true;cancelAnimationFrame(raf);SFX.kick();if(e)e.stopPropagation();setTimeout(()=>{el.remove();kicking=false;if(E.g===game&&el.isConnected!==undefined&&cfg.screen==='game')res(v)},500)};
+ el.querySelector('#kGo').onclick=stop;el.addEventListener('pointerdown',e=>{if(e.target.id!=='kGo')stop(e)});
+})}
+/* coach this drive: you keep calling plays, your players run them, until the drive ends */
+let coachDrive=null;
+function pick(pl,rd){
+ if(coachDrive&&coachDrive===E.g.drive){chosen=null;F.setPlay({k:'none'});E.coachPlay(pl);F.clear();return next()}
+ coachDrive=null;
+ chosen=pl;F.setPlay(pl);$('side').scrollTop=0;
+ $('call').innerHTML=`<div class="sel"><h2>${esc(pl.n)}</h2><button id="chg">Audible</button><p>${esc(pl.tip)}. Coverage look: ${esc(rd.shellTxt.toLowerCase())}. Don't like the look? Audible to another play.</p></div>`;
+ $('chg').onclick=()=>{chosen=null;F.setPlay({k:'none'});callSheet(rd)};
+ /* coach mode: let your players run it while you call it */
+ acts(`<button class="go" id="aSnap">Hike</button><button id="aCoach">Sim the snap</button><button id="aDrive">Coach this drive</button>`+toBtn());
+ $('aSnap').onclick=()=>F.snap();$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
+ $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;E.coachPlay(pl);F.clear();next()};bindTO();
+}
+window.addEventListener('keydown',e=>{if(e.key==='Enter'&&chosen&&F.phase==='pre'){F.snap();e.preventDefault()}});
+
+/* ---------- on-field controls ---------- */
+function acts(html){$('acts').innerHTML=html}
+function onPhase(p){
+ if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
+  $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
+ if(p==='pocket'){acts(`<div class="hint">Tap a receiver to fire it · hold to lob</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
+  $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML='<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
+ else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}
+ else if(p==='run'){acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin()}
+ else if(p==='air'){acts(`<div class="hint">Ball's in the air…</div>`)}
+ else if(p==='dead'){acts('')}
+}
+function onDone(r){if(r.ret)E.finishRet(r);else E.userPlay(r);next()}
+
+/* ---------- scoreboard, feed, box ---------- */
+let lastPoss=null;
+function wipe(t,txt){
+ if(watchFast)return;
+ const w=document.createElement('div');w.className='wipe';w.innerHTML=`<div style="background:${t.c}"><span></span><i></i></div>`;w.querySelector('span').textContent=txt;
+ $('stage').appendChild(w);setTimeout(()=>w.remove(),1150);
+}
+const clockTxt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const qName=(q,ot)=>ot?(ot>1?ot+'OT':'OT'):['','1st','2nd','3rd','4th'][q];
+function render(){
+ const g=E.g;if(!g)return;const [A,H]=g.T;
+ $('bAs').textContent=A.pts;$('bHs').textContent=H.pts;
+ $('bA').classList.toggle('on',!g.over&&!g.kick&&g.poss===0);$('bH').classList.toggle('on',!g.over&&!g.kick&&g.poss===1);
+ const f=E.takeFlash();if(f>=0){const el=f?$('bH'):$('bA');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');const T=g.T[f];wipe(T.t,`${T.t.ab} ${T.pts}`)}
+ else if(!g.over&&!g.kick&&lastPoss!==null&&lastPoss!==g.poss)wipe(g.T[g.poss].t,`${g.T[g.poss].t.ab} ball`);
+ if(!g.kick)lastPoss=g.poss;
+ $('bQ').textContent=g.over?'Final':qName(g.q,g.ot);$('bC').textContent=g.over||g.ot?'':clockTxt(g.clock);
+ $('dd').textContent=g.over||g.kick?'':`${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo}`;
+ $('feed').innerHTML=g.log.slice(-80).reverse().map(l=>{
+  const t=g.T[l.team].t;
+  if(l.kind==='info'||l.kind==='final')return `<li class="${l.kind}">${esc(l.text)}</li>`;
+  return `<li class="${l.kind}"><span class="tg" style="background:${t.c}">${esc(t.ab)}</span><span class="tx">${esc(l.text)}</span><span class="tm2">${qName(l.q,l.ot)}${l.ot?'':' · '+clockTxt(l.clock)}</span></li>`}).join('');
+ if(!$('box').hidden)box();
+ info2();
+}
+/* extra panel on bigger screens: drive, team stat bars, QB line, scoring */
+let drive=null;
+function info2(){
+ const g=E.g,[A,H]=g.T;
+ const d=g.drive;let dh='';
+ if(d&&!g.over){
+  const yd=d.team===g.poss&&!g.kick?g.ball-d.start:null,el=d.ot||g.ot?0:(g.q-d.q)*g.qlen+d.clock-g.clock;
+  dh=`<div class="sh y">${esc(g.T[d.team].t.ab)} drive</div><div class="drv"><div>${d.plays}<small>plays</small></div><div>${yd==null?'–':yd}<small>yards</small></div><div>${g.ot?'–':clockTxt(Math.max(0,el))}<small>time</small></div></div>`;
+ }
+ const bar=(lbl,a,h)=>{const t=Math.max(1,a+h);return `<div class="bar"><label>${lbl}</label><span>${a}</span><div class="tr"><i style="width:${a/t*100}%;background:${A.t.c}"></i><i style="width:${h/t*100}%;background:${H.t.c};margin-left:auto"></i></div><span>${h}</span></div>`};
+ const me=g.user!=null?g.T[g.user]:null,qbn=me?E.nm(me.t,'QB'):null,q=me&&me.pl[qbn];
+ const scores=g.log.map((l,i)=>l.kind==='fg'?l:l.kind==='td'&&/^TOUCHDOWN|^SAFETY|GOOD/.test(l.text)?{...l,text:(g.log[i-1]&&g.log[i-1].kind==='play'&&g.log[i-1].team===l.team?g.log[i-1].text.split(' · ').pop()+' Touchdown.':l.text)}:null).filter(Boolean).slice(-6).reverse();
+ $('info').innerHTML=`<div class="sheet">`+dh+
+ `<div class="sh gr">Team stats<span>${esc(A.t.ab)} · ${esc(H.t.ab)}</span></div><div class="bars">${bar('Total yards',A.py+A.ry,H.py+H.ry)}${bar('Passing',A.py,H.py)}${bar('Rushing',A.ry,H.ry)}${bar('First downs',A.fd,H.fd)}${bar('Turnovers',A.to,H.to)}</div>`+
+ (me?`<div class="sh b">Your quarterback</div><div class="qbl"><b>#${me.ro.QB.num} ${esc(qbn)}</b>${q?`${q.cmp}/${q.att}, ${q.py} yds, ${q.ptd} TD, ${q.int} INT${q.car?` · ${q.car} rush, ${q.ry} yds`:''}`:'No snaps yet'}</div>`:'')+
+ `<div class="scr"><div class="sh r">Scoring</div>${scores.length?scores.map(l=>`<div><b>${esc(g.T[l.team].t.ab)}</b> ${esc(qName(l.q,l.ot))} · ${esc(l.text)}</div>`).join(''):'<div>No points yet.</div>'}</div></div>`;
+}
+function box(){
+ const g=E.g,[A,H]=g.T,hasOT=A.qs[4]||H.qs[4]||g.ot,qh=['1','2','3','4'].concat(hasOT?['OT']:[]);
+ const line=t=>`<tr><td>${esc(t.t.ab)}</td>${t.qs.slice(0,qh.length).map(x=>`<td>${x}</td>`).join('')}<td><b>${t.pts}</b></td></tr>`;
+ const rows=[['First downs',t=>t.fd],['Passing',t=>`${t.cmp}/${t.att}, ${t.py}`],['Rushing',t=>`${t.car}-${t.ry}`],['Total yards',t=>t.py+t.ry],['Turnovers',t=>t.to],['Sacks allowed',t=>t.sk],['Sacks',t=>Object.values(t.pl).reduce((a,p)=>a+(p.sk||0),0)],['Interceptions',t=>Object.values(t.pl).reduce((a,p)=>a+(p.dint||0),0)],['Penalties',t=>`${t.pen||0}-${t.peny||0}`]];
+ const lead=(t,k,f)=>{const ps=Object.entries(t.pl).filter(([,p])=>p[k]>0).sort((a,b)=>b[1][k]-a[1][k]);return ps.length?f(ps[0][0],ps[0][1]):null};
+ const ldr=g.T.map(t=>[
+  lead(t,'att',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.cmp}/${p.att}, ${p.py} yds, ${p.ptd} TD${p.int?', '+p.int+' INT':''}`),
+  lead(t,'car',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.car} car, ${p.ry} yds${p.rtd?', '+p.rtd+' TD':''}`),
+  lead(t,'recy',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.rec} rec, ${p.recy} yds${p.rtd2?', '+p.rtd2+' TD':''}`),
+  lead(t,'tk',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.tk} tackles${p.sk?', '+p.sk+' sacks':''}${p.dint?', '+p.dint+' INT':''}`),
+  lead(t,'sk',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.sk} sack${p.sk>1?'s':''}`),
+  lead(t,'fga',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.fgm}/${p.fga} FG${p.lng?', long '+p.lng:''}`)
+ ].filter(Boolean)).flat();
+ $('box').innerHTML=`<table><thead><tr><th>Team</th>${qh.map(x=>`<th>${x}</th>`).join('')}<th>T</th></tr></thead><tbody>${line(A)}${line(H)}</tbody></table>
+ <table style="margin-top:10px"><thead><tr><th></th><th>${esc(A.t.ab)}</th><th>${esc(H.t.ab)}</th></tr></thead><tbody>${rows.map(([n,f])=>`<tr><td>${n}</td><td>${f(A)}</td><td>${f(H)}</td></tr>`).join('')}</tbody></table>
+ <div class="ldr">${ldr.map(x=>`<div>${x}</div>`).join('')}</div>`;
+}
+function tab(which){$('tFeed').setAttribute('aria-selected',String(which==='feed'));$('tBox').setAttribute('aria-selected',String(which==='box'));
+ $('feed').hidden=which!=='feed';$('box').hidden=which!=='box';if(which==='box')box()}
+$('tFeed').onclick=()=>tab('feed');$('tBox').onclick=()=>tab('box');
+
+function potg(g,team){
+ let best=null,bs=-1e9;
+ for(const t of (team?[team]:g.T))for(const [n,p] of Object.entries(t.pl)){
+  const sc=p.py/25+p.ptd*4-p.int*3+p.ry/10+p.rtd*6+p.recy/10+p.rtd2*6+p.rec*.5;
+  if(sc>bs){bs=sc;best={t,n,p}}}
+ if(!best)return null;
+ const ro=E.roster(best.t.t),pos=Object.keys(ro).find(k=>ro[k].name===best.n),p=best.p,parts=[];
+ if(p.att)parts.push(`${p.cmp}/${p.att}, ${p.py} yds, ${p.ptd} TD${p.int?`, ${p.int} INT`:''}`);
+ if(p.car)parts.push(`${p.car} car, ${p.ry} yds${p.rtd?`, ${p.rtd} TD`:''}`);
+ if(p.rec)parts.push(`${p.rec} rec, ${p.recy} yds${p.rtd2?`, ${p.rtd2} TD`:''}`);
+ return {name:best.n,num:pos?ro[pos].num:'',pos:{QB:'QB',RB:'RB',WR1:'WR',WR2:'WR',SL:'WR',TE:'TE'}[pos]||'',t:best.t.t,line:parts.join(' · ')};
+}
+function final(){
+ const g=E.g,[A,H]=g.T,w=A.pts>H.pts?A:H,l=w===A?H:A,you=g.user===null?null:g.T[g.user];
+ acts('');$('call').innerHTML='';
+ const m=w.pts-l.pts,head=you?(you===w?'Win it. Book it.':'Tough one. Run it back?'):
+  l.pts===0?`${w.t.n} shuts out ${l.t.n}`:m<=3?`${w.t.n} survives`:m>=21?`${w.t.n} rolls`:`${w.t.n} wins`;
+ const pg=potg(g,w);
+ const d=document.createElement('div');d.className='fin';d.style.setProperty('--fa',A.t.c);d.style.setProperty('--fh',H.t.c);
+ d.innerHTML=`<div class="fwrap">
+  <div class="fh2">Final${g.ot?' · '+qName(0,g.ot):''}</div>
+  <div class="fsc">${[A,H].map((t,i)=>`<div class="ft${i?' r':''}${t===w?' w':''}"><b>${esc(t.t.ab)}</b><span>${esc(t.t.m)}</span><em>${t.pts}</em></div>`).join('')}</div>
+  <div class="fline">${esc(head)}${g.ot&&!you?' in overtime':''}</div>
+  ${pg?`<div class="potg"><div class="sh">Player of the game<span>${esc(pg.t.ab)}</span></div><div class="pg"><b>${pg.num!==''?'#'+pg.num+' ':''}${esc(pg.name)}</b><span>${esc(pg.pos)} · ${esc(pg.t.n)}</span><p>${esc(pg.line)}</p></div></div>`:''}
+  <div class="fbtn">${cur&&cur.season?`<button class="go" id="again">Back to season</button><button id="toMenu">Replay game</button>`:`<button class="go" id="again">Play again</button><button id="toMenu">Menu</button>`}</div></div>`;
+ $('stage').appendChild(d);
+ if(cur&&cur.season){const sn=cur.season,G=E.g;$('again').onclick=()=>{d.remove();sn.done(G)};$('toMenu').onclick=()=>{d.remove();sn.replay()}}
+ else{$('again').onclick=()=>startGame(cur);$('toMenu').onclick=()=>{d.remove();show('menu')}}
+ tab('box');
+}
+
+/* ---------- keep settings across reloads ---------- */
+function boot(data){
+ if(data&&data.cfg){for(const k of['a','h','side','qlen'])if(data.cfg[k]!=null)cfg[k]=data.cfg[k];if(!team(cfg.a))cfg.a='ala';if(!team(cfg.h))cfg.h='lsu'}
+ show(data&&data.cfg&&data.cfg.screen==='setup'?'setup':'menu');paintSetup();
+}
+window.App={show,startGame};
+window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+document.getElementById('mHow').addEventListener('click',()=>{document.getElementById('howDlg').hidden=false});
+document.getElementById('howClose').addEventListener('click',()=>{document.getElementById('howDlg').hidden=true});
+document.getElementById('howDlg').addEventListener('click',e=>{if(e.target.id==='howDlg')e.target.hidden=true});
