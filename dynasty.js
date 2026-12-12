@@ -160,7 +160,8 @@ function staffWeek(L){
  const wl=Math.max(1,L.s.regWeeks-L.s.week+1);let left=hoursMax(L)-hoursUsed(L);
  const live=board(L),want=Math.max(0,commitsLeft(L)-live.filter(r=>(rc.alloc[r.id]||0)>0).length);
  if(left>=10&&want>0){
-  const cand=rc.pool.filter(r=>!r.cm&&!rc.board.includes(r.id)&&r.st<5&&r.rank>STAFF_TOP&&dbOk(L,r)).map(r=>{const g=gain(L,r,20)*STAFF_EFF,U=(100-r.ui)/Math.max(g,.01),A=(100-r.ai)/r.aiR;return {r,ok:U<=A*.85&&U<=wl,v:r.o+r.st*2+(need(L,L.follow,r.g)>1?4:0)+uni(-6,6)}})
+  const lt=L.manage==='light',eff=lt?.95:STAFF_EFF,top=lt?0:STAFF_TOP;
+  const cand=rc.pool.filter(r=>!r.cm&&!rc.board.includes(r.id)&&(lt||r.st<5)&&r.rank>top&&dbOk(L,r)).map(r=>{const g=gain(L,r,20)*eff,U=(100-r.ui)/Math.max(g,.01),A=(100-r.ai)/r.aiR;return {r,ok:U<=A*.85&&U<=wl,v:r.o+r.st*2+(need(L,L.follow,r.g)>1?4:0)+uni(-6,6)}})
    .filter(x=>x.ok).sort((a,b)=>b.v-a.v);
   for(const x of cand){if(rc.board.length>=25||left<10)break;if(live.length+rc.sx.length>=25)break;rc.board.push(x.r.id);rc.sx.push(x.r.id);rc.alloc[x.r.id]=0;if(rc.sx.filter(id=>rc.board.includes(id)).length>=want)break}
  }

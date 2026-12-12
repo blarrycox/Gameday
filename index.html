@@ -176,6 +176,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <div class="sh">Your team</div>
       <div class="tbig" id="nT"><b id="nAb">LSU</b><span id="nNm"></span><small id="nCf"></small><div class="pr2" id="nPr"></div></div>
       <div class="opt"><h2 class="lbl">Difficulty when you play</h2><div class="seg" id="nDiff"><button data-v="0">Freshman</button><button data-v="1">Varsity</button><button data-v="2" aria-pressed="true">All-American</button><button data-v="3">Heisman</button></div></div>
+      <div class="opt" id="nManBox" hidden><h2 class="lbl">How much do you want to run?</h2><div class="seg" id="nMan"><button data-v="light" aria-pressed="true">Big calls only</button><button data-v="medium" aria-pressed="false">Recruiting + lineup</button><button data-v="deep" aria-pressed="false">Everything</button></div><p class="manh" id="nManT"></p></div>
       <div class="opt" id="nStartBox" hidden><h2 class="lbl">Where you start</h2><div class="seg" id="nStart"><button data-v="pick" aria-pressed="true">Pick a school</button><button data-v="small" aria-pressed="false">Start small</button></div></div>
       <div class="pk" id="nPick"><select id="nSel" aria-label="Your team"></select></div>
       <div class="pk nsmall" id="nSmall" hidden><span>A small program took a chance on you. Win and the big jobs will call.</span><button id="nReroll">Different job</button></div>
@@ -632,6 +633,20 @@ th{font:italic 800 13px var(--bc);letter-spacing:.06em;text-transform:uppercase;
 .mw{position:relative;z-index:1;isolation:isolate}
 .redo{background:linear-gradient(180deg,#3a444c,#1b2126);color:#fff}
 .potg{background:linear-gradient(180deg,rgba(26,32,38,.97),rgba(13,17,21,.97))}
+
+/* dynasty home: to-do list, season glance, coach-style switch */
+.todo{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.todo .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--y);display:grid;place-items:center;font:800 14px var(--pr);color:#14181c}
+.todo.dn .ck{background:var(--y);border-color:var(--y)}
+.todo b{display:block;font:italic 800 19px/1.1 var(--bc);text-transform:uppercase;letter-spacing:.01em}
+.todo.dn b{color:#9aa5af}
+.todo small{display:block;margin-top:3px;font:400 14px/1.35 var(--pr);color:var(--sub)}
+.mfoot2{display:flex;flex-direction:column;gap:6px}.mfoot2>small{font:700 12px var(--pr);text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.manseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.manseg button{min-height:38px;padding:0 6px;font:italic 800 14px var(--bc);text-transform:uppercase;background:rgba(255,255,255,.06);color:#c9d0d6}
+.manseg button[aria-pressed=true]{background:var(--y);color:#14181c}
+.manh{margin:8px 0 0;padding:0 12px 4px;font:400 14px/1.4 var(--pr);color:var(--sub)}
+.dsum.sc{margin:0;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 </style>
 </body>
 </html>

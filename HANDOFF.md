@@ -180,6 +180,11 @@ Owner picked "Saturday night TV" out of three directions (vs console menus, coac
 - **Panels (last `<style>` block in index.html, "Saturday night TV skin"):** every `.sheet` is black glass. It works by redefining `--ink`, `--sub`, `--line`, `--soft` and `--btn` inside sheets, so old rules turn light-on-dark automatically. Text on yellow is forced back to dark there. Your-team rows get a yellow fade and edge. Menu mode cards and buttons are dark glass with a yellow edge.
 - `Field._st()` returns the live play state (testing only).
 
+### Dynasty home and "You run" setting (Dec 11, after the owner's first real playthrough)
+Owner played Dynasty and found it clunky, ugly and confusing ("I never know what I'm doing"). He also said the on-field games aren't fun yet; that is the next job.
+- **You run** (`L.manage`: light / medium / deep, picked on the new-dynasty screen and switchable in the To-do card). Old saves count as deep. Light: staff recruits at near full strength (`staffWeek` uses eff .95 and chases top recruits when `L.manage==='light'`), handles the lineup, hires coordinators, keeps players, offers up to 4 portal players and runs signing day. Medium: you run recruiting, portal and depth chart; staff hires and player meetings run themselves. `autoSteps()` in hub.js skips the offseason steps you handed off; `staffDid()` lists what the staff did on the signing-day screen.
+- **Home screen** (hub `week()`): matchup with Play it / Sim it (Sim it now sims the whole week), a "To do this week" checklist (`todoCard`: recruiting hours, injuries, your game), a season glance (record, AP rank, conference place, recruiting class rank), top stories, then 8 games from around the country. Tabs are now Home / Team / League / Legacy (trophy case moved under Legacy).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

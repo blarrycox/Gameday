@@ -16,14 +16,15 @@ const groups=F.order.map(c=>`<optgroup label="${esc(F.confs[c].n)}">${F.confs[c]
 window.FBSOptions=groups;
 
 /* ---------- new season ---------- */
-const nf={team:'lsu',real:2,q:300,mode:'season',start:'pick',coach:'',small:null,elig:'2026',diff:2};
+const nf={team:'lsu',real:2,q:300,mode:'season',start:'pick',coach:'',small:null,elig:'2026',diff:2,manage:'light'};
+const MAN={light:['Big calls only','You coach the games and make the big decisions (job offers). Your staff recruits, sets the lineup and runs the offseason.'],medium:['Recruiting + lineup','You run recruiting, the transfer portal and the depth chart. Staff hires and player meetings are handled for you.'],deep:['Everything','Every system is yours: recruiting, depth chart, staff, keeping players, the portal and signing day.']};
 function rollSmall(){const pool=F.teams.filter(t=>t.p<=34&&t.id!==nf.small);nf.small=pool[Math.floor(Math.random()*pool.length)].id}
 const newTeam=()=>nf.mode==='dynasty'&&nf.start==='small'?nf.small:nf.team;
 function openNew(mode){nf.mode=mode==='dynasty'?'dynasty':'season';if(!nf.small)rollSmall();App.show('snew');$('nSel').innerHTML=groups;$('nSel').value=nf.team;$('nCoach').value=nf.coach;paintNew();saveList($('nSaves'),true)}
 function paintNew(){
  const dyn=nf.mode==='dynasty',t=T(newTeam());
  $('nTitle').textContent=dyn?'New dynasty':'New season';
- $('nStartBox').hidden=!dyn;$('nCoachBox').hidden=!dyn;$('nPick').hidden=dyn&&nf.start==='small';$('nSmall').hidden=!(dyn&&nf.start==='small');
+ $('nStartBox').hidden=!dyn;$('nManBox').hidden=!dyn;for(const b of $('nMan').children)b.setAttribute('aria-pressed',String(b.dataset.v===nf.manage));$('nManT').textContent=MAN[nf.manage][1];$('nCoachBox').hidden=!dyn;$('nPick').hidden=dyn&&nf.start==='small';$('nSmall').hidden=!(dyn&&nf.start==='small');
  for(const b of $('nStart').children)b.setAttribute('aria-pressed',String(b.dataset.v===nf.start));
  for(const b of $('nElig').children)b.setAttribute('aria-pressed',String(b.dataset.v===nf.elig));
  for(const b of $('nDiff').children)b.setAttribute('aria-pressed',String(+b.dataset.v===nf.diff));$('nT').style.background=t.c;$('nAb').textContent=t.ab;$('nNm').textContent=`${t.n} ${t.m}`;$('nCf').textContent=F.confs[t.conf].n;
@@ -41,31 +42,33 @@ $('nReroll').addEventListener('click',()=>{rollSmall();paintNew()});
 $('nDiff').addEventListener('click',e=>{const b=e.target.closest('button');if(b){nf.diff=+b.dataset.v;paintNew()}});
 $('nElig').addEventListener('click',e=>{const b=e.target.closest('button');if(b){nf.elig=b.dataset.v;paintNew()}});
 $('nCoach').addEventListener('input',e=>{nf.coach=e.target.value});
+$('nMan').addEventListener('click',e=>{const b=e.target.closest('button');if(b){nf.manage=b.dataset.v;paintNew()}});
 $('nGo').addEventListener('click',()=>{
  const o={mode:nf.mode,follow:newTeam(),realism:nf.real,qlen:nf.q,elig:nf.elig};if(nf.mode==='dynasty')o.coachName=nf.coach.trim()||Dyn.coachName();
- L=S.newLeague(o);L.diff=nf.diff;Store.save('auto',L);tab='week';openHub()});
+ L=S.newLeague(o);L.diff=nf.diff;if(nf.mode==='dynasty'){L.manage=nf.manage;if(L.manage==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}}Store.save('auto',L);tab='week';openHub()});
 
 /* ---------- hub ---------- */
 function openHub(){App.show('hub');render()}
 const TABS=[['week','This week'],['top25','Top 25'],['stand','Standings'],['sched','Schedule'],['cfp','Playoff'],['awards','Awards'],['lead','Leaders'],['records','Record book'],['hist','History']];
 const TABS_D=[['week','This week'],['recruit','Recruiting'],['roster','Roster'],['depth','Depth chart'],['top25','Top 25'],['stand','Standings'],['sched','Schedule'],['cfp','Playoff'],['awards','Awards'],['lead','Leaders'],['career','Trophy case'],['records','Record book'],['hist','History']];
 const isDyn=()=>L&&L.mode==='dynasty';
+const man=()=>(L&&L.manage)||'deep';
 function render(){
- if(!L)return;const s=L.s,t=T(L.follow);
+ if(!L)return;const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
  $('hub').style.setProperty('--ch',t.c);
  $('hTeam').innerHTML=`${chip(L.follow)}<span><b>${esc(t.n)}</b><small>${recTxt(L.follow)}${S.rankOf(L,L.follow)?` · No. ${S.rankOf(L,L.follow)}`:''} · ${esc(F.confs[t.conf].n)}</small></span>${pips(S.stars(S.prestige(L,L.follow)))}`;
  $('hPhase').textContent=`${s.year} · ${phaseTxt()}`;
  const groups=isDyn()?GRP_D:GRP_S;if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
  const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;
  $('hTabs').innerHTML=groups.map(([k,n,subs])=>`<button data-g="${k}" aria-selected="${k===cur[0]}">${n}</button>`).join('');
- const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News']]));
+ const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week']]));
  const subBar=cur[2].length>1?`<div class="cchips subtabs">${cur[2].map(k=>`<button data-t="${k}" aria-pressed="${k===tab}">${subN[k]}</button>`).join('')}</div>`:'';
  const f={week,news:newsTab,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats}[tab];
  $('hBody').innerHTML=(toast?`<div class="toastd" role="status">${esc(toast)}</div>`:'')+subBar+f();toast='';bind();
  if(tab==='news'||tab==='week')try{autoStory()}catch(e){}
 }
-const GRP_S=[['week','This week',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Awards & records',['awards','records']]];
-const GRP_D=[['week','This week',['week','news']],['team','Team',['roster','depth','recruit']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Awards & records',['awards','records']],['career','Trophy case',['career']]];
+const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['awards','records']]];
+const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['career','awards','records']]];
 const lastSub={};
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('.subtabs [data-t]');if(b){tab=b.dataset.t;render();$('hBody').scrollTop=0}});
 $('hTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const g=(isDyn()?GRP_D:GRP_S).find(x=>x[0]===b.dataset.g);tab=lastSub[g[0]]||g[2][0];render();$('hBody').scrollTop=0}});
@@ -92,25 +95,53 @@ function week(){
   <button class="next" id="hNextSeason">Start ${L.year+1} season</button></div></div>`}
  const mg=S.myGame(L),wg=S.weekGames(L,s.week),played=wg.find(g=>g.played&&(g.a===L.follow||g.h===L.follow));
  let me='';
- if(mg){const opp=mg.a===L.follow?mg.h:mg.a;
+ if(mg){
   me=`<div class="mu2" style="--ta:${T(mg.a).c};--th:${T(mg.h).c}">
    ${mg.name||mg.riv?`<div class="mn">${esc(mg.name||mg.riv)}</div>`:''}${mg.wx&&mg.wx!=='clear'?`<span class="wxt">${esc(CFB.WX[mg.wx].n)}</span>`:''}
    <div class="mt"><div>${rk(mg.a)}<b>${esc(T(mg.a).ab)}</b><small>${esc(T(mg.a).n)} · ${recTxt(mg.a)}</small></div><span>${mg.neutral?'vs':'at'}</span><div class="r">${rk(mg.h)}<b>${esc(T(mg.h).ab)}</b><small>${esc(T(mg.h).n)} · ${recTxt(mg.h)}</small></div></div>
    <div class="mb"><button class="go" id="hPlay">Play it</button><button id="hSim">Sim it</button></div></div>`}
- else if(played)me=`<div class="sheet"><div class="sh y">Your game</div>${gameRow(played,true)}</div>`;
- else me=`<div class="sheet"><div class="sh gr">Your game</div><div class="pad">${s.phase==='reg'?'Bye week.':'No game for you this round.'}</div></div>`;
+ else if(played)me=`<div class="sheet"><div class="sh y">Your game · Final</div>${gameRow(played,true)}</div>`;
+ else me=`<div class="sheet"><div class="sh gr">Your game</div><div class="pad">${s.phase==='reg'?'Bye week. Rest up.':'No game for you this round.'}</div></div>`;
  const big=wg.filter(g=>g.type!=='reg'||S.rankOf(L,g.a)||S.rankOf(L,g.h)).filter(g=>!(g.a===L.follow||g.h===L.follow));
- const label=s.phase==='reg'?'Top 25 games':S.ROUND_N[wg[0]?.type]||'Games';
+ const label=s.phase==='reg'?'Around the country':S.ROUND_N[wg[0]?.type]||'Games';
  const chk=Store.list().find(x=>x.k==='check'&&x.at);
+ const nextBtn=mg?'':`<button class="next" id="hNext">${nextLabel()}</button>`;
  return `<div class="wk">${me}
-  ${chk&&!mg?`<button class="redo" id="hRedo">Redo your last game</button>`:''}
-  <button class="next" id="hNext">${mg?'Sim my game + rest of week':nextLabel()}</button>
-  <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to postseason':'Sim to season end'}</button></div>
-  ${isDyn()?recCard():''}${topStories()}${L.ros?injCard()+watchCard()+recBrokeCard():''}
-  <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,40).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}</div></div>`;
+  ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
+  ${nextBtn}
+  ${isDyn()?todoCard(mg,played):''}
+  ${seasonCard()}
+  ${topStories()}
+  <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button></div>
+  <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?'<button class="more" data-act="tab" data-v="sched">All games</button>':''}</div></div>`;
+}
+/* the dynasty to-do list: what needs you this week, in plain words */
+function todoCard(mg,played){
+ const m=man(),s=L.s,it=[],rc=L.rc;
+ const row=(done,t,sub,btn,act)=>`<div class="todo${done?' dn':''}"><span class="ck" aria-hidden="true">${done?'✓':''}</span><div><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div>${btn&&!done?`<button class="sbtn go" ${act}>${btn}</button>`:''}</div>`;
+ if(rc&&s.phase==='reg'){
+  const left=D.hoursMax(L)-D.hoursUsed(L),com=rc.signed.length;
+  if(m==='light')it.push(row(true,'Recruiting',`Your staff is on it · ${com} of ${rc.slots} commits so far`));
+  else it.push(row(left<=0,left>0?`Spend your recruiting hours`:'Recruiting hours spent',left>0?`${left} hours left this week${rc.auto?'. Your staff uses what you leave.':'. Unused hours are lost.'} · ${com} of ${rc.slots} commits`:`${com} of ${rc.slots} commits so far`,'Recruit','data-act="tab" data-v="recruit"'));
+ }
+ const inj=(s.inj||[]).filter(x=>s.week-x.wk<=1);
+ if(inj.length){if(m==='light')it.push(row(true,`${inj.length} player${inj.length>1?'s':''} hurt`,`Your staff moved the backups up: ${inj.map(x=>esc(x.nm)+' ('+x.g+')').join(', ')}`));
+  else it.push(row(false,`${inj.length} player${inj.length>1?'s':''} hurt`,inj.map(x=>`${esc(x.nm)} (${x.g}) out ${x.w>=20?'for the season':x.w+' wk'}`).join(' · '),'Check lineup','data-act="tab" data-v="depth"'))}
+ it.push(row(!!played||(!mg&&s.phase==='reg'),mg?`Play or sim your game`:played?'Game played':'No game this week',mg?`${S.rankOf(L,mg.a===L.follow?mg.h:mg.a)?'Ranked opponent. ':''}${esc(T(mg.a===L.follow?mg.h:mg.a).n)} is ${recTxt(mg.a===L.follow?mg.h:mg.a)}`:''));
+ const seg=`<div class="manseg">${Object.entries(MAN).map(([k,v])=>`<button data-act="man" data-v="${k}" aria-pressed="${m===k}">${v[0]}</button>`).join('')}</div>`;
+ return `<div class="sheet"><div class="sh y">To do this week</div>${it.join('')}<div class="pad mfoot2"><small>You run:</small>${seg}</div></div>`;
+}
+/* one glance at your season */
+function seasonCard(){
+ const s=L.s,me=L.follow,r=s.rec[me],rkn=S.rankOf(L,me),cf=T(me).conf,cs=cf!=='IND'?S.confStand(L,cf):null,cpos=cs?cs.indexOf(me)+1:0;
+ let cr='';try{if(isDyn()&&L.rc){const n=D.classRank(L);cr=n?`<div><b>No. ${n}</b><small>Recruiting class</small></div>`:''}}catch(e){}
+ return `<div class="dsum sc">
+  <div class="y"><b>${r.w}-${r.l}</b><small>Record</small></div>
+  <div><b>${rkn?'No. '+rkn:'NR'}</b><small>AP poll</small></div>
+  ${cpos?`<div><b>${cpos}${['th','st','nd','rd'][cpos%10>3||[11,12,13].includes(cpos%100)?0:cpos%10]}</b><small>${esc(F.confs[cf].n)}</small></div>`:''}${cr}</div>`;
 }
 function presTxt([a,b]){const d=Math.round((b-a)*10)/10;return d>0?`Up ${d} (${Math.round(b)}/100)`:d<0?`Down ${-d} (${Math.round(b)}/100)`:`Steady (${Math.round(b)}/100)`}
-function nextLabel(){const s=L.s;return s.phase==='reg'?(s.week<s.regWeeks?`Sim to week ${s.week+1}`:'Sim to championship week'):s.phase==='ccg'?'Sim title games, reveal the playoff':s.phase==='final'?'Sim the title game':'Sim this round'}
+function nextLabel(){const s=L.s;return s.phase==='reg'?(s.week<s.regWeeks?`Next: week ${s.week+1}`:'Next: championship week'):s.phase==='ccg'?'Sim title games, reveal the playoff':s.phase==='final'?'Sim the title game':'Sim this round'}
 let pollMode='ap';
 function top25(){
  const late=L.s.phase!=='reg'||L.s.week>=L.s.regWeeks-4;
@@ -162,7 +193,7 @@ function hist(){
 }
 function bind(){
  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
- on('hPlay',playMine);on('hSim',()=>step(false,true));on('hNext',()=>step(false));on('hToPost',()=>step(true));
+ on('hPlay',playMine);on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
  on('hNextSeason',()=>{S.nextSeason(L);Store.save('auto',L);render()});
  on('hRedo',()=>{const x=Store.load('check');if(x){L=x;Store.save('auto',L);render()}});
  for(const b of $('hBody').querySelectorAll('[data-c]'))b.onclick=()=>{confSel=b.dataset.c;render()};
@@ -315,8 +346,20 @@ function career(){
  </div></div>`;
 }
 /* ---------- the offseason, one step at a time ---------- */
+/* steps the coach handed to the staff run on their own, so you only see the ones you chose to run */
+function autoSteps(){const o=L.off,m=man();if(m==='deep')return;let n=0;
+ while(n++<6){const st=o.step||'awards';
+  if(st==='carousel'&&!o.fired&&!(o.offers||[]).length){D.stay(L);D.fillOpenings(L);o.step='staff'}
+  else if(st==='staff'){for(const k of ['oc','dc'])if(!L.staff[k]){const c=D.coordCands(L,k).sort((a,b)=>b.lvl-a.lvl)[0];D.hireCoord(L,k,c);(o.autoHire=o.autoHire||[]).push({k,n:c.n,lvl:c.lvl})}o.step='retain'}
+  else if(st==='retain'){if(!o.dep)D.departures(L);o.step='portal'}
+  else if(st==='portal'&&m==='light'){autoPortal();D.signingDay(L);o.step='signing'}
+  else break}}
+function autoPortal(){const o=L.off,me=L.follow,u=D.lineup(L,me),worst={};for(const [k,g] of D.SLOTS)worst[g]=Math.min(worst[g]??99,u[k].o);
+ const pick=o.portal.map((e,i)=>({e,i})).filter(x=>x.e.from!==me&&!x.e.done&&x.e.p.o>worst[x.e.p.g]+1&&D.dbOk(L,x.e.p)).sort((a,b)=>(b.e.p.o-worst[b.e.p.g])-(a.e.p.o-worst[a.e.p.g]));
+ const seen=new Set();let k=0;for(const x of pick){if(o.portalOffers<=0||k++>=4)break;if(seen.has(x.e.p.g))continue;seen.add(x.e.p.g);D.portalOffer(L,x.i)}}
 const OSTEPS=[['awards','Awards night'],['carousel','Coaching carousel'],['staff','Your staff'],['retain','Keep your players'],['portal','Transfer portal'],['signing','Signing day'],['draft','NFL Draft']];
 function offseason(){
+ autoSteps();
  const o=L.off,s=L.s,step=o.step||'awards',si=OSTEPS.findIndex(x=>x[0]===step);
  const bar=`<div class="steps">${OSTEPS.map(([k,n],i)=>`<span class="${i===si?'on':i<si?'dn':''}">${i+1}. ${n}</span>`).join('')}</div>`;
  return bar+({awards:oAwards,carousel:oCarousel,staff:oStaff,retain:oRetain,portal:oPortal,signing:oSigning,draft:oDraft}[step]||oAwards)();
@@ -384,8 +427,11 @@ function oSigning(){
  ${(o.devRep||[]).length?`<div class="sheet"><div class="sh">Offseason development<span>Biggest jumps</span></div>${o.devRep.map(x=>`<div class="news"><b><button class="pn" data-act="pcard" data-pid="${x.id}">${esc(x.nm)}</button></b><span>${x.g}</span><span class="${x.to>x.from?'ok':'no'}">${x.from} → ${x.to}</span></div>`).join('')}</div>`:''}
  <div class="sheet"><div class="sh g">Your ${L.year+1} class<span>${esc(T(L.follow).n)}</span></div>${cls.map(p=>`<div class="news">${p.tr?'<span class="fitl">Transfer</span>':spips(p.st||2)}<b>${esc(D.nm(p))}</b><span>${p.g} · ${p.o} ovr · pot ${p.p}</span>${awTags(p)}</div>`).join('')||'<div class="pad note">No new signees. Walk-ons fill the open spots.</div>'}</div>
  ${(o.flips||[]).length?`<div class="sheet"><div class="sh r">Signing day flips</div>${o.flips.map(f=>`<div class="news">${spips(f.st)}<b>${esc(f.nm)}</b><span>${f.g}</span><span class="${f.to===L.follow?'ok':'no'}">${f.to===L.follow?'FLIPPED to you from '+esc(T(f.from).n):'Flipped to '+esc(T(f.to).n)}</span></div>`).join('')}</div>`:''}
+ ${man()!=='deep'?staffDid():''}
  <button class="next" data-act="todraft">Next: NFL Draft</button>`;
 }
+function staffDid(){const o=L.off,h=o.autoHire||[],pt=(o.portal||[]).filter(e=>e.done==='yes');if(!h.length&&!pt.length)return '';
+ return `<div class="sheet"><div class="sh">Your staff handled</div>${h.map(x=>`<div class="news"><b>${esc(x.n)}</b><span>hired as ${x.k==='oc'?'offensive':'defensive'} coordinator (level ${x.lvl}/5)</span></div>`).join('')}${pt.map(e=>`<div class="news"><b>${esc(D.nm(e.p))}</b><span>${e.p.g} · ${e.p.o} ovr</span><span class="ok">Transferred in from ${esc(T(e.from).n)}</span></div>`).join('')}</div>`}
 function oDraft(){const o=L.off,nf=o.nfl||[],mine=nf.filter(p=>p.tid===L.follow);
  return `<div class="dcols"><div><div class="sheet"><div class="sh y">Your players drafted<span>${mine.length}</span></div>${mine.map(p=>`<div class="news"><b>${esc(p.nm)}</b><span>${p.g}</span><span>Round ${p.rd}, pick ${p.pk} · ${esc(p.nfl)}</span></div>`).join('')||'<div class="pad note">None of your players were drafted this year.</div>'}</div>
  <button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
@@ -523,6 +569,7 @@ function dAct(a,b){
  else if(a==='pmore')pf.n+=25;
  else if(a==='dreset')L.depth={};
  else if(a==='heis')L.s.heis=true;
+ else if(a==='man'){L.manage=b.dataset.v;if(L.rc){L.rc.auto=L.manage==='light'?true:L.rc.auto;L.staffAuto=L.rc.auto}toast=`You run: ${MAN[L.manage][0]}. ${MAN[L.manage][1]}`}
  else if(a==='ostep')L.off.step=b.dataset.v;
  else if(a==='osim'){S.autoOffseason(L);L.off.finished=false;L.off.step='signing'}
  else if(a==='take'||a==='stay'){if(a==='take'){D.takeJob(L,id);toast=`You're the new head coach at ${T(id).n}`}else D.stay(L);D.fillOpenings(L);L.off.step='staff'}
