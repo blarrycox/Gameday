@@ -5,7 +5,7 @@ const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
 const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
 let timer=null,chosen=null,watchFast=false;
 /* your setting for playable kick and punt returns */
-const PREF=Object.assign({pr:true},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
+const PREF=Object.assign({pr:true,aim:true},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
 /* ---------- screens ---------- */
@@ -52,7 +52,7 @@ function startGame(opt){
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.setRetPlay(PREF.pr&&opt.user!=null);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.setRetPlay(PREF.pr&&opt.user!=null);F.setAim(PREF.aim);F.setWeather(wx);curWx=wx;coachDrive=null;
  const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
  const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
@@ -85,7 +85,7 @@ function next(){
  }
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
- const fast=watchFast,d=fast?0:g.kick?650:(g.user===null?900:1000);
+ const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:750);
  acts((g.user===null?`<button id="aSkip">${fast?'Simming…':'Sim to the end'}</button>`:`<button id="aSkip">${fast?'Simming…':'Skip to my ball'}</button>`)+toBtn());
  $('aSkip').onclick=()=>{watchFast=true;next()};bindTO();
  timer=setTimeout(()=>{
@@ -117,12 +117,15 @@ function art(pl){
 }
 const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen']],['drop','Dropback','b',['dagger','flood','fade']],['shot','Shots','r',['verts']],['pa','Play action and RPO','g',['pa','rpo']],['run','Runs','o',['iz','oz','toss','power','draw','sneak']]];
 function callSheet(rd){
+ document.body.classList.remove('inplay');
  const g=E.g,fg=117-g.ball,pct=Math.round(E.fgPct(fg)*100),fourth=g.down===4;
  const b=pl=>`<button data-p="${pl.id}">${art(pl)}<span>${esc(pl.n)}</span></button>`;
  const spec=(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
  $('call').innerHTML=`<div class="read"><span>Coverage look</span><b>${esc(rd.shellTxt)}</b></div>`+(fourth?spec:'')+
-  GROUPS.map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec);
+  GROUPS.map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
+  `<div class="prefs"><button data-pa="1" aria-pressed="${PREF.aim}">Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}</button></div>`;
  $('call').onclick=e=>{const bt=e.target.closest('button');if(!bt||kicking)return;
+  if(bt.dataset.pa){PREF.aim=!PREF.aim;savePref();F.setAim(PREF.aim);bt.setAttribute('aria-pressed',String(PREF.aim));bt.textContent=`Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}`;return}
   if(bt.dataset.s==='fakep'||bt.dataset.s==='fakefg'){E.fake(bt.dataset.s==='fakep'?'punt':'fg');F.clear();return next()}
   if(bt.dataset.s==='punt')return kickMeter('punt',0).then(v=>{E.userPunt(Math.round(30+v*30+E.rand(-3,3)));F.clear();next()});
   if(bt.dataset.s==='fg')return kickMeter('fg',fg).then(v=>{const w=E.clamp(.32-(fg-20)*.006,.08,.3),base=E.fgPct(fg),av=Math.abs(v);
@@ -134,6 +137,7 @@ function callSheet(rd){
 }
 const DDESC={zone:'Keep it in front',man:'Tight, but risky',blitz:'Get home or get burned',run:'Load the box',prevent:'No deep shots'};
 function defSheet(){
+ document.body.classList.remove('inplay');
  const g=E.g,hd=$('call').querySelector('#defHd');
  if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;return}
  $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button></div>`:''}</div>`;
@@ -173,10 +177,11 @@ window.addEventListener('keydown',e=>{if(e.key==='Enter'&&chosen&&F.phase==='pre
 /* ---------- on-field controls ---------- */
 function acts(html){$('acts').innerHTML=html}
 function onPhase(p){
+ if(['pocket','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
  if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
   $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
- if(p==='pocket'){acts(`<div class="hint">Tap a receiver to fire it · hold to lob</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
-  $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML='<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
+ if(p==='pocket'){acts(`<div class="hint">${PREF.aim?'Drag to where the ball should go · let go to throw':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
+  $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=PREF.aim?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
  else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}
  else if(p==='run'){acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin()}
  else if(p==='air'){acts(`<div class="hint">Ball's in the air…</div>`)}

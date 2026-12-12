@@ -185,6 +185,14 @@ Owner played Dynasty and found it clunky, ugly and confusing ("I never know what
 - **You run** (`L.manage`: light / medium / deep, picked on the new-dynasty screen and switchable in the To-do card). Old saves count as deep. Light: staff recruits at near full strength (`staffWeek` uses eff .95 and chases top recruits when `L.manage==='light'`), handles the lineup, hires coordinators, keeps players, offers up to 4 portal players and runs signing day. Medium: you run recruiting, portal and depth chart; staff hires and player meetings run themselves. `autoSteps()` in hub.js skips the offseason steps you handed off; `staffDid()` lists what the staff did on the signing-day screen.
 - **Home screen** (hub `week()`): matchup with Play it / Sim it (Sim it now sims the whole week), a "To do this week" checklist (`todoCard`: recruiting hours, injuries, your game), a season glance (record, AP rank, conference place, recruiting class rank), top stories, then 8 games from around the country. Tabs are now Home / Team / League / Legacy (trophy case moved under Legacy).
 
+### Aimed passing and pacing (Dec 12)
+Owner said the games weren't fun. First pass at making them a game of skill:
+- **Aim it yourself (default):** in the pocket you press and drag; the throw goes to the spot (drawn 46px above your finger, `AIM_UP`), not to a receiver. While aiming, the game runs at 70% speed. It draws a dotted arc, a landing ring (green = a receiver will be there and open, yellow = he'll be there but covered, red = nobody), faint dots showing where each receiver will be when the ball lands, and a pocket-clock ring under the QB that drains as rushers close in. `throwSpot()`, `arcFor()` in field.js: short throws are bullets, longer ones get more arc. The nearest receiver within 4.2 yds goes up for the ball; nobody there = incomplete, or a 30% pick if a defender is within 1.2 yds.
+- "Passing: tap a receiver (easier)" toggle at the bottom of the play sheet (`PREF.aim`) brings back the old auto-led throw.
+- Tips are rarer (radius .62 yds for bullets) and a tipped ball is picked 13% (17% on lobs). With a stand-in player aiming with about 1 yd of error: 54% completions, ~5% INT, ~20 yds per completion.
+- **Pacing:** 1.0s after the whistle (2.6s after a TD), CPU plays tick every .75s. **Phone portrait:** the field takes 80% of the screen while the ball is live (`body.inplay`), and the play sheet comes back between plays.
+- **Players:** a bit bigger, and the helmet sits up off the shoulder pads with a small shadow so they read as standing players.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

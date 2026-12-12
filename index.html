@@ -395,7 +395,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
   <div class="hbody" id="hBody"></div>
 </section>
 <div class="dlg" id="howDlg" hidden><div class="sheet"><div class="sh">How to play<button id="howClose">Close</button></div><div class="how">
-<h3>Your offense</h3><p>Pick a play from the sheet, then tap <b>Hike</b>. In the pocket, tap a receiver to throw a bullet, hold to lob it. Green ring = open, yellow = tight, red = covered. <b>Scramble</b> or <b>Throw away</b> if nothing's there.</p>
+<h3>Your offense</h3><p>Pick a play from the sheet, then tap <b>Hike</b>. In the pocket, put your finger down and drag: the dotted line shows the throw and the ring shows where it lands. Faint dots show where each receiver will be when the ball gets there, so lead him. Let go to throw. Green ring = a receiver will be there and open, yellow = he'll be there but covered, red = nobody there. The ring around your quarterback is the pocket clock: when it runs out, the rush is on him. Prefer the old way? Switch <b>Passing</b> to “tap a receiver” at the bottom of the play sheet. <b>Scramble</b> or <b>Throw away</b> if nothing's there.</p>
 <p>Running: drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S. Keys 1–5 throw to receivers on a computer.</p>
 <p><b>Audible</b> changes the play after you see the defense. <b>Sim the snap</b> lets your team run the play you called. <b>Coach this drive</b> keeps you calling plays while the sim runs them until the drive ends.</p>
 <h3>Kicking</h3><p>Field goals and punts use a meter: stop the needle in the green. After your touchdowns choose the extra point or go for two. On your kickoffs choose deep or onside.</p>
@@ -422,6 +422,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 .flag:empty{display:none}
 @media(max-width:420px){.bt .tm{font-size:17px;padding:0 6px}.bt .sc{font-size:23px}.flag{font-size:14px;padding:0 6px}.top .back span{display:none}}
 .main{display:grid;grid-template-rows:minmax(250px,57fr) minmax(0,43fr);grid-template-areas:"stage" "side";min-height:0}
+/* phones: while the ball is live the field takes most of the screen; the play sheet comes back between plays */
+@media(max-width:599px){body.inplay .main{grid-template-rows:minmax(250px,80fr) minmax(0,20fr)}}
 .stage{grid-area:stage}.side{grid-area:side}#info{grid-area:info;display:none}
 @media(min-width:600px) and (min-aspect-ratio:4/5){.main{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);grid-template-areas:"stage info" "stage side"}#info{display:flex}}
 @media(min-width:1100px) and (min-aspect-ratio:4/5){.main{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(250px,310px) minmax(0,1fr) minmax(330px,390px);grid-template-areas:"info stage side"}}
