@@ -207,6 +207,14 @@ Owner asked for a 42-item audit, then said "do them all". Working in batches. Ba
 - **Uniform clash:** when the two team colors are close, the road team goes all white, helmets included (`kit`, `cdist`).
 - **Play-by-play** shows 3 lines on phones.
 
+### Audit batch 2: offense and defense (Dec 14)
+- **Watch your defense** (on by default, toggle in the defense sheet, `PREF.wd`): the CPU's normal snaps (not kicks, tries, returns or fourth downs) play out on the field. `E.cpuScrimmage()` decides; app `next()` calls `F.setup(info+dcall)` then `F.cpuRun()` after .9s. The field result goes through `E.userPlay(r)` like your own plays. Your call sets the coverage (zone = C2/C3/C4, man = C1, blitz = C0, stop the run = C1/C0, prevent = C4). The CPU offense uses the QB read and runner logic that used to be test-only (`aiQB`, `lane`, `aiSteer`, now in field.js). CPU plays run at 1.35x. Difficulty speeds up the CPU side either way (defense when you have the ball, skill players when it has the ball). Touch and keys don't work during CPU plays; the open/covered rings and pocket clock are hidden.
+- **Stars feel like stars:** dynasty rosters carry each player's rating (`o`). Speed scales with it, receivers catch more contested balls and drop fewer, ball carriers break more tackles, good tacklers miss less. 90+ players get a gold star over their head. Dual-threat and elusive QBs are faster.
+- **Stiff arm** (button, or the D key): for .45s tackles are 40% less likely, and a defender who bounces off goes down. The carrier's arm is drawn out.
+- **Playbook** went from 18 to 27 plays: Stick, Curl flat, Double posts, Sail and out, PA boot, PA shot, Counter, QB keep, QB power. `hole:-1` now means "straight up the middle"; other negative holes go left.
+- **Play action:** linebackers bite for .75s and safeties sometimes for .4s.
+- **Kicking:** each game has wind (calm to 24 mph, stronger in windy weather) that shifts the field goal green zone. Late and close, the needle moves 15% faster and says "Game on the line".
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

@@ -274,6 +274,8 @@ function finishRet(r){const p=g.pendRet;if(!p)return;g.pendRet=null;
 function userPunt(dist){punt(ddText(),dist)}
 function userFG(made){fieldGoal(117-g.ball,ddText(),made)}
 
+/* the CPU is about to run a normal snap (not a kick, try, return, shootout or fourth-down decision): the field can play it out */
+function cpuScrimmage(){return !!(g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==null&&g.poss!==g.user&&g.ot<3&&g.down<4)}
 function userTurn(){return g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==null&&g.poss===g.user&&g.ot<3}
 /* your kickoff (deep or onside) and your try after a touchdown wait for you */
 function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickTo}
@@ -284,6 +286,6 @@ function coachPlay(pl){const b={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.0
 function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)return convert(autoTwo());if(g.kick)kickoff();else{cpuTimeouts();play();injuryCheck()}}
 function takeFlash(){const f=flashed;flashed=-1;return f}
 
-return {setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();

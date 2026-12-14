@@ -5,7 +5,7 @@ const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
 const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
 let timer=null,chosen=null,watchFast=false;
 /* your setting for playable kick and punt returns */
-const PREF=Object.assign({pr:true,aim:true},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
+const PREF=Object.assign({pr:true,aim:true,wd:true},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
 /* ---------- screens ---------- */
@@ -53,6 +53,7 @@ function startGame(opt){
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
  F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.setRetPlay(PREF.pr&&opt.user!=null);F.setAim(PREF.aim);F.setWeather(wx);curWx=wx;coachDrive=null;
+ E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
  const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
@@ -85,6 +86,10 @@ function next(){
  if(E.userTurn()){
   const rd=F.setup(info());chosen=null;callSheet(rd);return;
  }
+ /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
+ if(PREF.wd&&!watchFast&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;F.setup(inf);
+  acts(`<button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();
+  timer=setTimeout(()=>{if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}},900);return}
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
  const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:750);
@@ -117,7 +122,7 @@ function art(pl){
  else{const o=F.OFF.find(q=>q[0]===(pl.k==='qbrun'?'QB':'RB')),hx=pl.hole<0?MID:MID+pl.hole;paths=`<path d="M${o[1].toFixed(1)} ${(23-o[2]).toFixed(1)} L${hx.toFixed(1)} 22 L${hx.toFixed(1)} 13"/>`}
  return `<svg viewBox="0 0 54 30" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="los" d="M0 23H54"/>${paths}${dots}</svg>`;
 }
-const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen']],['drop','Dropback','b',['dagger','flood','fade']],['shot','Shots','r',['verts']],['pa','Play action and RPO','g',['pa','rpo']],['run','Runs','o',['iz','oz','toss','power','draw','sneak']]];
+const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen','stick','curlflat']],['drop','Dropback','b',['dagger','flood','fade','outs']],['shot','Shots','r',['verts','posts']],['pa','Play action and RPO','g',['pa','rpo','boot','pashot']],['run','Runs','o',['iz','oz','toss','power','counter','draw','keep','qbpower','sneak']]];
 function callSheet(rd){
  document.body.classList.remove('inplay');
  setTimeout(()=>{if(F.hasReplay()&&$('call')&&!$('rpBtn')){const b=document.createElement('button');b.id='rpBtn';b.className='rpb';b.textContent='▶ Watch the replay';b.onclick=()=>{b.remove();F.replay()};$('call').prepend(b)}},0);
@@ -143,7 +148,7 @@ function defSheet(){
  document.body.classList.remove('inplay');
  const g=E.g,hd=$('call').querySelector('#defHd');
  if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;return}
- $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button></div>`:''}</div>`;
+ $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button></div>`:''}</div>`;
  $('call').onclick=e=>{const pb=e.target.closest('button[data-p]');if(pb){PREF[pb.dataset.p]=!PREF[pb.dataset.p];savePref();E.setRetPlay(PREF.pr&&g.user!==null);$('call').innerHTML='';return defSheet()}
   const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt)};
 }
@@ -154,12 +159,15 @@ function startRet(){const inf=E.retInfo();if(!inf)return next();
 let kicking=false;
 function kickMeter(kind,dist){kicking=true;const game=E.g;return new Promise(res=>{
  const el=document.createElement('div');el.className='kick';
- const w=kind==='fg'?E.clamp(.32-(dist-20)*.006,.08,.3):.15;
- el.innerHTML=`<div class="kbox"><div class="kt">${kind==='fg'?`${dist}-yard field goal`:'Punt'}</div><div class="kh">${kind==='fg'?'Stop the needle in the green.':'Stop the needle near the right for distance.'}</div><div class="track"><i class="zone" style="${kind==='fg'?`left:${(.5-w/2)*100}%;width:${w*100}%`:'left:85%;width:15%'}"></i><b class="ndl"></b></div><button id="kGo">Kick</button></div>`;
+ const w=kind==='fg'?E.clamp(.32-(dist-20)*.006,.08,.3):.15,wd=game.wind||{mph:0,dir:1};
+ /* wind pushes the green zone; longer kicks get pushed more. Late and close, the needle moves faster */
+ const off=kind==='fg'?E.clamp(wd.dir*wd.mph*.0045*(.6+dist/50),-.28,.28):0,clutch=info().clutch,zc=.5+off;
+ const wtxt=wd.mph>=3?`<div class="kw">Wind ${wd.mph} mph ${wd.dir>0?'→':'←'}</div>`:'',ctxt=clutch&&kind==='fg'?'<div class="kw y">Game on the line</div>':'';
+ el.innerHTML=`<div class="kbox"><div class="kt">${kind==='fg'?`${dist}-yard field goal`:'Punt'}</div><div class="kh">${kind==='fg'?'Stop the needle in the green.':'Stop the needle near the right for distance.'}</div>${wtxt}${ctxt}<div class="track"><i class="zone" style="${kind==='fg'?`left:${(zc-w/2)*100}%;width:${w*100}%`:'left:85%;width:15%'}"></i><b class="ndl"></b></div><button id="kGo">Kick</button></div>`;
  $('stage').appendChild(el);acts('');
- const ndl=el.querySelector('.ndl'),t0=performance.now(),sp=kind==='fg'?1+Math.max(0,dist-20)/45:1.25;let v=0,raf=0,done=false;
+ const ndl=el.querySelector('.ndl'),t0=performance.now(),sp=(kind==='fg'?1+Math.max(0,dist-20)/45:1.25)*(clutch?1.15:1);let v=0,raf=0,done=false;
  const f=()=>{const t=(performance.now()-t0)/1000;v=kind==='fg'?Math.sin(t*sp*Math.PI):1-Math.abs(((t*sp)%2)-1);ndl.style.left=((kind==='fg'?(v+1)/2:v)*100)+'%';raf=requestAnimationFrame(f)};f();
- const stop=e=>{if(done)return;done=true;cancelAnimationFrame(raf);SFX.kick();if(e)e.stopPropagation();setTimeout(()=>{el.remove();kicking=false;if(E.g===game&&el.isConnected!==undefined&&cfg.screen==='game')res(v)},500)};
+ const stop=e=>{if(done)return;done=true;cancelAnimationFrame(raf);SFX.kick();if(e)e.stopPropagation();setTimeout(()=>{el.remove();kicking=false;if(E.g===game&&el.isConnected!==undefined&&cfg.screen==='game')res(kind==='fg'?v-2*off:v)},500)};
  el.querySelector('#kGo').onclick=stop;el.addEventListener('pointerdown',e=>{if(e.target.id!=='kGo')stop(e)});
 })}
 /* coach this drive: you keep calling plays, your players run them, until the drive ends */
@@ -180,13 +188,14 @@ window.addEventListener('keydown',e=>{if(e.key==='Enter'&&chosen&&F.phase==='pre
 /* ---------- on-field controls ---------- */
 function acts(html){$('acts').innerHTML=html}
 function onPhase(p){
+ if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p))document.body.classList.add('inplay');return}
  if(['pocket','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
  if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
   $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
  if(p==='pocket'){acts(`<div class="hint">${PREF.aim?'Drag to where the ball should go · let go to throw':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
   $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=PREF.aim?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
  else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}
- else if(p==='run'){acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin()}
+ else if(p==='run'){acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff()}
  else if(p==='air'){acts(`<div class="hint">Ball's in the air…</div>`)}
  else if(p==='dead'){acts('')}
 }
