@@ -229,6 +229,14 @@ Batch 3:
 - **Home Screen app:** manifest.json, icons (icon-180/192/512.png), theme color, full-screen launch, no rubber-band bounce.
 - Saves already had Back up and Load a backup file (Saves sheet).
 
+### Batch 4: Dynasty and Season moments (Dec 14)
+- **Pregame card** (`pregame(mg)` in hub.js, Home screen under the matchup): what kind of game it is (College Football Playoff, conference championship, bowl, rivalry week, Top 25 showdown, home or road game), what's riding on it (bowl eligibility, Top 25 entry, staying unbeaten, rivalry, how many wins the AD still needs), three keys to the game (their best non-lineman player, your offense vs their defense, their offense vs your defense), and the rating matchups.
+- **Your stars** (`starsCard`): your passing, rushing, receiving and defensive leaders, with their Heisman race spot if they're in the top 10.
+- **Big moments** (`moment()`, `moments()`): full-screen confetti cards, shown once each (`L.seen`): national champions, conference champions, made the Playoff (with seed), and signing day (class size, headliner, biggest offseason jump). After the season ends, the conference and Playoff cards are skipped so only the title card shows. The crowd roars.
+- **Hot seat:** with job security under 35, the to-do list says so.
+- Not done from this batch: easier-to-read stats tables (#32), and AD meetings or contract talks beyond what job security and the AD review already show.
+- The browser tests now hide `.moment` cards (`setInterval` in dynqa.py) so clicks aren't blocked.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

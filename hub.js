@@ -53,8 +53,20 @@ const TABS=[['week','This week'],['top25','Top 25'],['stand','Standings'],['sche
 const TABS_D=[['week','This week'],['recruit','Recruiting'],['roster','Roster'],['depth','Depth chart'],['top25','Top 25'],['stand','Standings'],['sched','Schedule'],['cfp','Playoff'],['awards','Awards'],['lead','Leaders'],['career','Trophy case'],['records','Record book'],['hist','History']];
 const isDyn=()=>L&&L.mode==='dynasty';
 const man=()=>(L&&L.manage)||'deep';
+/* ---------- big moments: a full-screen card the first time something big happens ---------- */
+function moment(key,c,title,sub,lines){L.seen=L.seen||{};if(L.seen[key])return;L.seen[key]=1;try{Store.save('auto',L)}catch(e){}
+ const el=document.createElement('div');el.className='moment';el.style.setProperty('--mc',c);
+ el.innerHTML=`<div class="mbox"><small>${sub}</small><b>${title}</b>${(lines||[]).map(x=>`<p>${x}</p>`).join('')}<button>Continue</button></div>${Array.from({length:36},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;background:${i%3?c:i%2?'#ffd21f':'#fff'}"></i>`).join('')}`;
+ el.querySelector('button').onclick=()=>el.remove();document.body.appendChild(el);try{SFX.roar&&SFX.roar(1.4)}catch(e){}}
+function moments(){if(!L||!L.s)return;const s=L.s,me=L.follow,t=T(me),y=L.year;
+ if(s.phase==='done'&&s.champ===me){const h=L.history.at(-1);moment('nc'+y,t.c,'National champions',`${y} · ${esc(t.n)}`,[`${h.score[0]}-${h.score[1]} over ${esc(T(h.runner).n)}.`,`${s.rec[me].w}-${s.rec[me].l}. A season nobody here will forget.`])}
+ L.seen=L.seen||{};if(s.phase==='done'){L.seen['cc'+y]=1;L.seen['cfp'+y]=1}
+ const cf=t.conf;if(s.champs&&s.champs[cf]===me)moment('cc'+y,t.c,`${esc(F.confs[cf].n)} champions`,`${y} · ${esc(t.n)}`,[`${s.rec[me].w}-${s.rec[me].l}. You won the conference.`]);
+ if(s.cfp&&s.cfp.seeds&&s.cfp.seeds.includes(me)){const sd=s.cfp.seeds.indexOf(me)+1;moment('cfp'+y,t.c,"You're in the Playoff",`${y} College Football Playoff`,[`No. ${sd} seed.${sd<=4?' First-round bye.':''}`])}
+ if(isDyn()&&L.off&&L.off.step==='signing'){const cl=(L.off.signedIn||[]).slice().sort((a,b)=>(b.st||0)-(a.st||0)||b.o-a.o),top=cl[0],d=(L.off.devRep||[])[0];
+  moment('sd'+y,t.c,'Signing day',`${esc(t.n)} · Class of ${y+1}`,[`${cl.length} new players.`,top?`Headliner: ${esc(D.nm(top))}, ${top.tr?'transfer':(top.st||2)+'-star'} ${top.g}, ${top.o} ovr.`:'',d&&d.to-d.from>=4?`Biggest offseason jump: ${esc(d.nm)} (${d.g}), ${d.from} to ${d.to}.`:''].filter(Boolean))}}
 function render(){
- if(!L)return;const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
+ if(!L)return;setTimeout(moments,350);const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
  $('hub').style.setProperty('--ch',t.c);
  $('hTeam').innerHTML=`${chip(L.follow)}<span><b>${esc(t.n)}</b><small>${recTxt(L.follow)}${S.rankOf(L,L.follow)?` · No. ${S.rankOf(L,L.follow)}`:''} · ${esc(F.confs[t.conf].n)}</small></span>${pips(S.stars(S.prestige(L,L.follow)))}`;
  $('hPhase').textContent=`${s.year} · ${phaseTxt()}`;
@@ -109,8 +121,10 @@ function week(){
  return `<div class="wk">${me}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
   ${nextBtn}
+  ${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
   ${seasonCard()}
+  ${starsCard()}
   ${topStories()}
   <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button></div>
   <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?'<button class="more" data-act="tab" data-v="sched">All games</button>':''}</div></div>`;
@@ -124,6 +138,7 @@ function todoCard(mg,played){
   if(m==='light')it.push(row(true,'Recruiting',`Your staff is on it · ${com} of ${rc.slots} commits so far`));
   else it.push(row(left<=0,left>0?`Spend your recruiting hours`:'Recruiting hours spent',left>0?`${left} hours left this week${rc.auto?'. Your staff uses what you leave.':'. Unused hours are lost.'} · ${com} of ${rc.slots} commits`:`${com} of ${rc.slots} commits so far`,'Recruit','data-act="tab" data-v="recruit"'));
  }
+ try{const sec=L.coach&&L.coach.sec;if(sec!=null&&sec<35&&s.phase==='reg')it.push(row(false,'Hot seat',`Job security ${sec}/100. Your AD wants results this year.`))}catch(e){}
  const inj=(s.inj||[]).filter(x=>s.week-x.wk<=1);
  if(inj.length){if(m==='light')it.push(row(true,`${inj.length} player${inj.length>1?'s':''} hurt`,`Your staff moved the backups up: ${inj.map(x=>esc(x.nm)+' ('+x.g+')').join(', ')}`));
   else it.push(row(false,`${inj.length} player${inj.length>1?'s':''} hurt`,inj.map(x=>`${esc(x.nm)} (${x.g}) out ${x.w>=20?'for the season':x.w+' wk'}`).join(' · '),'Check lineup','data-act="tab" data-v="depth"'))}
@@ -131,6 +146,30 @@ function todoCard(mg,played){
  const seg=`<div class="manseg">${Object.entries(MAN).map(([k,v])=>`<button data-act="man" data-v="${k}" aria-pressed="${m===k}">${v[0]}</button>`).join('')}</div>`;
  return `<div class="sheet"><div class="sh y">To do this week</div>${it.join('')}<div class="pad mfoot2"><small>You run:</small>${seg}</div></div>`;
 }
+/* pregame: what kind of game this is, what's riding on it, and three keys */
+function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===me&&!mg.neutral,r=s.rec[me],ro=s.rec[op],rkM=S.rankOf(L,me),rkO=S.rankOf(L,op),tO=T(op),tM=T(me);
+ const rv=World.rivalry(mg.a,mg.h);
+ const kind=mg.type&&/^(p1|q|s|f)/.test(mg.id||'')?'College Football Playoff':mg.type==='ccg'?'Conference championship':mg.type==='bowl'||mg.name&&/Bowl/.test(mg.name)?'Bowl game':rv?'Rivalry week':rkM&&rkO?'Top 25 showdown':home?'Home game':'Road game';
+ const st=[];
+ if(s.phase==='reg'){if(r.w===5)st.push('A win makes you bowl eligible.');if(rkO&&!rkM)st.push(`Beat a ranked team and you'll likely enter the Top 25.`);if(rkM&&!rkO)st.push(`You're ranked and they're not. A loss would hurt.`);if(rkM&&rkO)st.push(rkO<rkM?'Win and you jump them in the poll.':'Hold serve and stay ahead of them.');
+  if(r.l===0&&r.w>=6)st.push(`Still unbeaten. ${12-r.w-r.l} to go.`);if(rv)st.push(`${rv.n}. Bragging rights for a year.`)}
+ else if(kind==='College Football Playoff')st.push('Win or go home.');
+ if(isDyn()&&L.s.ad&&s.phase==='reg'){const g=(L.s.ad.goals||[]).find(x=>x.k==='wins');if(g){const need=g.v-r.w,left=12-r.w-r.l;if(need>0&&need>=left-1)st.push(`Your AD wants ${g.v} wins. You need ${need} of your last ${left}.`)}}
+ /* keys: their best player, the matchup on each side of the ball */
+ const keys=[];
+ try{if(L.ros&&L.ros[op]){const u=D.lineup(L,op);const best=Object.values(u).filter(p=>p&&!p.walk&&!/^(OL|OT|OG|C|K|P|LS)$/.test(p.g)).sort((a,b)=>b.o-a.o)[0];if(best)keys.push(`Watch ${esc(D.nm(best))}, their ${best.g} (${best.o} ovr).`)}}catch(e){}
+ keys.push(tM.o>=tO.d+4?'Your offense should move the ball. Stay aggressive.':tM.o<=tO.d-4?'Their defense is better than your offense. Be patient and take the short stuff.':'Even matchup when you have the ball.');
+ keys.push(tO.o>=tM.d+4?'Their offense can hurt you. Mix up your coverages.':tO.o<=tM.d-4?'Your defense has the edge. Bring pressure.':'Even matchup when they have the ball.');
+ return `<div class="sheet pg" style="--tc:${tO.c}"><div class="sh y">${kind}${home?'<span>Home</span>':mg.neutral?'<span>Neutral site</span>':'<span>Away</span>'}</div>
+  ${st.length?`<div class="pgst">${st.slice(0,2).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
+  <div class="pgk"><small>Keys to the game</small>${keys.map((k,i)=>`<div><i>${i+1}</i><span>${k}</span></div>`).join('')}</div>
+  <div class="pgm"><div><small>Your O vs their D</small><b>${tM.o} <em>vs</em> ${tO.d}</b></div><div><small>Their O vs your D</small><b>${tO.o} <em>vs</em> ${tM.d}</b></div><div><small>${esc(tO.ab)}</small><b>${ro.w}-${ro.l}</b></div></div></div>`}
+/* your stars: who's carrying your team this year */
+function starsCard(){const me=L.follow,s=L.s;if(s.week<2&&s.phase==='reg')return '';const out=[];
+ const top=(k,f,lab)=>{const p=S.leaders(L,k,400).find(x=>x.tid===me);if(p&&p[k]>0)out.push({p,txt:f(p),lab})};
+ top('py',p=>`${p.py.toLocaleString()} yds, ${p.ptd} TD, ${p.int||0} INT`,'Passing');top('ry',p=>`${p.ry.toLocaleString()} yds, ${p.rtd} TD`,'Rushing');top('recy',p=>`${p.rec} rec, ${p.recy.toLocaleString()} yds, ${p.rtd2||0} TD`,'Receiving');top('tk',p=>`${p.tk} tackles, ${p.sk||0} sacks`,'Defense');
+ if(!out.length)return '';let w=[];try{w=s.week>=2?Awards.watch(L,10):[]}catch(e){}
+ return `<div class="sheet"><div class="sh">Your stars</div>${out.map(x=>{const hr=w.findIndex(h=>h.tid===me&&h.nm===x.p.nm);return `<div class="news"><b>${esc(x.p.nm)}</b><span>${x.lab} · ${x.txt}</span>${hr>=0?`<span class="ok">No. ${hr+1} in the Heisman race</span>`:''}</div>`}).join('')}</div>`}
 /* one glance at your season */
 function seasonCard(){
  const s=L.s,me=L.follow,r=s.rec[me],rkn=S.rankOf(L,me),cf=T(me).conf,cs=cf!=='IND'?S.confStand(L,cf):null,cpos=cs?cs.indexOf(me)+1:0;
