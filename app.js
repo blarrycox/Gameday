@@ -89,7 +89,7 @@ function next(){
  /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
  if(PREF.wd&&!watchFast&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;F.setup(inf);
   acts(`<button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();
-  timer=setTimeout(()=>{if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}},900);return}
+  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}};timer=setTimeout(go,900);return}
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
  const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:750);
@@ -192,8 +192,8 @@ function acts(html){$('acts').innerHTML=html}
 function onPhase(p){
  if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p))document.body.classList.add('inplay');return}
  if(['pocket','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
- if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
-  $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
+ if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip('run');acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
+  $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
  if(p==='pocket'){if(PREF.aim)tip('pocket');acts(`<div class="hint">${PREF.aim?'Drag to where the ball should go · let go to throw':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
   $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=PREF.aim?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
  else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}

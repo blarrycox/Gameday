@@ -163,7 +163,7 @@ function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===
  return `<div class="sheet pg" style="--tc:${tO.c}"><div class="sh y">${kind}${home?'<span>Home</span>':mg.neutral?'<span>Neutral site</span>':'<span>Away</span>'}</div>
   ${st.length?`<div class="pgst">${st.slice(0,2).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
   <div class="pgk"><small>Keys to the game</small>${keys.map((k,i)=>`<div><i>${i+1}</i><span>${k}</span></div>`).join('')}</div>
-  <div class="pgm"><div><small>Your O vs their D</small><b>${tM.o} <em>vs</em> ${tO.d}</b></div><div><small>Their O vs your D</small><b>${tO.o} <em>vs</em> ${tM.d}</b></div><div><small>${esc(tO.ab)}</small><b>${ro.w}-${ro.l}</b></div></div></div>`}
+  <div class="pgm"><div><small>Your O / their D</small><b>${tM.o} <em>vs</em> ${tO.d}</b></div><div><small>Their O / your D</small><b>${tO.o} <em>vs</em> ${tM.d}</b></div><div><small>${esc(tO.ab)}</small><b>${ro.w}-${ro.l}</b></div></div></div>`}
 /* your stars: who's carrying your team this year */
 function starsCard(){const me=L.follow,s=L.s;if(s.week<2&&s.phase==='reg')return '';const out=[];
  const top=(k,f,lab)=>{const p=S.leaders(L,k,400).find(x=>x.tid===me);if(p&&p[k]>0)out.push({p,txt:f(p),lab})};
@@ -364,7 +364,7 @@ function coachLg(){const c=L.coach,w=c.hist.reduce((a,h)=>a+h.w,0),l=c.hist.redu
 function coachBoard(){const me=coachLg(),B=L.rb||{},lc=Object.values(B.coach||{}).filter(c=>!c.me).map(c=>({n:c.n,s:T(c.tid).n,lg:Awards.coachLegacy(c.w,c.l,c.natl),w:c.w,l:c.l,natl:c.natl}));
  return Awards.LEG_C.concat(lc,[{n:L.coach.name+' (you)',s:T(L.follow).n,lg:me.lg,w:me.w,l:me.l,natl:me.t,me:1}]).sort((a,b)=>b.lg-a.lg)}
 function legacyCard(){const me=coachLg(),bd=coachBoard(),i=bd.findIndex(x=>x.me),a=bd[i-1],b=bd[i+1];
- return `<div class="sheet"><div class="sh y">Coach legacy<span>${me.lg}</span></div><div class="pad note">No. ${i+1} all time on the legacy board${a?`, behind ${esc(a.n)} (${a.lg})`:''}${b?`, ahead of ${esc(b.n)} (${b.lg})`:''}. Legacy = wins, plus 40 per national title, plus a bonus for win percentage.</div>
+ return `<div class="sheet"><div class="sh y">Coach legacy<span>${me.lg}</span></div><div class="pad note">${me.lg<=0?'Your legacy starts with your first win. ':`No. ${i+1} all time on the legacy board`}${me.lg>0&&a?`, behind ${esc(a.n)} (${a.lg})`:''}${me.lg>0&&b?`, ahead of ${esc(b.n)} (${b.lg})`:''}${me.lg>0?'.':''} Legacy = wins, plus 40 per national title, plus a bonus for win percentage.</div>
  ${L.retired?'':`<div class="pad"><button class="sbtn x" data-act="retire">${retireArm?'Tap again to retire for good':'Retire'}</button></div>`}</div>`}
 function retiredView(){const r=L.retired;return `<div class="coach"><span>Retired · ${r.y}</span><b>${esc(L.coach.name)}</b><small>${r.w}-${r.l} career · ${r.t} national title${r.t===1?'':'s'} · legacy ${r.lg}</small></div>
  <div class="sheet"><div class="sh ${r.hof?'y':''}">${r.hof?'Inducted into the Hall of Fame':'Not a Hall of Famer, this time'}</div><div class="pad note">${r.hof?'Your name goes up next to the greats in the record book.':'Coaches need a legacy of 230 or more to be inducted.'} You can still browse everything: your trophy case, the record book and the league's history.</div></div>${legacyCard()}`}

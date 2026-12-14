@@ -665,7 +665,7 @@ function draw(){
  const L=st.los;
  cx.lineWidth=Math.max(2,s*.32);
  if(st.mode!=='ret'){cx.strokeStyle='#2f7bff';cx.beginPath();cx.moveTo(X(0),Y(L));cx.lineTo(X(W),Y(L));cx.stroke()}
- if(L+st.togo<100){cx.save();cx.shadowColor='rgba(255,210,31,.7)';cx.shadowBlur=s*.8;cx.strokeStyle='#ffd21f';cx.beginPath();cx.moveTo(X(0),Y(L+st.togo));cx.lineTo(X(W),Y(L+st.togo));cx.stroke();cx.restore()}
+ if(L+st.togo<100){cx.save();const lw0=cx.lineWidth;cx.strokeStyle='rgba(255,210,31,.28)';cx.lineWidth=lw0*3.2;cx.beginPath();cx.moveTo(X(0),Y(L+st.togo));cx.lineTo(X(W),Y(L+st.togo));cx.stroke();cx.lineWidth=lw0;cx.strokeStyle='#ffd21f';cx.stroke();cx.restore()}
  if(st.phase==='pre'&&st.play)drawArt();
  if(!st.ai&&st.phase==='live'&&st.play&&st.play.k==='pass'&&st.ball.state==='held'&&st.ball.by===st.qb&&!st.carrier){
   for(const p of elig()){const [,sep]=nearestD(p.x,p.y);cx.globalAlpha=aimOn?.55:1;cx.strokeStyle=sep>2.6?'#35e06a':sep>1.3?'#ffd21f':'#ff4a3d';cx.lineWidth=Math.max(2.5,s*.3);cx.setLineDash(sep>2.6?[]:sep>1.3?[s*.9,s*.5]:[s*.25,s*.45]);

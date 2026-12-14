@@ -237,6 +237,13 @@ Batch 3:
 - Not done from this batch: easier-to-read stats tables (#32), and AD meetings or contract talks beyond what job security and the AD review already show.
 - The browser tests now hide `.moment` cards (`setInterval` in dynqa.py) so clicks aren't blocked.
 
+### Full audit fixes (Dec 14, afternoon)
+- Returns now have the Stiff arm button too, and show the running tip the first time.
+- The defense tip holds the CPU's snap until you tap Got it.
+- A brand-new coach no longer shows "No. 15 all time" on the legacy board with 0 legacy.
+- Pregame stat labels shortened so they don't wrap on phones.
+- First-down line glow drawn with a wide faint stroke instead of canvas shadow blur (cheaper every frame). At 4x slowed CPU the field runs about 27 to 30 frames a second during plays.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**
