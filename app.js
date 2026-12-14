@@ -9,7 +9,7 @@ const PREF=Object.assign({pr:true,aim:true},(()=>{try{return JSON.parse(localSto
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
 /* ---------- screens ---------- */
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;cfg.screen=id}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;cfg.screen=id;try{SFX.ambient(id==='game')}catch(e){}}
 document.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.to)));
 $('mEx').addEventListener('click',()=>{show('setup');paintSetup()});
 
@@ -53,6 +53,7 @@ function startGame(opt){
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
  F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.setRetPlay(PREF.pr&&opt.user!=null);F.setAim(PREF.aim);F.setWeather(wx);curWx=wx;coachDrive=null;
+ {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
  const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
  const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
@@ -66,7 +67,8 @@ $('quit').addEventListener('click',()=>{clearTimeout(timer);clearOverlays();F.cl
 
 function info(){
  const g=E.g,hurry=g.hurry||((g.q===2||g.q===4)&&g.clock<150);
- return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18};
+ const sc=g.T[g.poss].score-g.T[1-g.poss].score,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
+ return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc};
 }
 let curWx='clear';
 function next(){
@@ -118,6 +120,7 @@ function art(pl){
 const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen']],['drop','Dropback','b',['dagger','flood','fade']],['shot','Shots','r',['verts']],['pa','Play action and RPO','g',['pa','rpo']],['run','Runs','o',['iz','oz','toss','power','draw','sneak']]];
 function callSheet(rd){
  document.body.classList.remove('inplay');
+ setTimeout(()=>{if(F.hasReplay()&&$('call')&&!$('rpBtn')){const b=document.createElement('button');b.id='rpBtn';b.className='rpb';b.textContent='▶ Watch the replay';b.onclick=()=>{b.remove();F.replay()};$('call').prepend(b)}},0);
  const g=E.g,fg=117-g.ball,pct=Math.round(E.fgPct(fg)*100),fourth=g.down===4;
  const b=pl=>`<button data-p="${pl.id}">${art(pl)}<span>${esc(pl.n)}</span></button>`;
  const spec=(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';

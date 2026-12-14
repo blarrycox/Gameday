@@ -28,6 +28,15 @@ window.SFX=(function(){
   o.connect(g);g.connect(a.destination);env(g,t,.003,.4,.16);o.start(t);o.stop(t+.22)}
  function catchS(){const a=ctx();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(140,t+.06);
   o.connect(g);g.connect(a.destination);env(g,t,.002,.2,.08);o.start(t);o.stop(t+.12)}
- return {whistle,crowd,hit,whoosh,kick,catch:catchS,unlock(){ctx()},
+ /* stadium bed: a low, always-on crowd murmur during games that you can swell for big moments */
+ let amb=null;
+ function ambient(v){const a=ctx();if(!a)return;
+  if(!v){if(amb){try{amb.g.gain.setTargetAtTime(.0001,a.currentTime,.4);const s0=amb.s;setTimeout(()=>{try{s0.stop()}catch(e){}},1500)}catch(e){}amb=null}return}
+  if(amb)return;const s0=noise(a),f=a.createBiquadFilter(),f2=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+  s0.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=.35;f2.type='lowpass';f2.frequency.value=1500;g.gain.value=.0001;
+  l.frequency.value=.13;lg.gain.value=.008;l.connect(lg);lg.connect(g.gain);
+  s0.connect(f);f.connect(f2);f2.connect(g);g.connect(a.destination);s0.start();l.start();g.gain.setTargetAtTime(.028,a.currentTime,1.2);amb={s:s0,g,base:.028}}
+ function roar(k=1){const a=ctx();if(!a)return;crowd(k);if(amb){const t=a.currentTime;amb.g.gain.cancelScheduledValues(t);amb.g.gain.setTargetAtTime(amb.base*(1+k*1.6),t,.15);amb.g.gain.setTargetAtTime(amb.base,t+1.4*k,.9)}}
+ return {whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on&&ac)ac.suspend().catch(()=>{});else ctx()}};
 })();

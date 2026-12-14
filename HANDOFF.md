@@ -193,6 +193,20 @@ Owner said the games weren't fun. First pass at making them a game of skill:
 - **Pacing:** 1.0s after the whistle (2.6s after a TD), CPU plays tick every .75s. **Phone portrait:** the field takes 80% of the screen while the ball is live (`body.inplay`), and the play sheet comes back between plays.
 - **Players:** a bit bigger, and the helmet sits up off the shoulder pads with a small shadow so they read as standing players.
 
+### Audit batch 1: game feel (Dec 14)
+Owner asked for a 42-item audit, then said "do them all". Working in batches. Batch 1:
+- **Zoom camera** (field.js draw): on screens under 700px wide the view pushes in to 1.32x on the ball carrier (1.25x on returns) and eases back out between plays. It's a canvas transform (`zf`, `zfx`, `zfy`); `toField` inverts it for touch input. Overlays draw after the transform is reset.
+- **Midfield logo** is smaller and see-through.
+- **Commentary captions** (`CALLS`, `say()`): one short line at the snap, throw, catch, broken tackle, open field, first down, TD, INT, sack, fumble or incomplete. Drawn top center.
+- **Throw grades** for aimed throws: DIME / ON TARGET / CATCHABLE / OFF TARGET / OVERTHROWN, floating at the landing spot.
+- **Replays:** every live play is recorded (positions every other frame, `snapF`/`applyF`). Plays of 20+ yards, TDs, INTs and fumbles offer "Watch the replay" at the top of the next play sheet; it plays at half speed with a REPLAY bug. Tap the field or hike to skip.
+- **Crowd sound:** a low stadium bed during games (`SFX.ambient`) that swells on big plays (`SFX.roar`), louder when the home team does something good.
+- **Day and night games** (`F.setTime`): rivalries are at night, other games are spread by a hash of the two teams. Day games drop the light towers and use a lighter vignette.
+- **Weather tint:** rain darkens the field, snow whitens it.
+- **Clutch moments:** a late, close TD or INT gets a longer banner and a stakes line (GO-AHEAD SCORE, CUTS THE LEAD, ICES THE GAME, HUGE TURNOVER). `info()` in app.js passes `clutch` and `trail`.
+- **Uniform clash:** when the two team colors are close, the road team goes all white, helmets included (`kit`, `cdist`).
+- **Play-by-play** shows 3 lines on phones.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**
