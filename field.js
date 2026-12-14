@@ -95,7 +95,7 @@ function setup(info){if(rp)rp.done();
  /* info: {los,togo,down,off:{t,home},def:{t,home},runoff,user} */
  cancelHold();parts=[];
  const L=info.los,ot=info.off.t,dt=info.def.t,oR=roster(ot),dR=roster(dt),oe=ot.o-80,de=dt.d-80;
- const DCOV={zone:['C2','C3','C3','C4'],man:['C1'],blitz:['C0'],run:['C1','C0'],prevent:['C4']},dc=info.dcall&&DCOV[info.dcall];
+ const DCOV={zone:['C2','C3','C3','C4'],man:['C1'],blitz:['C0'],run:['C1','C3'],prevent:['C4']},dc=info.dcall&&DCOV[info.dcall];
  const cov=dc?dc[Math.floor(R()*dc.length)]:pickCov(info.down,info.togo);
  let shell=COV[cov].shell;
  const disguised=shell!=='zero'&&R()<.25;
@@ -104,7 +104,7 @@ function setup(info){if(rp)rp.done();
  const SPD={QB:6.6,RB:7.5,WR1:7.7,WR2:7.7,SL:7.6,TE:6.8};
  for(const [pos,x,y] of OFF){
   const p=mk('O',pos,x,L+y);
-  if(SPD[pos]){p.spd=SPD[pos]+oe*.035+(info.dcall?[-.3,-.1,0,.25][diffK]:0);p.name=oR[pos].name;p.num=oR[pos].num;p.o=oR[pos].o||0;if(p.o)p.spd+=(p.o-82)*.03;if(pos==='QB'&&/Dual|Elusive/.test(oR[pos].a||''))p.spd+=.7}else{p.spd=4;p.num=OLNUM[pos];p.ol=1}
+  if(SPD[pos]){p.spd=SPD[pos]+oe*.035+(info.dcall?.25+(info.dcall==='man'?.2:0)+[-.3,-.1,0,.25][diffK]:0);p.name=oR[pos].name;p.num=oR[pos].num;p.o=oR[pos].o||0;if(p.o)p.spd+=(p.o-82)*.03;if(pos==='QB'&&/Dual|Elusive/.test(oR[pos].a||''))p.spd+=.7}else{p.spd=4;p.num=OLNUM[pos];p.ol=1}
   st.O.push(p);
  }
  st.qb=st.O.find(p=>p.pos==='QB');
@@ -399,8 +399,8 @@ function aiQB(t){const qb=st.qb;if(st.play.k!=='pass'||st.ball.state!=='held'||s
  let best=null,bs=-1e9,bsep=0,bl=0;for(const p of elig()){const [,sep]=nearestD(p.x,p.y),ln=lane(qb,p),sc=Math.min(sep,4.5)*1.1+Math.min(ln,3)*1.4+Math.min(1.5,Math.max(0,p.y-st.los)/14);if(sc>bs){bs=sc;best=p;bsep=sep;bl=ln}}
  if(!best)return;const [,pr0]=nearestD(qb.x,qb.y);if(pr0<2.2&&st.pressT==null)st.pressT=t+rand(.1,.4);const press=st.pressT!=null&&t>=st.pressT,ok=bsep>1.9&&bl>1.6;
  
- if((t>=st.qbT&&ok)||(press&&t>.9&&bsep>1.4&&bl>1.2)){throwTo(best,best.y>st.los+16&&bsep>3);return}
- if(t>=st.qbT+1.1||(press&&t>1.2)){const r=R();if((bsep>1.2&&bl>1)||r<.2)throwTo(best,false);else if(r<.6&&!st.scr){st.scr=1;scramble()}else throwAway();return}}
+ if((t>=st.qbT&&ok)||(press&&t>.75&&bsep>1.1&&bl>1)){throwTo(best,best.y>st.los+16&&bsep>3);return}
+ if(t>=st.qbT+1.1||(press&&t>1.05)){const r=R();if((bsep>1.0&&bl>.9)||r<.25)throwTo(best,false);else if(r<.45&&!st.scr){st.scr=1;scramble()}else throwAway();return}}
 /* CPU ball carriers cut away from the nearest tackler in front of them */
 function aiSteer(p){
  if(st.hand&&st.t<st.hand.at+.55&&st.steerDefault!=null){st.steer=st.steerDefault;return}
@@ -782,7 +782,7 @@ function clear(){st=null;cancelHold();draw()}
 
 function cpuRun(){if(rp)rp.done();if(!st||st.phase!=='pre')return;const tg=st.togo,dn=st.info.down||1;
  const pass=R()<(tg<=2?.3:dn===3&&tg>=6?.82:.52),pool=PLAYS.filter(p=>pass?p.k==='pass':p.k==='run'&&!p.qb);
- setPlay(pool[Math.floor(R()*pool.length)]);st.ai=true;snap();st.qbT=1.9+R()*.7}
+ setPlay(pool[Math.floor(R()*pool.length)]);st.ai=true;snap();st.qbT=st.cov==='C0'?1.35+R()*.35:st.cov==='C1'?1.5+R()*.5:1.9+R()*.7}
 function isCpu(){return !!(st&&st.ai)}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}

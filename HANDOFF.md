@@ -244,6 +244,12 @@ Batch 3:
 - Pregame stat labels shortened so they don't wrap on phones.
 - First-down line glow drawn with a wide faint stroke instead of canvas shadow blur (cheaper every frame). At 4x slowed CPU the field runs about 27 to 30 frames a second during plays.
 
+### Toward 100% before Road to Glory (Dec 14)
+- **Defense balance** (`/tmp/drive.js`-style test: the CPU offense drives from its 25 against each call in the real field code). Before: blitz caused 49% sacks and the CPU averaged about 1.1 points a drive. Now the CPU QB gets rid of the ball faster against pressure and blitzes (`aiQB` thresholds; `qbT` 1.35-1.7s vs C0, 1.5-2.0s vs C1), and CPU skill players get +.25 speed (+.2 more against man). Stop the run now uses C1 or C3 instead of C0. Points per drive by call: zone about 2.4, man 2.3 (boom or bust), blitz 1.6, stop the run 1.7, prevent 3.2 (gives up long drives, few big plays), mixed about 2.1. Real FBS is around 2 a drive. Sack rate 1-6%.
+- **Halftime** (`halftime()` in app.js): the score, total, passing and rushing yards, turnovers and first downs, plus up to three plain-words notes on what's working, before the second half.
+- **Phone tables:** roster and record-book tables scroll sideways with the name column pinned; rows are taller.
+- **Record book:** checked the national records against current sources (Zappe 5,967 and 62; Keenum 19,217; Keenum and Gabriel tied at 155; Sanders 2,628; Flugence 193; Martial 577 is still the FBS record; Fordham's James Conway broke the all-Division I mark in 2025 but that's FCS). Conference records not yet checked one by one.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

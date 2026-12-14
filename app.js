@@ -72,10 +72,23 @@ function info(){
  return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc};
 }
 let curWx='clear';
+/* halftime: the score, the numbers, and what's working, before the second half kicks off */
+function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),g=E.g,u=g.user,me=g.T[u],op=g.T[1-u],yd=t=>t.py+t.ry,ypc=t=>t.car?(t.ry/t.car).toFixed(1):'0.0';
+ const keys=[];
+ if(me.to>op.to)keys.push(`Turnovers are hurting you (${me.to} to ${op.to}). Take care of the ball.`);else if(op.to>me.to)keys.push(`You're winning the turnover battle ${op.to} to ${me.to}.`);
+ keys.push(me.car&&me.ry/me.car>=5?`The run game is working: ${ypc(me)} a carry. Keep leaning on it.`:me.car>=6&&me.ry/me.car<3?`The run is stalling (${ypc(me)} a carry). Throw to set it up.`:`You're throwing ${me.cmp} of ${me.att} for ${me.py} yards.`);
+ keys.push(op.py>op.ry*1.6&&op.py>120?`They're beating you through the air (${op.py} passing yards). Try more Zone or Prevent.`:op.ry>100?`They're running on you (${op.ry} yards). Call Stop the run.`:`Your defense is holding them to ${yd(op)} yards.`);
+ const row=(l,f)=>`<div class="hr"><b>${f(g.T[0])}</b><span>${l}</span><b>${f(g.T[1])}</b></div>`;
+ const el=document.createElement('div');el.className='moment half';el.style.setProperty('--mc',me.t.c);
+ el.innerHTML=`<div class="mbox"><small>Halftime</small><b>${esc(g.T[0].t.ab)} ${g.T[0].pts} · ${esc(g.T[1].t.ab)} ${g.T[1].pts}</b>
+  <div class="hgrid">${row('Total yards',yd)}${row('Passing',t=>t.py)}${row('Rushing',t=>t.ry)}${row('Turnovers',t=>t.to)}${row('First downs',t=>t.fd)}</div>
+  <div class="hkeys">${keys.map(k=>`<p>${k}</p>`).join('')}</div><button>Second half</button></div>`;
+ el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(.6)}catch(e){}}
 function next(){
  clearTimeout(timer);
  const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx)}
  if(g.over)return final();
+ if(g.q===3&&!g.half&&g.user!==null&&!watchFast){g.half=true;return halftime()}
  if(E.userConv()){$('call').innerHTML='<p class="cpu">Touchdown! Kick the extra point or go for two?</p>';
   acts(`<button class="go" id="aXP">Kick the PAT</button><button id="a2pt">Go for 2</button>`);
   $('aXP').onclick=()=>{E.convert(false);next()};$('a2pt').onclick=()=>{E.convert(true);next()};return}
