@@ -61,7 +61,7 @@ function moment(key,c,title,sub,lines){L.seen=L.seen||{};if(L.seen[key])return;L
 function moments(){if(!L||!L.s)return;const s=L.s,me=L.follow,t=T(me),y=L.year;
  if(s.phase==='done'&&s.champ===me){const h=L.history.at(-1);moment('nc'+y,t.c,'National champions',`${y} · ${esc(t.n)}`,[`${h.score[0]}-${h.score[1]} over ${esc(T(h.runner).n)}.`,`${s.rec[me].w}-${s.rec[me].l}. A season nobody here will forget.`])}
  L.seen=L.seen||{};if(s.phase==='done'){L.seen['cc'+y]=1;L.seen['cfp'+y]=1}
- if(L.rtg&&s.phase==='done'&&s.aa){try{const hw=(s.aa.heisman||s.heis||[])[0]||(Awards.heisWinner?Awards.heisWinner(L):null);const nm=hw&&(hw.nm||hw.name);if(nm===L.rtg.name)moment('rh'+y,t.c,'Heisman Trophy',`${y} · ${esc(L.rtg.name)}`,['The best player in college football.'])}catch(e){}}
+ if(L.rtg&&s.phase==='done'){try{const hw=((s.awards||[]).find(a=>a.k==='heisman')||{}).win;const nm=hw&&hw.nm;if(nm===L.rtg.name)moment('rh'+y,t.c,'Heisman Trophy',`${y} · ${esc(L.rtg.name)}`,['The best player in college football.'])}catch(e){}}
  const cf=t.conf;if(s.champs&&s.champs[cf]===me)moment('cc'+y,t.c,`${esc(F.confs[cf].n)} champions`,`${y} · ${esc(t.n)}`,[`${s.rec[me].w}-${s.rec[me].l}. You won the conference.`]);
  if(s.cfp&&s.cfp.seeds&&s.cfp.seeds.includes(me)){const sd=s.cfp.seeds.indexOf(me)+1;moment('cfp'+y,t.c,"You're in the Playoff",`${y} College Football Playoff`,[`No. ${sd} seed.${sd<=4?' First-round bye.':''}`])}
  if(isDyn()&&L.off&&L.off.step==='signing'){const cl=(L.off.signedIn||[]).slice().sort((a,b)=>(b.st||0)-(a.st||0)||b.o-a.o),top=cl[0],d=(L.off.devRep||[])[0];

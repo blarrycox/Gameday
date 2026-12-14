@@ -9,7 +9,9 @@ function pool(L){
  const s=L.s,out=[];
  for(const t of F.teams){const u=D().lineup(L,t.id),st=s.stats[t.id]||{},r=s.rec[t.id],rk=S().rankOf(L,t.id),seen=new Set();
   const tf=.65+r.w/24+(rk&&rk<=10?.15:rk?.07:0);
-  for(const [slot,p] of Object.entries(u)){if(p.walk||seen.has(p.id))continue;seen.add(p.id);out.push({p,slot,tid:t.id,conf:t.conf,q:st[D().nm(p)]||{},tf,o:p.o})}}
+  for(const [slot,p] of Object.entries(u)){if(p.walk||seen.has(p.id))continue;seen.add(p.id);out.push({p,slot,tid:t.id,conf:t.conf,q:st[D().nm(p)]||{},tf,o:p.o})}
+  /* road to glory: your quarterback is on the ballot with the stats he put up */
+  if(L.rtg&&L.rtg.team===t.id&&st[L.rtg.name]){const r=L.rtg;out.push({p:{id:'rtg',g:'QB',o:Math.round(r.ovr),y:r.yr||1,rtgName:r.name,aw:[]},slot:'QB',tid:t.id,conf:t.conf,q:st[r.name],tf,o:Math.round(r.ovr)})}}
  return out}
 const grp=x=>x.p.g==='DL'?(x.slot.startsWith('DE')?'DE':'DT'):x.p.g;
 function heis(x){const q=x.q,g=x.p.g;let v;
@@ -31,7 +33,7 @@ function line(x){const q=x.q,g=x.p.g;
  if(g==='P')return q.pnt?`${(q.pyd/q.pnt).toFixed(1)} yds per punt`:'';
  return `${n0(q.tk)} tackles, ${n0(q.sk)} sacks, ${n0(q.dint)} INT`}
 let L0=null;
-const fmt=x=>x?{nm:D().nm(x.p),tid:x.tid,pos:x.p.g==='DL'?grp(x):x.p.g,line:line(x),pid:x.p.id}:null;
+const fmt=x=>x?{nm:x.p.rtgName||D().nm(x.p),tid:x.tid,pos:x.p.g==='DL'?grp(x):x.p.g,line:line(x),pid:x.p.id}:null;
 const top=(xs,fn,noise=0)=>xs.map(x=>[x,fn(x)*(1+(noise?(R()-.5)*noise:0))]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
 /* the whole awards slate */
 function season(L){L0=L;const all=pool(L),gp=all.filter(x=>n0(x.q.gp)>=6||['OL'].includes(x.p.g)),by=g=>gp.filter(x=>x.p.g===g);
