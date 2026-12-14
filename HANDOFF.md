@@ -260,6 +260,13 @@ Owner's choices: start at signing day, you call your own plays, earn the job at 
 - Moments: Day one starter, Welcome to campus, You're the starter, Heisman Trophy, Drafted.
 - Next stages: high school games, recruiting visits, transfer portal, coach relationship and playing time as a backup, a Heisman ceremony for you, NFL draft night, a career trophy case.
 
+### Road to Glory audit and your-guy avatar (Dec 14)
+- **Bug fixed:** your QB was never on the awards ballot (awards are built from roster lineups, and your player isn't a roster player). `Awards.pool` now adds him for your team with his own stats (`p.rtgName`), so he can win the Heisman and other awards. Simmed seasons at Alabama: a 92-rated starter won about 3 in 8 and was a finalist 7 in 8; an 86 won about 1 in 8; at UNLV none, because team success weighs in.
+- **QB1 rating:** offers show an estimate; after you commit, the real starter's rating from the roster is used to decide if you start.
+- **Saves:** starting any new game (season, dynasty or Road to Glory) copies whatever was in the autosave into the first free slot first (`keepAuto`), so a dynasty isn't overwritten. Road to Glory saves are marked mode `rtg` (store.js), so the Season button won't open them. The Road to Glory menu button continues your current career, or starts a new one if you don't have one going or your career is complete ("Start a new career").
+- **Avatar** (`avatar(a,c1,c2,num,size,extra)` in hub.js): an original head-and-shoulders drawing in SVG wearing your team's jersey and number. Choices: 6 skin tones, 8 hairstyles (short, fade, buzz, curls, twists, locs, flow, bald), 6 hair colors, 5 facial hair options, eye black, headband (`L.rtg.av`). Pick it on the setup screen with a live preview, change it from the career card ("Edit look"). It shows on the career card, on Heisman watch rows, and on every Road to Glory moment card; the Heisman card adds a trophy.
+- Known gaps: backups never get playing time, and on 4th down you choose punt or field goal even though the coach should.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

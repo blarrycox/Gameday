@@ -31,7 +31,7 @@ function fromCloud(x){return x&&x.startsWith('b:')?pack(Z.decompressFromBase64(x
 function meta(L){const t=FBS.byId[L.follow],s=L.s,ph=s.phase==='reg'?`Week ${s.week}`:s.phase==='done'?'Season over':Season.ROUND_N[{ccg:'ccg',post1:'cfp1',qf:'cfpq',sf:'cfps',final:'cfpf'}[s.phase]]||'Postseason';
  const r=s.rec[L.follow];return `${L.mode==='dynasty'?'Dynasty · ':''}${t.n} · ${s.year} · ${ph} · ${r.w}-${r.l}`}
 function save(slot,L){
- const j=JSON.stringify(L),rec={label:meta(L),at:Date.now(),mode:L.mode||'season',json:pack(j)};all[slot]=rec;
+ const j=JSON.stringify(L),rec={label:meta(L),at:Date.now(),mode:L.rtg?'rtg':(L.mode||'season'),json:pack(j)};all[slot]=rec;
  const ok=writeLocal();
  if(db&&uid)db.doc(`data/users/${uid}/save-${slot}`).set({...rec,json:toCloud(rec.json)}).catch(()=>{});
  changed();return ok;

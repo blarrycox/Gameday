@@ -697,6 +697,8 @@ html,body{overscroll-behavior:none}
 .moment p{margin:0 0 6px;font:400 17px/1.4 var(--pr);color:#eef1f3}
 .moment button{margin-top:16px;min-height:48px;padding:0 28px;background:var(--y);color:#14181c;font:italic 800 20px var(--bc);text-transform:uppercase}
 .moment i{position:absolute;top:-20px;width:8px;height:14px;animation:cf 3.2s linear infinite;opacity:.9}
+
+.moment{background-color:#07090b}
 @keyframes cf{to{transform:translateY(110vh) rotate(540deg)}}@keyframes mIn{from{opacity:0;transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.moment i{display:none}.moment{animation:none}}
 .pg .pgk div span{text-transform:none;font-style:normal;letter-spacing:0}
@@ -728,6 +730,22 @@ html,body{overscroll-behavior:none}
 #srtg .sw{position:relative;display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
 #srtg .seg button[aria-pressed=true]{background:var(--y);color:#14181c;box-shadow:none}
 #srtg .rtgin{color:#fff}
+
+/* road to glory avatar */
+.avt{display:block}
+.avwrap{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start;padding:4px 12px 8px}
+@media(max-width:420px){.avwrap{grid-template-columns:1fr}.avbig{justify-self:center}}
+.avbig{background:radial-gradient(circle at 50% 40%,rgba(255,210,31,.18),rgba(0,0,0,0) 70%);padding:4px}
+.avc{display:flex;flex-direction:column;gap:8px;padding:6px 12px 10px}
+.avr small{display:block;font:700 11px var(--pr);text-transform:uppercase;letter-spacing:.06em;color:var(--sub);margin-bottom:4px}
+.avo{display:flex;flex-wrap:wrap;gap:4px}
+.avo button{min-height:34px;min-width:34px;padding:0 9px;background:rgba(255,255,255,.07);color:#dfe4e8;font:italic 800 13px var(--bc);text-transform:uppercase}
+.avo button i{display:block;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+.avo button[aria-pressed=true]{background:var(--y);color:#14181c}
+.rtgtop{display:flex;align-items:flex-start;gap:4px}.rtgp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 8px 12px}
+.rtgp .sbtn{min-height:30px;font-size:12px;padding:0 8px}
+.mav{display:flex;justify-content:center;margin-bottom:6px}.mav .avt{filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.offer .avt{flex:none;margin-right:2px}
 </style>
 </body>
 </html>
