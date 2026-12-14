@@ -56,7 +56,7 @@ function credit(team,W,dv=22){const ws=[];let tot=0;for(const [p,w] of Object.en
  let x=R()*tot;for(const [p,v] of ws){x-=v;if(x<=0)return p}return ws[ws.length-1][0]}
 function dstat(W,k){if(k==='tk'&&R()<.3)return null;const d=def(),p=credit(d,W,k==='sk'?40:22),q=P(d,nm(d.t,p),DPOS[p]);q[k]++;return p}
 /* mid-game injuries: a starter goes down, his backup comes in, and he misses time after the game */
-function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],ro=T.t.roster,ks=Object.keys(ro).filter(k=>!['K','P'].includes(k)&&ro[k].name!=='Walk-on Player'&&!ro[k].out);if(!ks.length)return;
+function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],ro=T.t.roster,ks=Object.keys(ro).filter(k=>!['K','P'].includes(k)&&ro[k].name!=='Walk-on Player'&&!ro[k].out&&!ro[k].nohurt);if(!ks.length)return;
  const k=ks[Math.floor(R()*ks.length)],p=ro[k],b=p.b||{name:'Walk-on Player',num:0,o:60};g.inj.push({ti,name:p.name,pos:k});ro[k]={...b,out:1};
  add(`INJURY: ${p.name} (${T.t.ab}) is down and won't return. ${b.name} comes in.`,'to')}
 /* clock management */
@@ -167,6 +167,19 @@ function advance(y,secs){
 /* Defensive calls the user can make while the CPU has the ball */
 const DC={zone:{n:'Zone',cmp:.04,big:-.04,sack:0,run:0,int:0},man:{n:'Man',cmp:-.05,big:.03,sack:.005,run:.2,int:.004},blitz:{n:'Blitz',cmp:-.04,big:.06,sack:.06,run:-.6,int:.008},
  run:{n:'Stop the run',cmp:.03,big:.03,sack:0,run:-1.7,int:0},prevent:{n:'Prevent',cmp:.08,big:-.08,sack:-.02,run:.9,int:.004}};
+/* fourth down: the head coach's call (go for it, kick, punt, or a rare fake). The CPU uses it every time,
+   and in Road to Glory it makes the call for your offense too */
+function fourthCall(){const o=off(),d=def(),diff=o.pts-d.pts,fg=117-g.ball;
+ let go=g.togo<=2&&g.ball>=45&&g.ball<75&&R()<.55;
+ if(!g.ot&&g.q===4&&g.clock<360&&diff<0&&(diff<-3||fg>53))go=true;
+ if(g.ot&&g.otPoss===1&&diff<-3)go=true;
+ if(g.ot&&fg>55)go=true;
+ if(go)return 'go';
+ if(!g.ot&&g.q>=3&&diff<0&&g.togo<=4&&R()<.04)return fg<=54?'fakefg':'fakep';
+ return fg<=54?'fg':'punt'}
+function doFourth(c,pre){pre=pre||ddText();const fg=117-g.ball;if(c==='fakefg')return fake('fg');if(c==='fakep')return fake('punt');return c==='fg'?fieldGoal(fg,pre):punt(pre)}
+/* a new quarterback comes in for one side (garbage time or an injury); the stats follow the name */
+function subQB(ti,p){const ro=g.T[ti].t.roster;if(!ro||!ro.QB||ro.QB.name===p.name)return false;ro.QB={...p,b:null};g.T[ti].sub=1;return true}
 /* CPU-simmed snap */
 function play(opt){
  const o=off(),d=def(),e=edge(),pre=ddText(),diff=o.pts-d.pts,QB=nm(o.t,'QB');
@@ -177,14 +190,7 @@ function play(opt){
  for(const k of ['CB1','CB2']){const a=arc(d.t,k);if(a==='Man to man')m.cmp-=.012;else if(a==='Zone')m.int+=.0015}
  const qa=arc(o.t,'QB');if(qa==='Pocket passer')m.cmp+=.015;else if(qa==='Field general')m.sack-=.004;
  if(g.ot>=3){const ok=R()<.46+.05*e;if(ok)scoreFor(g.poss,2);add(`${sh(QB)} two-point try ${ok?'is GOOD':'is stopped'}.`,ok?'td':'to');return endOTPoss()}
- if(g.down===4){
-  const fg=117-g.ball;
-  let go=g.togo<=2&&g.ball>=45&&g.ball<75&&R()<.55;
-  if(!g.ot&&g.q===4&&g.clock<360&&diff<0&&(diff<-3||fg>53))go=true;
-  if(g.ot&&g.otPoss===1&&diff<-3)go=true;
-  if(g.ot&&fg>55)go=true;
-  if(!go){if(!g.ot&&g.q>=3&&diff<0&&g.togo<=4&&R()<.04)return fake(fg<=54?'fg':'punt');return fg<=54?fieldGoal(fg,pre):punt(pre)}
- }
+ if(g.down===4&&!(opt&&opt.go)){const c=fourthCall();if(c!=='go')return doFourth(c,pre)}
  if(!g.ot&&R()<.055)return flag();
  if(cpuKneel()&&g.poss!==g.user)return kneel();
  let pass=.52;const force=opt&&opt.force;
@@ -282,10 +288,10 @@ function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickT
 function userConv(){return g&&!g.over&&!!g.conv}
 /* coach mode: you call it, the sim runs it */
 function coachPlay(pl){const b={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{}}[pl.id]||{};
- play({force:pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b})}
+ play({force:pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true})}
 function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)return convert(autoTwo());if(g.kick)kickoff();else{cpuTimeouts();play();injuryCheck()}}
 function takeFlash(){const f=flashed;flashed=-1;return f}
 
-return {setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();

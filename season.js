@@ -50,10 +50,22 @@ function rate(L){
  }
  return S;
 }
-function team(L,id){const t=F.byId[id],r=L.s.R[id];
- /* road to glory: when you're the starter, you're the quarterback in every game your team plays, simmed or played */
- if(L.rtg&&L.rtg.team===id&&L.rtg.starter&&!L.rtg.done){const me=L.rtg,base=L.ros?Dyn.engineRoster(L,id):CFB.roster(t),ro=Object.assign({},base,{QB:{name:me.name,num:me.num,o:Math.round(me.ovr),a:me.style==='dual'?'Dual threat':'Pocket passer'}});const q=L.ros?Dyn.ratings(L,id):{o:r.o,d:r.d};return {...t,o:Math.round((L.ros?q.o+r.no:r.o)+(me.ovr-80)*.35),d:L.ros?Math.round(q.d+r.nd):r.d,roster:ro}}
- if(L.ros){const q=Dyn.ratings(L,id);return {...t,o:Math.round(q.o+r.no),d:Math.round(q.d+r.nd),roster:Dyn.engineRoster(L,id)}}
+/* ---------- road to glory: your quarterback on the depth chart ---------- */
+const meQB=me=>({name:me.name,num:me.num,o:Math.round(me.ovr),a:me.style==='dual'?'Dual threat':'Pocket passer',nohurt:1});
+const qbOf=p=>p?{name:p.name,num:p.num,o:p.o,a:p.a}:null;
+/* the program's best quarterback on the roster (the man you're chasing) */
+function rtgQB1(L){const r=L.rtg;if(!r||!L.ros||!L.ros[r.team])return null;return L.ros[r.team].filter(p=>p.g==='QB').sort((a,b)=>b.o-a.o)[0]||null}
+/* you take the snaps this week: you won the job, or QB1 is hurt and you're filling in */
+function rtgStarts(L){const r=L.rtg;if(!r||r.done)return false;if(r.starter)return true;const q=rtgQB1(L);return !!(q&&q.inj>0)}
+/* the backup goes in: when the starter gets hurt (the engine swaps him out) or in garbage time */
+function rtgBench(G,side,r){const T=G.T[side];if(G.rtgIn)return;if(T.t.roster.QB.name===r.name){G.rtgIn='inj';return}
+ const m=Math.abs(T.pts-G.T[1-side].pts);if(!G.ot&&((G.q===4&&G.clock<G.qlen*.6&&m>=24)||(G.q===4&&m>=31)||(G.q===3&&G.clock<G.qlen*.4&&m>=35))){CFB.subQB(side,meQB(r));G.rtgIn='garbage'}}
+function team(L,id){const t=F.byId[id],r=L.s.R[id],me=L.rtg,mine=me&&!me.done&&me.team===id;
+ if(L.ros){const q=Dyn.ratings(L,id),ro=Dyn.engineRoster(L,id);let o=q.o+r.no;
+  if(mine){if(rtgStarts(L)){/* road to glory: you're the quarterback in every game your team plays, simmed or played */
+    o+=(me.ovr-ro.QB.o)*.3;ro.QB={...meQB(me),b:qbOf(ro.QB)}}
+   else ro.QB={...ro.QB,b:meQB(me)}}
+  return {...t,o:Math.round(o),d:Math.round(q.d+r.nd),roster:ro}}
  return {...t,o:r.o,d:r.d}}
 function startSeason(L){
  const s=L.s={year:L.year,week:1,phase:'reg',R:rate(L),rec:{},games:[],polls:[],champs:{},cfp:null,stats:{},log:[]};
@@ -139,9 +151,20 @@ function sim(L,g){
  const s=L.s,H=team(L,g.h),A=team(L,g.a);
  if(!g.neutral){H.o+=1;H.d+=1}
  const qlen=900,G=E.newGame(A,H,{qlen,wx:g.wx,cold:isCold(g.h)});
- let n=0;while(!G.over&&n++<5000)E.step();
+ const r=L.rtg,side=r&&!r.done&&(g.a===r.team||g.h===r.team)?(g.a===r.team?0:1):-1,bench=side>=0&&!rtgStarts(L);
+ if(side>=0&&!bench&&!r.starter)G.rtgIn='fill';
+ let n=0;while(!G.over&&n++<5000){E.step();if(bench)rtgBench(G,side,r)}
  return G;
 }
+/* road to glory after each of your team's games: how you played, and what it did for the coach's trust */
+function rtgGame(L,g,G){const r=L.rtg,s=L.s,side=g.a===r.team?0:1,q=G.T[side].pl[r.name],won=winner(g)===r.team,opp=side?g.a:g.h;
+ if(!q||!(q.att||q.car))return;
+ const line=`${q.cmp}/${q.att}, ${q.py} yds, ${q.ptd} TD${q.int?`, ${q.int} INT`:''}${q.ry>=20?`, ${q.ry} rush yds`:''}`;
+ r.apps=(r.apps||0)+1;if(r.starter)return;
+ const why=G.rtgIn||'fill',gr=q.ptd*3+q.py/40+Math.max(0,q.ry)/25+q.rtd*3-q.int*4+(won?3:0),add=Math.round(clampN(why==='garbage'?2+gr*.4:6+gr,0,why==='garbage'?8:28));
+ /* garbage time earns a look, not the job: only real snaps (an injury or a spot start) can win it */
+ const t0=r.trust;r.trust=why==='garbage'?Math.max(t0,Math.min(65,t0+add)):t0+add;const was=r.trust>=70;if(was){r.starter=true;r.trust=100}
+ r.last={y:s.year,w:s.week,why,line,opp,won,add:Math.round(r.trust-t0),job:was}}
 function record(L,g,G){
  const s=L.s,[A,H]=G.T;if(L.ros)Dyn.injuries(L,g,G);
  /* game-by-game log for your players */
@@ -162,6 +185,7 @@ function record(L,g,G){
    for(const k2 of E.KEYS)q[k2]=k2==='lng'?Math.max(q[k2]||0,p[k2]||0):(q[k2]||0)+(p[k2]||0)}}
  if(L.ros){Awards.game(L,g,G);const ts=s.ts=s.ts||{};[[g.a,0],[g.h,1]].forEach(([id,i])=>{const T=G.T[i],O=G.T[1-i],x=ts[id]=ts[id]||{g:0,pf:0,pa:0,py:0,ry:0,pya:0,rya:0,to:0,tk:0,sk:0,fd:0};
   x.g++;x.pf+=T.pts;x.pa+=O.pts;x.py+=T.py;x.ry+=T.ry;x.pya+=O.py;x.rya+=O.ry;x.to+=T.to;x.tk+=O.to;x.sk+=O.sk;x.fd+=T.fd})}
+ if(L.rtg&&!L.rtg.done&&(g.a===L.rtg.team||g.h===L.rtg.team))try{rtgGame(L,g,G)}catch(e){console.error(e)}
  if(window.News)try{News.game(L,g,G)}catch(e){console.error(e)}
 }
 function weekGames(L,w){return L.s.games.filter(g=>g.wk===w)}
@@ -290,5 +314,5 @@ function project(L){
  return [...field].sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
 }
 const stars=p=>Math.max(1,Math.min(5,Math.round(p/20)));
-return {cfpRank,isCold,wxFor,autoOffseason,prestige:P,stars,project,REALISM,ROUND_N,newLeague,startSeason,nextSeason,team,weekGames,myGame,sim,record,advance,confStand,rankOf,rankAll,leaders,winner,pct};
+return {rtgStarts,rtgBench,rtgQB1,meQB,cfpRank,isCold,wxFor,autoOffseason,prestige:P,stars,project,REALISM,ROUND_N,newLeague,startSeason,nextSeason,team,weekGames,myGame,sim,record,advance,confStand,rankOf,rankAll,leaders,winner,pct};
 })();

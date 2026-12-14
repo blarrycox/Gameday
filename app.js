@@ -52,7 +52,7 @@ function startGame(opt){
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
  const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
@@ -84,11 +84,30 @@ function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<
   <div class="hgrid">${row('Total yards',yd)}${row('Passing',t=>t.py)}${row('Rushing',t=>t.ry)}${row('Turnovers',t=>t.to)}${row('First downs',t=>t.fd)}</div>
   <div class="hkeys">${keys.map(k=>`<p>${k}</p>`).join('')}</div><button>Second half</button></div>`;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(.6)}catch(e){}}
+/* road to glory: a call the coach makes for you, shown for a beat and then played */
+function coachStep(msg,run){$('call').innerHTML=`<p class="cpu">${msg}</p>`;acts('');if(!E.g.kick)F.idle(info());
+ timer=setTimeout(()=>{run();F.clear();next()},watchFast?0:1300)}
+/* road to glory backup: you start on the sideline; the game sims until the coach calls your number (injury or garbage time) */
+function sideline(){const g=E.g,b=cur.bench;let n=0;
+ while(!g.over&&!g.rtgIn&&n++<5000){E.step();Season.rtgBench(g,b.side,b.r)}
+ if(!g.rtgIn)return final();
+ g.user=b.side;g.half=true;$('game').style.setProperty('--tm',g.T[b.side].t.c);render();
+ const me=g.T[b.side],op=g.T[1-b.side],qn=['','1st','2nd','3rd','4th'][g.q]||'OT',mm=Math.floor(g.clock/60),ss=String(Math.floor(g.clock%60)).padStart(2,'0');
+ const el=document.createElement('div');el.className='moment half';el.style.setProperty('--mc',me.t.c);
+ el.innerHTML=`<div class="mbox"><small>${qn} quarter · ${mm}:${ss}</small><b>You're in</b><p>${g.rtgIn==='inj'?`${esc(me.t.ab)}'s starter is hurt. Coach points at you.`:"It's garbage time. Coach gives you the rest of the game."}</p><p>${esc(me.t.ab)} ${me.pts} · ${esc(op.t.ab)} ${op.pts}</p><button>Take the field</button></div>`;
+ el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(1)}catch(e){}}
 function next(){
  clearTimeout(timer);
  const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx)}
  if(g.over)return final();
+ if(cur&&cur.bench&&!g.rtgIn)return sideline();
  if(g.q===3&&!g.half&&g.user!==null&&!watchFast){g.half=true;return halftime()}
+ /* road to glory: you're the quarterback, so the head coach makes the kicking calls */
+ if(g.rtg&&!watchFast){
+  if(E.userConv())return coachStep('Touchdown! The coach sends out the kicking unit.',()=>E.step());
+  if(E.userKick())return coachStep('Your team kicks off.',()=>E.step());
+  if(E.userTurn()&&g.down===4){const k=[g.q,g.clock,g.ball,g.togo].join(':');if(g.c4k!==k){g.c4k=k;g.c4=E.fourthCall()}
+   if(g.c4!=='go')return coachStep({fg:`4th and ${g.togo}. The coach sends out the field goal unit.`,punt:`4th and ${g.togo}. The coach sends out the punt team.`,fakefg:'4th down. The field goal unit trots out...',fakep:'4th down. The punt team trots out...'}[g.c4],()=>E.doFourth(g.c4))}}
  if(E.userConv()){$('call').innerHTML='<p class="cpu">Touchdown! Kick the extra point or go for two?</p>';
   acts(`<button class="go" id="aXP">Kick the PAT</button><button id="a2pt">Go for 2</button>`);
   $('aXP').onclick=()=>{E.convert(false);next()};$('a2pt').onclick=()=>{E.convert(true);next()};return}
@@ -142,7 +161,7 @@ function callSheet(rd){
  setTimeout(()=>{if(F.hasReplay()&&$('call')&&!$('rpBtn')){const b=document.createElement('button');b.id='rpBtn';b.className='rpb';b.textContent='▶ Watch the replay';b.onclick=()=>{b.remove();F.replay()};$('call').prepend(b)}},0);
  const g=E.g,fg=117-g.ball,pct=Math.round(E.fgPct(fg)*100),fourth=g.down===4;
  const b=pl=>`<button data-p="${pl.id}">${art(pl)}<span>${esc(pl.n)}</span></button>`;
- const spec=(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
+ const spec=g.rtg?(fourth?`<div class="sec"><div class="sh gr">4th down</div><p class="cpu" style="margin:6px 0">Coach keeps the offense on the field. Go get it.</p></div>`:''):(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
  $('call').innerHTML=`<div class="read"><span>Coverage look</span><b>${esc(rd.shellTxt)}</b></div>`+(fourth?spec:'')+
   GROUPS.map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
   `<div class="prefs"><button data-pa="1" aria-pressed="${PREF.aim}">Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}</button></div>`;
@@ -292,6 +311,10 @@ function potg(g,team){
  if(p.rec)parts.push(`${p.rec} rec, ${p.recy} yds${p.rtd2?`, ${p.rtd2} TD`:''}`);
  return {name:best.n,num:pos?ro[pos].num:'',pos:{QB:'QB',RB:'RB',WR1:'WR',WR2:'WR',SL:'WR',TE:'TE'}[pos]||'',t:best.t.t,line:parts.join(' · ')};
 }
+/* road to glory: your own line on the final screen */
+function rtgLine(g){if(!g.rtg||!cur||!cur.rtgName)return '';const q=g.T.map(T=>T.pl[cur.rtgName]).find(Boolean);
+ if(!q||!(q.att||q.car))return g.rtgIn?`<div class="fline sub">You got in late. Handoffs only.</div>`:cur.bench?`<div class="fline sub">You stayed on the sideline this week.</div>`:'';
+ return `<div class="fline sub">Your day: ${q.cmp}/${q.att}, ${q.py} yds, ${q.ptd} TD${q.int?`, ${q.int} INT`:''}${q.car?`, ${q.ry} rush yds`:''}</div>`}
 function final(){
  const g=E.g,[A,H]=g.T,w=A.pts>H.pts?A:H,l=w===A?H:A,you=g.user===null?null:g.T[g.user];
  acts('');$('call').innerHTML='';
@@ -302,9 +325,9 @@ function final(){
  d.innerHTML=`<div class="fwrap">
   <div class="fh2">Final${g.ot?' · '+qName(0,g.ot):''}</div>
   <div class="fsc">${[A,H].map((t,i)=>`<div class="ft${i?' r':''}${t===w?' w':''}"><b>${esc(t.t.ab)}</b><span>${esc(t.t.m)}</span><em>${t.pts}</em></div>`).join('')}</div>
-  <div class="fline">${esc(head)}${g.ot&&!you?' in overtime':''}</div>
+  <div class="fline">${esc(head)}${g.ot&&!you?' in overtime':''}</div>${rtgLine(g)}
   ${pg?`<div class="potg"><div class="sh">Player of the game<span>${esc(pg.t.ab)}</span></div><div class="pg"><b>${pg.num!==''?'#'+pg.num+' ':''}${esc(pg.name)}</b><span>${esc(pg.pos)} · ${esc(pg.t.n)}</span><p>${esc(pg.line)}</p></div></div>`:''}
-  <div class="fbtn">${cur&&cur.season?`<button class="go" id="again">Back to season</button><button id="toMenu">Replay game</button>`:`<button class="go" id="again">Play again</button><button id="toMenu">Menu</button>`}</div></div>`;
+  <div class="fbtn">${cur&&cur.season?`<button class="go" id="again">${cur.season.label||'Back to season'}</button><button id="toMenu">Replay game</button>`:`<button class="go" id="again">Play again</button><button id="toMenu">Menu</button>`}</div></div>`;
  $('stage').appendChild(d);
  if(cur&&cur.season){const sn=cur.season,G=E.g;$('again').onclick=()=>{d.remove();sn.done(G)};$('toMenu').onclick=()=>{d.remove();sn.replay()}}
  else{$('again').onclick=()=>startGame(cur);$('toMenu').onclick=()=>{d.remove();show('menu')}}
@@ -341,7 +364,7 @@ function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};P
  const el=document.createElement('div');el.className='tip';el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button>Got it</button>`;
  const live=k==='pocket'||k==='run';if(live)F.pause(true);
  el.querySelector('button').onclick=e=>{e.stopPropagation();el.remove();if(live)F.pause(false)};el.addEventListener('pointerdown',e=>e.stopPropagation());$('stage').appendChild(el)}
-window.App={show,startGame};
+window.App={show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }

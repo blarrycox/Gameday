@@ -747,5 +747,40 @@ html,body{overscroll-behavior:none}
 .mav{display:flex;justify-content:center;margin-bottom:6px}.mav .avt{filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .offer .avt{flex:none;margin-right:2px}
 </style>
+<style>
+/* Road to Glory stage 2: sideline, high school, visits, trophy case, portal, Heisman ceremony, draft night */
+.mbn{display:block;padding:8px 12px;background:rgba(0,0,0,.35);color:#d5dbe0;font:400 13px/1.35 var(--pr)}
+.fline.sub{font-size:clamp(15px,3.6vw,19px);background:rgba(0,0,0,.55);margin-top:6px}
+#srtg .ok,.rtgc .ok,.hsg .ok,.vis .ok{color:#5fd884}#srtg .bad{color:#ff8a7a}
+.hsg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.hsg b{display:block;font:italic 800 20px/1.05 var(--bc);text-transform:uppercase}.hsg small{display:block;margin-top:3px;font:400 14px/1.35 var(--pr);color:var(--sub)}
+.hsg .hsb{display:flex;gap:6px}.hsg .up{font:700 12px var(--pr);text-transform:uppercase;letter-spacing:.06em}
+.offer2.int{opacity:.92}.offer2.int>div>small:last-of-type{color:#e8c15a}
+.offer2 .ob{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.vis{margin-top:8px;padding:8px 10px;border-left:3px solid var(--y);background:rgba(255,255,255,.05)}.vis p{margin:0 0 4px;font:400 14px/1.4 var(--pr)}.vis p:last-child{margin:0}
+.tlbl{color:var(--sub);font:700 12px var(--pr);text-transform:uppercase;letter-spacing:.06em}
+.tcase{border-top:1px solid var(--line)}
+.tros{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 10px}
+.tro{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);font:italic 800 14px/1.1 var(--bc);text-transform:uppercase}
+.tro i{font-style:normal}.tro small{font:600 11px var(--pr);text-transform:none;color:var(--sub)}
+.tro.big{background:linear-gradient(180deg,#3a3013,#211b09);border-color:#c9a227;color:#ffe08a;font-size:16px}
+.ctab{padding:0 14px 12px;overflow-x:auto}
+.ctab .cr{display:grid;grid-template-columns:9ch 6ch 3ch 9ch 7ch 3ch 4ch 5ch;gap:6px;min-width:max-content;padding:6px 0;border-bottom:1px solid var(--line);font:600 14px var(--pr);font-variant-numeric:tabular-nums}
+.ctab .ch{font:700 11px var(--pr);text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}.ctab .ct{font-weight:800;border-bottom:0}
+.rtgdec{margin-top:8px}.rtgdec button{font-size:19px;min-height:52px}
+.ports{border-top:1px solid var(--line)}
+.moment.cer{background:radial-gradient(120% 80% at 50% 30%,#3b2f0e,#07090b)}
+.moment.cer .mbox{max-width:760px}.moment.cer,.moment.draft{overflow-y:auto}
+.fins{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:6px 0 14px}
+.fn{padding:10px 8px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);transition:opacity .5s,transform .5s,border-color .5s}
+.fn svg{width:70px;height:auto}
+.moment .fn b{margin:6px 0 2px;font-size:19px;line-height:1.05;text-shadow:none}.moment .fn small{font-size:11px;letter-spacing:.04em;text-transform:none}
+.fn.me{border-color:var(--y)}.fn.out{opacity:.35;transform:scale(.96)}.fn.win{border-color:#c9a227;box-shadow:0 0 0 2px #c9a227,0 0 40px rgba(201,162,39,.45);transform:scale(1.04)}
+.cerq{font:italic 800 clamp(20px,5vw,28px)/1.15 var(--bc)!important;text-transform:uppercase}
+.moment .cerw{margin:4px 0 6px;font-size:clamp(30px,8vw,56px)}
+.moment.draft{background:radial-gradient(120% 80% at 50% 35%,#1b2a3f,#07090b)}
+.dpk{font:italic 800 clamp(60px,18vw,140px)/.9 var(--bc);color:var(--y)}.dtm{font:italic 800 clamp(22px,6vw,34px)/1.1 var(--bc)!important;text-transform:uppercase}
+@media (max-width:420px){.fins{grid-template-columns:repeat(2,minmax(0,1fr))}.moment .mbox{padding:16px 12px}.moment.cer .mbox>b{font-size:clamp(36px,11vw,60px)}}
+</style>
 </body>
 </html>
