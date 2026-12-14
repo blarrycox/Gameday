@@ -215,6 +215,20 @@ Owner asked for a 42-item audit, then said "do them all". Working in batches. Ba
 - **Play action:** linebackers bite for .75s and safeties sometimes for .4s.
 - **Kicking:** each game has wind (calm to 24 mph, stronger in windy weather) that shifts the field goal green zone. Late and close, the needle moves 15% faster and says "Game on the line".
 
+### Batch 1-2 check and batch 3: clarity (Dec 14)
+Fixes from re-checking batches 1 and 2:
+- A replay could still be running when you picked the next play, and the pick landed on the replayed play. `setPlay`, `setup` and `cpuRun` now end any replay first.
+- The clutch line said "ICES THE GAME" for a tie-breaking TD. A tie now counts as GO-AHEAD SCORE.
+- When the CPU should kneel out the clock, the engine runs the snap instead of the field (`cpuScrimmage` checks `cpuKneel`).
+
+Batch 3:
+- **Settings** (menu → Settings, `paintSet` in app.js): sound, passing (aim or tap), play returns, watch your defense, how fast the other team's plays run (normal 1x, fast 1.35x, faster 1.8x; `PREF.cpu`, `F.setCpuSpeed`), and a reset for the tips. The menu's Sound button is now inside Settings.
+- **First-time tips** (`TIPS`, `tip()`): one card each for calling a play, aiming, running, defense and kicking, shown once (`PREF.tips`). The aiming and running cards pause the play (`F.pause`) until you tap Got it. This is lighter than the full practice drive the audit described.
+- **Colorblind-safe rings:** open is a solid ring, tight is dashed, covered is dotted. The aim ring already says OPEN / TIGHT / NOBODY THERE.
+- **Plain words:** the coverage look now says what it means and what beats it.
+- **Home Screen app:** manifest.json, icons (icon-180/192/512.png), theme color, full-screen launch, no rubber-band bounce.
+- Saves already had Back up and Load a backup file (Saves sheet).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

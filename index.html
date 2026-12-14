@@ -72,7 +72,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 .mode.soon{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 14px}
 .mode.soon b{font-size:20px}
 .mf2{display:flex;gap:8px;flex-wrap:wrap}
-#mSeasonNew,#mDynNew,#mHow{min-height:40px;font:italic 800 16px var(--bc);text-transform:uppercase;background:#fff;color:var(--ink)}
+#mSeasonNew,#mDynNew,#mHow,#mSet{min-height:40px;font:italic 800 16px var(--bc);text-transform:uppercase;background:#fff;color:var(--ink)}
 @media(hover:hover){.mode.ex:hover{transform:translateY(-2px)}.mode.ex{transition:transform .2s}}
 .mfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font:400 14px var(--pr);color:#fff}
 .mfoot>span{background:var(--gph);padding:9px 12px}
@@ -89,7 +89,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <button class="mode ex ex2" id="mDyn"><span class="t"><b>Dynasty</b><span>Head coach. Recruit, build, take bigger jobs. No year limit.</span></span><span class="go">Coach<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
       <button class="mode soon" id="mRtg" disabled><b>Road to Glory</b><span>High school QB to Heisman.</span><em>Coming soon</em></button>
     </div>
-    <div class="mfoot"><span>Real schools and colors. Players are made up.</span><span class="mf2"><button id="mSeasonNew">New season</button><button id="mDynNew">New dynasty</button><button id="mHow">How to play</button><button id="snd">Sound: on</button></span></div>
+    <div class="mfoot"><span>Real schools and colors. Players are made up.</span><span class="mf2"><button id="mSeasonNew">New season</button><button id="mDynNew">New dynasty</button><button id="mHow">How to play</button><button id="mSet">Settings</button><button id="snd" hidden>Sound: on</button></span></div>
   </div>
 </section>
 
@@ -401,6 +401,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
   <nav class="htabs" id="hTabs" aria-label="Season sections"></nav>
   <div class="hbody" id="hBody"></div>
 </section>
+<div class="dlg" id="setDlg" hidden><div class="sheet"><div class="sh">Settings<button id="setClose">Close</button></div><div class="setl" id="setList"></div></div></div>
 <div class="dlg" id="howDlg" hidden><div class="sheet"><div class="sh">How to play<button id="howClose">Close</button></div><div class="how">
 <h3>Your offense</h3><p>Pick a play from the sheet, then tap <b>Hike</b>. In the pocket, put your finger down and drag: the dotted line shows the throw and the ring shows where it lands. Faint dots show where each receiver will be when the ball gets there, so lead him. Let go to throw. Green ring = a receiver will be there and open, yellow = he'll be there but covered, red = nobody there. The ring around your quarterback is the pocket clock: when it runs out, the rush is on him. Prefer the old way? Switch <b>Passing</b> to “tap a receiver” at the bottom of the play sheet. <b>Scramble</b> or <b>Throw away</b> if nothing's there.</p>
 <p>Running: drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S. Keys 1–5 throw to receivers on a computer.</p>
@@ -635,7 +636,7 @@ th{font:italic 800 13px var(--bc);letter-spacing:.06em;text-transform:uppercase;
 .mode.ex{background:linear-gradient(100deg,rgba(14,18,22,.94),rgba(30,37,43,.9));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 16px 34px rgba(0,0,0,.45);color:#fff}
 .mode.ex b{color:#fff}.mode.ex span{color:#a9b3bc}
 .mode.ex:hover{background:linear-gradient(100deg,rgba(20,25,30,.96),rgba(40,48,55,.92))}
-#mSeasonNew,#mDynNew,#mHow{background:linear-gradient(180deg,#3a444c,#1b2126);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.3)}
+#mSeasonNew,#mDynNew,#mHow,#mSet{background:linear-gradient(180deg,#3a444c,#1b2126);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.3)}
 .tcard select{background-color:rgba(10,13,16,.85);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.35)}
 #menu{background:var(--ch)}
 #menu .mw::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 80% at 50% 30%,rgba(0,0,0,0) 40%,rgba(0,0,0,.45) 100%)}
@@ -661,6 +662,17 @@ th{font:italic 800 13px var(--bc);letter-spacing:.06em;text-transform:uppercase;
 @media(max-width:599px){#feed li:nth-child(n+4){display:none}}
 .kw{margin-top:6px;font:italic 800 15px var(--bc);text-transform:uppercase;letter-spacing:.04em;color:#cfe3ff}.kw.y{color:var(--y)}
 html,body{overscroll-behavior:none}
+
+/* settings list */
+.setl{padding:4px 0}
+.setr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.setr b{display:block;font:italic 800 18px/1.1 var(--bc);text-transform:uppercase}.setr small{display:block;margin-top:3px;font:400 14px/1.35 var(--pr);color:var(--sub)}
+.setr .seg2{display:flex;gap:4px}.setr .seg2 button{min-height:38px;padding:0 10px;font:italic 800 14px var(--bc);text-transform:uppercase;background:rgba(255,255,255,.07);color:#c9d0d6}
+.setr .seg2 button[aria-pressed=true]{background:var(--y);color:#14181c}
+/* first-time tips: a callout over the field you tap away */
+.tip{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:30;width:min(86%,380px);padding:16px 18px 14px;background:rgba(10,13,16,.95);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 3px 0 var(--y);color:#fff;pointer-events:auto}
+.tip b{display:block;font:italic 800 22px/1.05 var(--bc);text-transform:uppercase;margin-bottom:6px}.tip p{margin:0 0 6px;font:400 15px/1.4 var(--pr);color:#d6dce1}
+.tip button{margin-top:6px;min-height:40px;width:100%;background:var(--y);color:#14181c;font:italic 800 17px var(--bc);text-transform:uppercase}
 </style>
 </body>
 </html>

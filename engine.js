@@ -275,7 +275,7 @@ function userPunt(dist){punt(ddText(),dist)}
 function userFG(made){fieldGoal(117-g.ball,ddText(),made)}
 
 /* the CPU is about to run a normal snap (not a kick, try, return, shootout or fourth-down decision): the field can play it out */
-function cpuScrimmage(){return !!(g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==null&&g.poss!==g.user&&g.ot<3&&g.down<4)}
+function cpuScrimmage(){return !!(g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==null&&g.poss!==g.user&&g.ot<3&&g.down<4&&!cpuKneel())}
 function userTurn(){return g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==null&&g.poss===g.user&&g.ot<3}
 /* your kickoff (deep or onside) and your try after a touchdown wait for you */
 function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickTo}
