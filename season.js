@@ -51,6 +51,8 @@ function rate(L){
  return S;
 }
 function team(L,id){const t=F.byId[id],r=L.s.R[id];
+ /* road to glory: when you're the starter, you're the quarterback in every game your team plays, simmed or played */
+ if(L.rtg&&L.rtg.team===id&&L.rtg.starter&&!L.rtg.done){const me=L.rtg,base=L.ros?Dyn.engineRoster(L,id):CFB.roster(t),ro=Object.assign({},base,{QB:{name:me.name,num:me.num,o:Math.round(me.ovr),a:me.style==='dual'?'Dual threat':'Pocket passer'}});const q=L.ros?Dyn.ratings(L,id):{o:r.o,d:r.d};return {...t,o:Math.round((L.ros?q.o+r.no:r.o)+(me.ovr-80)*.35),d:L.ros?Math.round(q.d+r.nd):r.d,roster:ro}}
  if(L.ros){const q=Dyn.ratings(L,id);return {...t,o:Math.round(q.o+r.no),d:Math.round(q.d+r.nd),roster:Dyn.engineRoster(L,id)}}
  return {...t,o:r.o,d:r.d}}
 function startSeason(L){

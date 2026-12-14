@@ -250,6 +250,16 @@ Batch 3:
 - **Phone tables:** roster and record-book tables scroll sideways with the name column pinned; rows are taller.
 - **Record book:** checked the national records against current sources (Zappe 5,967 and 62; Keenum 19,217; Keenum and Gabriel tied at 155; Sanders 2,628; Flugence 193; Martial 577 is still the FBS record; Fordham's James Conway broke the all-Division I mark in 2025 but that's FCS). Conference records not yet checked one by one.
 
+### Road to Glory, stage 1 (Dec 14)
+Owner's choices: start at signing day, you call your own plays, earn the job at big schools, QB only.
+- **Menu → Road to Glory** opens `#srtg`. You pick a name, a style (pocket passer or dual threat), a recruit rating (3-, 4- or 5-star = 69/74/79 overall), difficulty and quarter length. Signing day shows 6 offers from a prestige band that matches your stars (`rtgOffers`), each with how good the current QB1 is and your shot at starting. Commit creates a Season-mode league (`L.mode='season'`) with `L.rtg={name,num,style,stars,ovr,att:{acc,arm,spd,read},team,qb1,starter,trust,prac,yr,done,draft}`.
+- **You are the QB:** `Season.team()` swaps your player into your team's roster (with your rating and style) whenever you're the starter, so your stats count in simmed and played games, show up in the leaders, and can win the Heisman. Your rating nudges the team's offense rating.
+- **Home:** a career card (`rtgCard`): QB1 or QB2, your year, the coach's trust bar while you're the backup (70 = starter), your season line, Heisman spot, four attributes, and a weekly practice pick (accuracy, arm, film study, footwork; `rtgPractice`) that raises an attribute and, as a backup, trust. Backups can only sim; starters can play.
+- **In your games** (`E.g.rtg`): you call and run the offense. Your defense's calls are made for you and its drives go by quickly, with no defense sheet. Kick returns are off.
+- **Each offseason** (`rtgOffseason` on Start next season): attributes go up, the starter ahead of you may graduate, and a Sophomore/Junior/Senior year card shows. After year 4 comes a draft result by overall (first round at 90+, down to undrafted) and the career is complete.
+- Moments: Day one starter, Welcome to campus, You're the starter, Heisman Trophy, Drafted.
+- Next stages: high school games, recruiting visits, transfer portal, coach relationship and playing time as a backup, a Heisman ceremony for you, NFL draft night, a career trophy case.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

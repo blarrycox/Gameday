@@ -87,7 +87,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <button class="mode ex" id="mSeason"><span class="t"><b>Season</b><span>All 138 FBS teams. Top 25, title games, the 12-team playoff and bowls. Play or sim every game.</span></span><span class="go">Go<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
       <button class="mode ex ex2" id="mEx"><span class="t"><b>Exhibition</b><span>Any two teams. You play quarterback.</span></span><span class="go">Play<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
       <button class="mode ex ex2" id="mDyn"><span class="t"><b>Dynasty</b><span>Head coach. Recruit, build, take bigger jobs. No year limit.</span></span><span class="go">Coach<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
-      <button class="mode soon" id="mRtg" disabled><b>Road to Glory</b><span>High school QB to Heisman.</span><em>Coming soon</em></button>
+      <button class="mode ex ex2" id="mRtg"><div class="t"><b>Road to Glory</b><span>Be the quarterback. Pick your school, win the job, chase the Heisman.</span></div><div class="go">Play</div></button>
     </div>
     <div class="mfoot"><span>Real schools and colors. Players are made up.</span><span class="mf2"><button id="mSeasonNew">New season</button><button id="mDynNew">New dynasty</button><button id="mHow">How to play</button><button id="mSet">Settings</button><button id="snd" hidden>Sound: on</button></span></div>
   </div>
@@ -175,6 +175,13 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 .presd .pips i{background:#d6dbe0}.presd .pips i.on{background:var(--ink)}
 #hTeam .pips{flex:none;margin-left:4px}
 </style>
+<section id="srtg" class="screen" hidden>
+  <div class="sw">
+    <button class="back" data-to="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
+    <h1 class="tape">Road to Glory</h1>
+    <div id="rtgBody"></div>
+  </div>
+</section>
 <section id="snew" class="screen" hidden>
   <div class="sw">
     <button class="back" data-to="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
@@ -705,6 +712,22 @@ html,body{overscroll-behavior:none}
 @media(max-width:599px){.rost,.rb{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
  .rost th:nth-child(2),.rost td:nth-child(2),.rb th:first-child,.rb td:first-child{position:sticky;left:0;z-index:1;background:#161b1f}
  .sheet table td,.sheet table th{padding-top:10px;padding-bottom:10px}}
+
+/* road to glory */
+.rtgin{width:100%;min-height:52px;padding:0 14px;background:rgba(255,255,255,.06);border:0;color:#fff;font:italic 800 22px var(--bc);text-transform:uppercase}
+.offer2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.offer2 b{display:block;font:italic 800 20px/1.05 var(--bc);text-transform:uppercase}.offer2 small{display:block;margin-top:3px;font:400 14px/1.35 var(--pr);color:var(--sub)}
+.rtgc .bar{height:10px;background:rgba(255,255,255,.08);margin:6px 0 2px}.rtgc .bar i{display:block;height:100%;background:var(--y)}
+.rtgc .att{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.rtgc .att div{background:rgba(0,0,0,.25);padding:8px 10px}.rtgc .att small{display:block;font:700 11px var(--pr);text-transform:uppercase;letter-spacing:.05em;color:var(--sub)}.rtgc .att b{font:italic 800 24px var(--bc)}
+.prac{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px 14px}
+.prac button{min-height:52px;text-align:left;padding:6px 10px;background:rgba(255,255,255,.07);color:#fff;font:italic 800 16px/1.1 var(--bc);text-transform:uppercase}.prac button small{display:block;font:400 12px var(--pr);text-transform:none;color:var(--sub);font-style:normal}
+
+#srtg{position:relative;min-height:100%;background:#1a1f24;padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left))}
+#srtg::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(0,0,0,.35) 0 40%,transparent 40%)}
+#srtg .sw{position:relative;display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
+#srtg .seg button[aria-pressed=true]{background:var(--y);color:#14181c;box-shadow:none}
+#srtg .rtgin{color:#fff}
 </style>
 </body>
 </html>

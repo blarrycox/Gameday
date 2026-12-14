@@ -61,6 +61,7 @@ function moment(key,c,title,sub,lines){L.seen=L.seen||{};if(L.seen[key])return;L
 function moments(){if(!L||!L.s)return;const s=L.s,me=L.follow,t=T(me),y=L.year;
  if(s.phase==='done'&&s.champ===me){const h=L.history.at(-1);moment('nc'+y,t.c,'National champions',`${y} · ${esc(t.n)}`,[`${h.score[0]}-${h.score[1]} over ${esc(T(h.runner).n)}.`,`${s.rec[me].w}-${s.rec[me].l}. A season nobody here will forget.`])}
  L.seen=L.seen||{};if(s.phase==='done'){L.seen['cc'+y]=1;L.seen['cfp'+y]=1}
+ if(L.rtg&&s.phase==='done'&&s.aa){try{const hw=(s.aa.heisman||s.heis||[])[0]||(Awards.heisWinner?Awards.heisWinner(L):null);const nm=hw&&(hw.nm||hw.name);if(nm===L.rtg.name)moment('rh'+y,t.c,'Heisman Trophy',`${y} · ${esc(L.rtg.name)}`,['The best player in college football.'])}catch(e){}}
  const cf=t.conf;if(s.champs&&s.champs[cf]===me)moment('cc'+y,t.c,`${esc(F.confs[cf].n)} champions`,`${y} · ${esc(t.n)}`,[`${s.rec[me].w}-${s.rec[me].l}. You won the conference.`]);
  if(s.cfp&&s.cfp.seeds&&s.cfp.seeds.includes(me)){const sd=s.cfp.seeds.indexOf(me)+1;moment('cfp'+y,t.c,"You're in the Playoff",`${y} College Football Playoff`,[`No. ${sd} seed.${sd<=4?' First-round bye.':''}`])}
  if(isDyn()&&L.off&&L.off.step==='signing'){const cl=(L.off.signedIn||[]).slice().sort((a,b)=>(b.st||0)-(a.st||0)||b.o-a.o),top=cl[0],d=(L.off.devRep||[])[0];
@@ -111,7 +112,7 @@ function week(){
   me=`<div class="mu2" style="--ta:${T(mg.a).c};--th:${T(mg.h).c}">
    ${mg.name||mg.riv?`<div class="mn">${esc(mg.name||mg.riv)}</div>`:''}${mg.wx&&mg.wx!=='clear'?`<span class="wxt">${esc(CFB.WX[mg.wx].n)}</span>`:''}
    <div class="mt"><div>${rk(mg.a)}<b>${esc(T(mg.a).ab)}</b><small>${esc(T(mg.a).n)} · ${recTxt(mg.a)}</small></div><span>${mg.neutral?'vs':'at'}</span><div class="r">${rk(mg.h)}<b>${esc(T(mg.h).ab)}</b><small>${esc(T(mg.h).n)} · ${recTxt(mg.h)}</small></div></div>
-   <div class="mb"><button class="go" id="hPlay">Play it</button><button id="hSim">Sim it</button></div></div>`}
+   <div class="mb">${L.rtg&&!L.rtg.starter?'':'<button class="go" id="hPlay">Play it</button>'}<button id="hSim">Sim it</button></div></div>`}
  else if(played)me=`<div class="sheet"><div class="sh y">Your game · Final</div>${gameRow(played,true)}</div>`;
  else me=`<div class="sheet"><div class="sh gr">Your game</div><div class="pad">${s.phase==='reg'?'Bye week. Rest up.':'No game for you this round.'}</div></div>`;
  const big=wg.filter(g=>g.type!=='reg'||S.rankOf(L,g.a)||S.rankOf(L,g.h)).filter(g=>!(g.a===L.follow||g.h===L.follow));
@@ -121,6 +122,7 @@ function week(){
  return `<div class="wk">${me}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
   ${nextBtn}
+  ${L.rtg?rtgCard():''}
   ${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
   ${seasonCard()}
@@ -233,7 +235,7 @@ function hist(){
 function bind(){
  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
  on('hPlay',playMine);on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
- on('hNextSeason',()=>{S.nextSeason(L);Store.save('auto',L);render()});
+ on('hNextSeason',()=>{const rr=L.rtg&&rtgOffseason();S.nextSeason(L);Store.save('auto',L);render();if(rr)setTimeout(rr,400)});
  on('hRedo',()=>{const x=Store.load('check');if(x){L=x;Store.save('auto',L);render()}});
  for(const b of $('hBody').querySelectorAll('[data-c]'))b.onclick=()=>{confSel=b.dataset.c;render()};
 }
@@ -252,7 +254,7 @@ function playMine(){
  const g=S.myGame(L);if(!g)return;
  Store.save('check',L);
  const A=S.team(L,g.a),H=S.team(L,g.h);if(!g.neutral){H.o+=1;H.d+=1}
- App.startGame({A,H,user:g.a===L.follow?0:1,qlen:L.qlen,diff:L.diff??2,wx:g.wx,season:{
+ App.startGame({A,H,user:g.a===L.follow?0:1,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,season:{
   done(G){S.record(L,g,G);Store.save('auto',L);tab='week';openHub()},
   replay(){const x=Store.load('check');if(x)L=x;playMine()},
   quit(){openHub()}}});
@@ -608,6 +610,7 @@ function dAct(a,b){
  else if(a==='pmore')pf.n+=25;
  else if(a==='dreset')L.depth={};
  else if(a==='heis')L.s.heis=true;
+ else if(a==='prac'&&L.rtg)toast=rtgPractice(b.dataset.v);
  else if(a==='man'){L.manage=b.dataset.v;if(L.rc){L.rc.auto=L.manage==='light'?true:L.rc.auto;L.staffAuto=L.rc.auto}toast=`You run: ${MAN[L.manage][0]}. ${MAN[L.manage][1]}`}
  else if(a==='ostep')L.off.step=b.dataset.v;
  else if(a==='osim'){S.autoOffseason(L);L.off.finished=false;L.off.step='signing'}
@@ -655,5 +658,60 @@ $('mSeason').addEventListener('click',()=>cont('season'));
 $('mDyn').addEventListener('click',()=>cont('dynasty'));
 $('mSeasonNew').addEventListener('click',()=>openNew('season'));
 $('mDynNew').addEventListener('click',()=>openNew('dynasty'));
+/* ---------- Road to Glory: signing day, offers, commit ---------- */
+const rgf={step:'you',name:'',style:'pocket',stars:4,diff:2,q:300};
+const RSTY={pocket:['Pocket passer','Big arm, reads the field. Wins from the pocket.'],dual:['Dual threat','Fast and slippery. Makes plays with his legs.']};
+function rtgOffers(){const st=rgf.stars,pool=F.teams.slice().sort((a,b)=>b.p-a.p),n=pool.length;
+ const band=st===5?[0,24]:st===4?[12,60]:[45,n];const c=pool.slice(band[0],band[1]);const out=[];const used=new Set();
+ while(out.length<6&&used.size<c.length){const t=c[Math.floor(Math.random()*c.length)];if(used.has(t.id))continue;used.add(t.id);out.push(t)}
+ return out.sort((a,b)=>b.p-a.p)}
+function rtgOvr(){return {5:79,4:74,3:69}[rgf.stars]}
+function paintRtg(){const b=$('rtgBody');
+ if(rgf.step==='you'){b.innerHTML=`<div class="sheet"><div class="sh">Your quarterback</div>
+  <div class="opt"><h2 class="lbl">Name</h2><input class="rtgin" id="rName" maxlength="24" placeholder="Your name" value="${esc(rgf.name)}"></div>
+  <div class="opt"><h2 class="lbl">Style</h2><div class="seg" id="rSty">${Object.entries(RSTY).map(([k,v])=>`<button data-v="${k}" aria-pressed="${rgf.style===k}">${v[0]}</button>`).join('')}</div><p class="manh">${RSTY[rgf.style][1]}</p></div>
+  <div class="opt"><h2 class="lbl">Recruit rating</h2><div class="seg" id="rStar">${[3,4,5].map(k=>`<button data-v="${k}" aria-pressed="${rgf.stars===k}">${k}-star</button>`).join('')}</div><p class="manh">${{5:'Every big program wants you. Harder to start right away at the top schools.',4:'Power 4 offers. A real shot to start early somewhere good.',3:'Smaller schools and a few Power 4 long shots. Start fast, build your name.'}[rgf.stars]}</p></div>
+  <div class="opt"><h2 class="lbl">Difficulty</h2><div class="seg" id="rDiff">${['Freshman','Varsity','All-American','Heisman'].map((n,i)=>`<button data-v="${i}" aria-pressed="${rgf.diff===i}">${n}</button>`).join('')}</div></div>
+  <div class="opt"><h2 class="lbl">Quarter length</h2><div class="seg" id="rQ">${[[300,'5 min'],[480,'8 min'],[900,'15 min']].map(([v,n])=>`<button data-v="${v}" aria-pressed="${rgf.q===v}">${n}</button>`).join('')}</div></div></div>
+  <button class="next" id="rNext">Signing day: see your offers</button>`;
+  $('rName').oninput=e=>{rgf.name=e.target.value};
+  for(const [id,k,num] of [['rSty','style',0],['rStar','stars',1],['rDiff','diff',1],['rQ','q',1]])$(id).onclick=e=>{const x=e.target.closest('button');if(!x)return;rgf[k]=num?+x.dataset.v:x.dataset.v;paintRtg()};
+  $('rNext').onclick=()=>{rgf.name=(rgf.name||'').trim()||'Jordan Avery';rgf.offers=rtgOffers();rgf.step='offers';paintRtg()};return}
+ const ovr=rtgOvr();
+ b.innerHTML=`<div class="sheet"><div class="sh y">Signing day<span>${rgf.stars}-star ${RSTY[rgf.style][0]} · ${ovr} ovr</span></div><div class="pad note">${esc(rgf.name)}, these programs offered. The depth chart line is your shot at starting as a freshman: you'll need to beat out the current starter if he's better than you.</div>
+  ${rgf.offers.map(t=>{const qb=Math.round(t.o+2),gap=ovr-qb,chance=gap>=0?"You'd start right away":gap>=-6?'Competition for the job':'Backup to start. Earn it';return `<div class="offer2">${chip(t.id)}<div><b>${esc(t.n)}</b><small>${esc(F.confs[t.conf]?F.confs[t.conf].n:t.conf)} · Prestige ${'★'.repeat(Math.max(1,Math.round(t.p/20)))} · QB1 is about ${qb} ovr</small><small>${chance}</small></div><button class="sbtn go" data-commit="${t.id}">Commit</button></div>`}).join('')}</div>
+  <button class="ghost" id="rBack">Back</button>`;
+ $('rBack').onclick=()=>{rgf.step='you';paintRtg()};
+ b.onclick=e=>{const x=e.target.closest('[data-commit]');if(!x)return;const id=x.dataset.commit,t=F.byId[id];
+  L=S.newLeague({mode:'season',follow:id,realism:2,qlen:rgf.q});L.diff=rgf.diff;
+  const qb=Math.round(t.o+2),dual=rgf.style==='dual',num=dual?[1,2,3,7,10,11][Math.floor(Math.random()*6)]:[4,5,8,9,12,15,16][Math.floor(Math.random()*7)];
+  L.rtg={name:rgf.name,num,style:rgf.style,stars:rgf.stars,ovr,att:{acc:ovr+(dual?-3:2),arm:ovr+(dual?-2:3),spd:ovr+(dual?8:-6),read:ovr+(dual?-3:1)},team:id,qb1:qb,starter:ovr>=qb,trust:ovr>=qb?100:Math.max(10,40+(ovr-qb)*4),prac:{},yr:1,seen:{}};
+  Store.save('auto',L);tab='week';openHub();setTimeout(()=>{if(L.rtg.starter)moment('rtgs'+L.year,t.c,'Day one starter',`${esc(t.n)} · Freshman QB`,[`${esc(rgf.name)} wins the job in fall camp.`]);else moment('rtgb'+L.year,t.c,'Welcome to campus',`${esc(t.n)} · Freshman QB`,[`You're QB2 behind a ${qb}-rated starter.`,'Practice every week and win the job.'])},400)}}
+$('mRtg').addEventListener('click',()=>{rgf.step='you';App.show('srtg');paintRtg()});
+/* ---------- Road to Glory: your career card, practice and the job battle ---------- */
+/* the offseason in Road to Glory: you get better, the depth chart resets, and after year four you go to the draft */
+function rtgOffseason(){const r=L.rtg,t=T(r.team);if(r.done)return null;
+ for(const k of Object.keys(r.att))r.att[k]=Math.min(99,r.att[k]+1.5+Math.random()*3);r.ovr=rtgOvrCalc(r.att);r.yr++;
+ if(r.yr>4){r.done=true;r.starter=false;const rd=r.ovr>=90?'the first round':r.ovr>=86?'the second round':r.ovr>=82?'the middle rounds':r.ovr>=78?'the late rounds':null;
+  r.draft=rd?`Drafted in ${rd}`:'Undrafted';
+  return ()=>moment('rtgd'+L.year,t.c,rd?'Drafted':'Career complete',`${esc(r.name)} · ${esc(t.n)}`,[rd?`Taken in ${rd} of the NFL Draft.`:'Undrafted. A college career to be proud of.',`Final overall: ${r.ovr}.`])}
+ if(!r.starter){r.qb1=Math.max(60,r.qb1-(Math.random()<.6?8:2));r.starter=r.ovr>=r.qb1;r.trust=r.starter?100:Math.max(r.trust,45)}
+ return ()=>moment('rtgy'+L.year,t.c,['','','Sophomore year','Junior year','Senior year'][r.yr]||'New season',`${esc(r.name)} · ${esc(t.n)}`,[`Overall ${r.ovr} after the offseason.`,r.starter?"You're QB1.":`Still QB2. The starter is about ${r.qb1}. Win the job.`])}
+function rtgOvrCalc(a){return Math.round(a.acc*.32+a.arm*.22+a.read*.3+a.spd*.16)}
+const PRAC={acc:['Accuracy','Hit the receiver in stride'],arm:['Arm strength','Drive the deep ball'],read:['Film study','Read the coverage faster'],spd:['Footwork','Escape the rush, run when it is there']};
+function rtgCard(){const r=L.rtg,s=L.s,t=T(r.team),wk=s.week,did=r.prac[s.year+'-'+wk];let line='';
+ if(r.done)return `<div class="sheet rtgc"><div class="sh y">${esc(r.name)} · #${r.num}<span>Career complete</span></div><div class="pad"><b style="font:italic 800 22px var(--bc);text-transform:uppercase">${esc(r.draft||'Career complete')}</b><p style="margin:6px 0 0;color:var(--sub)">Final overall ${r.ovr}. Start a new Road to Glory from the menu.</p></div></div>`;
+ try{const p=S.leaders(L,'py',600).find(x=>x.nm===r.name);if(p)line=`${p.cmp}/${p.att}, ${p.py.toLocaleString()} yds, ${p.ptd} TD, ${p.int||0} INT`}catch(e){}
+ let hr=-1;try{hr=(s.week>=2?Awards.watch(L,10):[]).findIndex(x=>x.nm===r.name)}catch(e){}
+ return `<div class="sheet rtgc"><div class="sh y">${esc(r.name)} · #${r.num}<span>${r.starter?'QB1':'QB2'} · ${['','Freshman','Sophomore','Junior','Senior','Senior'][r.yr]||''}</span></div>
+  <div class="pad">${r.starter?`<b style="font:italic 800 22px var(--bc);text-transform:uppercase">The starter</b>`:`<b style="font:italic 800 22px var(--bc);text-transform:uppercase">Winning the job</b><div class="bar"><i style="width:${Math.min(100,r.trust)}%"></i></div><small style="color:var(--sub)">Coach's trust ${Math.round(r.trust)}/100. At 70 you're the starter.</small>`}
+  ${line?`<p style="margin:8px 0 0">${line}</p>`:''}${hr>=0?`<p class="ok" style="margin:4px 0 0">No. ${hr+1} in the Heisman race</p>`:''}</div>
+  <div class="att">${Object.entries(PRAC).map(([k,v])=>`<div><small>${v[0]}</small><b>${Math.round(r.att[k])}</b></div>`).join('')}</div>
+  ${s.phase==='reg'&&!did?`<div class="pad" style="padding-bottom:0"><small style="color:var(--sub);font:700 12px var(--pr);text-transform:uppercase;letter-spacing:.06em">This week's practice: pick a focus</small></div><div class="prac">${Object.entries(PRAC).map(([k,v])=>`<button data-act="prac" data-v="${k}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>`:s.phase==='reg'?`<div class="pad note">Practice done this week.</div>`:''}</div>`}
+function rtgPractice(k){const r=L.rtg,s=L.s,key=s.year+'-'+s.week;if(r.prac[key])return;r.prac[key]=k;
+ const g=1+Math.random()*1.6*(r.att[k]<90?1:.4);r.att[k]=Math.min(99,r.att[k]+g);r.ovr=rtgOvrCalc(r.att);
+ if(!r.starter){r.trust+=8+Math.random()*6+(r.ovr-r.qb1)*.5;if(r.trust>=70){r.starter=true;r.trust=100;const t=T(r.team);setTimeout(()=>moment('rtgw'+s.year+'-'+s.week,t.c,"You're the starter",`${esc(t.n)} · Week ${s.week}`,[`Coach names ${esc(r.name)} QB1.`]),300)}}
+ return `Practice: ${PRAC[k][0]} +${g.toFixed(1)}. Overall ${r.ovr}.`}
+
 window.Hub={render,openHub,go(t){tab=t;render()},get L(){return L}};
 }
