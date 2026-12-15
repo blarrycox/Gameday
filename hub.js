@@ -650,20 +650,26 @@ $('hBody').addEventListener('change',e=>{const sel=e.target.closest('select[data
 function saveList(el,fromNew){
  const rows=Store.list().map(x=>`<div class="slot"><div><b>${esc(x.name)}</b><small>${x.at?esc(x.label)+' · '+new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Empty'}</small></div>
   <span>${x.at?`<button data-load="${x.k}">Load</button><button data-exp="${x.k}">Back up</button>`:''}${!fromNew&&L&&x.k!=='auto'&&x.k!=='check'?`<button data-save="${x.k}" class="go">${x.at?'Overwrite':'Save here'}</button>`:''}${x.at&&x.k!=='auto'?`<button data-del="${x.k}" class="del" aria-label="Delete ${esc(x.name)}">Delete</button>`:''}</span></div>`).join('');
- el.innerHTML=rows+`<div class="pad note">${Store.synced?'Saves sync with your Claude account across devices.':'Saves are kept in this browser.'} "Back up" downloads a save file you can load on any device.</div><div class="pad"><label class="sbtn dk" style="display:inline-flex;align-items:center;padding:0 14px;cursor:pointer">Load a backup file<input type="file" accept=".json,application/json" hidden class="impF"></label></div>`;
+ el.innerHTML=syncBox()+rows+`<div class="pad note">${Store.online==='claude'&&Store.synced?'Saves sync with your Claude account across devices.':Store.synced?'':'Saves are kept in this browser.'} "Back up" downloads a save file you can load on any device.</div><div class="pad"><label class="sbtn dk" style="display:inline-flex;align-items:center;padding:0 14px;cursor:pointer">Load a backup file<input type="file" accept=".json,application/json" hidden class="impF"></label></div>`;
  el.querySelector('.impF').onchange=ev=>{const f=ev.target.files[0];if(!f)return;f.text().then(t=>{const free=['s1','s2','s3','s4','s5','s6'].find(k=>!Store.list().find(x=>x.k===k).at)||'s6';
   if(Store.importTo(free,t))saveList(el,fromNew);else alert('That file is not a Gameday save.')})};
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sin){b.disabled=true;b.textContent='Opening Google...';Store.signIn();return}
+  if(b.dataset.sout){Store.signOut();return}
   if(b.dataset.exp){const t=Store.exportSlot(b.dataset.exp);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=`Gameday-${b.dataset.exp}-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();return}
   if(b.dataset.load){const x=Store.load(b.dataset.load);if(ok(x)){L=x;closeSaves();tab='week';openHub()}else if(x){b.textContent='Old version';b.disabled=true}}
   else if(b.dataset.save){Store.save(b.dataset.save,L);saveList(el,fromNew)}
   else if(b.dataset.del){if(b.dataset.confirm){Store.remove(b.dataset.del);saveList(el,fromNew)}else{b.dataset.confirm='1';b.textContent='Tap to confirm'}}};
 }
+/* synced saves: sign in with Google and your saves follow you between devices */
+function syncBox(){if(!Store.canSignIn)return '';const u=Store.user,er=Store.error;
+ return `<div class="sync${u?' on':''}">${u?`<p><b>Synced</b> Signed in as ${esc(u.name)}. Your saves follow you to any device where you sign in.</p><button data-sout="1">Sign out</button>`
+  :`<p><b>Play on your phone and laptop</b> Sign in to keep your saves in sync between devices. Saves on this device move up when you sign in.</p><button data-sin="1" class="go">Sign in with Google</button>`}${er?`<p class="err">${esc(er)}</p>`:''}</div>`}
 function openSaves(){$('savesDlg').hidden=false;saveList($('slotList'),false)}
 function closeSaves(){$('savesDlg').hidden=true}
 $('savesClose').addEventListener('click',closeSaves);
 $('savesDlg').addEventListener('click',e=>{if(e.target.id==='savesDlg')closeSaves()});
-Store.onChange(()=>{if(!$('snew').hidden)saveList($('nSaves'),true)});
+Store.onChange(()=>{if(!$('snew').hidden)saveList($('nSaves'),true);if(!$('savesDlg').hidden)saveList($('slotList'),false)});
 
 /* menu: continue your newest save of that mode, or set up a new one */
 const ok=x=>x&&x.ros;

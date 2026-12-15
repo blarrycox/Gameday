@@ -344,6 +344,14 @@ Built in field.js / app.js / engine.js:
 - **Stadium card** can be skipped with Enter/Space as well as a tap (focusable, `role=button`), and Enter on it no longer also snaps the ball.
 - Checked and fine: goal-line plays show the stands behind the end zone; crowd rocks on home scores and home-defense third downs; no voices in sim-to-end, replays, or with Sound off; quitting mid-sentence stops the voice; frame time the same as the old code in the headless browser (median 67 ms there; real devices are much faster); every screen size (phone, Duo folded/open, iPad, laptop, phone landscape) with no page errors.
 
+### Synced saves with Firebase (Dec 15, in progress: waiting on the owner's Firebase project)
+- The owner chose **Google sign-in**. Code is done and tested with a stand-in Firebase; it switches on once `firebase-config.js` holds the real config (until then `GAMEDAY_FIREBASE` is null and saves stay in the browser, exactly as before).
+- `store.js`: `fbStart()` loads the Firebase compat SDK from `vendor/` (v10.14.1, copied from npm so the page doesn't depend on a CDN), signs in with Google (`signIn()`: pop-up, falls back to a redirect on phones that block pop-ups), and keeps each slot as one Firestore document `users/<uid>/saves/<slot>` ({label, at, mode, json} with json LZ-packed base64). `pull()` runs at sign-in and whenever the tab comes back into view: newer online saves come down, newer saves from this device go up. Deleting a slot leaves a `{deleted:true, at}` marker so another device doesn't upload it again. A save over 1 MB stays on the device with a message (measured: a 20-year dynasty uploads at ~590 KB, +~3 KB a year). The old Claude-artifact sync path is unchanged.
+- UI: a sign-in box at the top of the save lists (Saves dialog and the new-game screen): "Sign in with Google" / "Synced · Signed in as … · Sign out" (`syncBox()` in hub.js, `.sync` CSS).
+- `firestore.rules`: each signed-in person can read/write only `users/<their uid>/saves/*`.
+- **Owner setup steps** (console.firebase.google.com): 1) Add project. 2) Build → Authentication → Get started → Sign-in method → Google → Enable. 3) Authentication → Settings → Authorized domains → add `blarrycox.github.io`. 4) Build → Firestore Database → Create database (production mode) → Rules tab → paste `firestore.rules` → Publish. 5) Project settings → Your apps → Web (</>) → register "Gameday" → copy the `firebaseConfig` values into `firebase-config.js` (they are not secret).
+- Test: `tests/browser/syncqa.py` (two devices sharing a pretend database: upload on sign-in, download on the other device, delete reaches the other device, sign-in box).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

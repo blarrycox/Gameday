@@ -608,6 +608,7 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 <script src="awards.js"></script>
 <script src="news.js"></script>
 <script src="lz.js"></script>
+<script src="firebase-config.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 <script src="hub.js"></script>
@@ -813,6 +814,10 @@ html,body{overscroll-behavior:none}
 .venue span{font:700 14px var(--pr);color:#c9d0d6}
 @keyframes venue{0%{opacity:0;transform:scaleY(.2)}100%{opacity:1;transform:none}}
 .pgv{padding:8px 14px 0;font:700 13px var(--pr);color:#c9d0d6;letter-spacing:.02em}
+.sync{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:12px 14px;background:rgba(255,210,31,.08);border-left:4px solid var(--y)}
+.sync.on{background:rgba(70,190,120,.1);border-left-color:#46be78}
+.sync p{flex:1 1 220px;margin:0;font-size:14px;line-height:1.4;color:#c9d0d6}.sync p b{display:block;color:#fff;font:italic 800 16px var(--bc);text-transform:uppercase}
+.sync button{min-height:44px;padding:0 16px}.sync button.go{background:var(--y);color:#14181c;font-weight:800;border:0}.sync .err{flex-basis:100%;color:#ff8f8f}
 </style>
 </body>
 </html>
