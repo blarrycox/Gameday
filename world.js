@@ -172,5 +172,148 @@ const REC={
   c:{py:[19217,'Case Keenum','Houston','2007–11'],ptd:[155,'Case Keenum','Houston','2007–11'],ry:null,rtd:null,recy:null,rtd2:[60,'Jarett Dillard','Rice','2005–08']}},
  MAC:{s:{py:[4946,'Matt Johnson','Bowling Green','2015'],ptd:[46,'Matt Johnson','Bowling Green','2015'],ry:[1928,'Garrett Wolfe','Northern Illinois','2006'],rtd:null,recy:[1911,'Jordan White','Western Michigan','2011'],rtd2:[25,'Randy Moss','Marshall','1997']},
   c:{py:[12905,'Dan LeFevour','Central Michigan','2006–09'],ptd:[102,'Dan LeFevour','Central Michigan','2006–09'],ry:null,rtd:[73,'Travis Prentice','Miami (OH)','1996–99'],recy:[5285,'Corey Davis','Western Michigan','2013–16'],rtd2:[52,'Corey Davis','Western Michigan','2013–16']}}};
-return {ST,REG,near,RIV,rivalry,rivKey,BOWLS,P4,G6,NFL,HEIS:H,CHAMPS:C,REC};
+/* home stadiums (real names, nicknames and capacities; no logos). look: blue/teal/gray turf, check = checkerboard end zones, five = numbers every five yards */
+const STAD={};`ala|Bryant-Denny Stadium||100077|
+ark|Razorback Stadium||76212|
+aub|Jordan-Hare Stadium||88043|
+fla|Ben Hill Griffin Stadium|The Swamp|88548|
+uga|Sanford Stadium|Between the Hedges|93033|
+uk|Kroger Field||61000|
+lsu|Tiger Stadium|Death Valley|102321|five
+miss|Vaught-Hemingway Stadium||64038|
+msst|Davis Wade Stadium||61337|
+miz|Faurot Field||57321|
+ou|Gaylord Family Oklahoma Memorial Stadium||80126|
+sc|Williams-Brice Stadium||77559|
+tenn|Neyland Stadium|Rocky Top|101915|check
+tex|Darrell K Royal-Texas Memorial Stadium||100119|
+tamu|Kyle Field|Home of the 12th Man|102733|
+van|FirstBank Stadium||40350|
+ill|Memorial Stadium||60670|
+ind|Memorial Stadium||52626|
+iowa|Kinnick Stadium||69250|
+md|SECU Stadium||51802|
+mich|Michigan Stadium|The Big House|107601|
+msu|Spartan Stadium||75005|
+minn|Huntington Bank Stadium||50805|
+neb|Memorial Stadium|Sea of Red|85458|
+nw|Ryan Field||35000|
+osu|Ohio Stadium|The Horseshoe|102780|
+ore|Autzen Stadium||54000|
+psu|Beaver Stadium|Happy Valley|106572|
+pur|Ross-Ade Stadium||57236|
+rutg|SHI Stadium||52454|
+ucla|Rose Bowl||88500|
+usc|Los Angeles Memorial Coliseum|The Coliseum|77500|
+wash|Husky Stadium||70083|
+wis|Camp Randall Stadium||76057|
+ariz|Arizona Stadium||50782|
+asu|Mountain America Stadium||53599|
+bay|McLane Stadium||45140|
+byu|LaVell Edwards Stadium||62073|
+cin|Nippert Stadium||38088|
+colo|Folsom Field||50183|
+hou|TDECU Stadium||40000|
+isu|Jack Trice Stadium||61500|
+ku|David Booth Kansas Memorial Stadium|||
+ksu|Bill Snyder Family Stadium||50000|
+okst|Boone Pickens Stadium||55509|
+tcu|Amon G. Carter Stadium||45000|
+ttu|Jones AT&T Stadium||60229|
+ucf|FBC Mortgage Stadium|The Bounce House|45301|
+utah|Rice-Eccles Stadium||51444|
+wvu|Milan Puskar Stadium||60000|
+bc|Alumni Stadium||44500|
+cal|California Memorial Stadium||63000|
+clem|Memorial Stadium|Death Valley|81500|
+duke|Wallace Wade Stadium||40004|
+fsu|Doak Campbell Stadium||67277|
+gt|Bobby Dodd Stadium||55000|
+lou|L&N Federal Credit Union Stadium||60800|
+mia|Hard Rock Stadium||65326|
+ncst|Carter-Finley Stadium||56919|
+unc|Kenan Memorial Stadium||50500|
+pitt|Acrisure Stadium||68400|
+smu|Gerald J. Ford Stadium||32000|
+stan|Stanford Stadium||50424|
+syr|JMA Wireless Dome|The Dome|42784|
+uva|Scott Stadium||61500|
+vt|Lane Stadium||65632|
+wake|Allegacy Federal Credit Union Stadium||31500|
+army|Michie Stadium||38000|
+clt|Jerry Richardson Stadium||15314|
+ecu|Dowdy-Ficklen Stadium||50000|
+fau|FAU Stadium||29419|
+mem|Simmons Bank Liberty Stadium||58325|
+navy|Navy-Marine Corps Memorial Stadium||34000|
+unt|DATCU Stadium||30500|
+rice|Rice Stadium||47000|
+tem|Lincoln Financial Field||69796|
+tul|Yulman Stadium||30000|
+tlsa|H. A. Chapman Stadium||30000|
+uab|Protective Stadium||45000|
+usf|Raymond James Stadium||65618|
+utsa|Alamodome||64000|
+bsu|Albertsons Stadium|The Blue|36387|blue
+csu|Canvas Stadium||41000|
+fres|Valley Children's Stadium||40727|
+orst|Reser Stadium||35548|
+sdsu|Snapdragon Stadium||35000|
+txst|UFCU Stadium||30000|
+usu|Maverik Stadium||25513|
+wsu|Martin Stadium||32952|
+af|Falcon Stadium||46692|
+haw|Clarence T. C. Ching Athletics Complex||15194|
+nev|Mackay Stadium||27000|
+unm|University Stadium||39224|
+ndsu|Fargodome||18700|
+niu|Huskie Stadium||23595|
+sjsu|CEFCU Stadium||21520|
+unlv|Allegiant Stadium||65000|
+utep|Sun Bowl||51500|
+wyo|War Memorial Stadium||29181|
+app|Kidd Brewer Stadium||30000|
+arst|Centennial Bank Stadium||30406|
+ccu|Brooks Stadium|Surf Turf|21000|teal
+gaso|Paulson Stadium||25000|
+gast|Center Parc Stadium||24333|
+jmu|Bridgeforth Stadium||25000|
+ull|Cajun Field|Our House|41426|
+latech|Joe Aillet Stadium||28562|
+mrsh|Joan C. Edwards Stadium||38227|
+odu|S.B. Ballard Stadium||21944|
+usa|Hancock Whitney Stadium||25450|
+usm|M. M. Roberts Stadium|The Rock|36000|
+troy|Veterans Memorial Stadium||30402|
+ulm|Malone Stadium||30427|
+del|Delaware Stadium|The Tub|18800|
+fiu|Pitbull Stadium||20000|
+jvst|AmFirst Stadium||24000|
+kenn|Fifth Third Bank Stadium||8300|
+lib|Williams Stadium||25000|
+mtsu|Johnny "Red" Floyd Stadium||30788|
+most|Robert W. Plaster Stadium||17500|
+nmsu|Aggie Memorial Stadium||28853|
+shsu|Bowers Stadium||12593|
+wku|Houchens Industries-L. T. Smith Stadium||22113|
+akr|InfoCision Stadium||30000|
+ball|Scheumann Stadium||22500|
+bgsu|Doyt L. Perry Stadium||24000|
+buff|UB Stadium||25013|
+cmu|Kelly/Shorts Stadium||30255|
+emu|Rynearson Stadium||30200|gray
+kent|Dix Stadium||25319|
+m-oh|Yager Stadium||24286|
+ohio|Peden Stadium||24000|
+sac|Hornet Stadium||21195|
+tol|Glass Bowl||26038|
+umass|McGuirk Alumni Stadium||17000|
+wmu|Waldo Stadium||30200|
+nd|Notre Dame Stadium||77622|
+conn|Rentschler Field||38066|`.split('\n').forEach(l=>{const [id,n,nick,cap,look]=l.split('|');STAD[id]={n,nick:nick||'',cap:+cap||0,look:look||''}});
+/* neutral sites: postseason games and neutral-site rivalries */
+const SITEV={'Rose Bowl':['Rose Bowl','Pasadena, California'],'Sugar Bowl':['Caesars Superdome','New Orleans'],'Orange Bowl':['Hard Rock Stadium','Miami Gardens, Florida'],'Cotton Bowl':['AT&T Stadium','Arlington, Texas'],'Fiesta Bowl':['State Farm Stadium','Glendale, Arizona'],'Peach Bowl':['Mercedes-Benz Stadium','Atlanta'],
+ 'SEC Championship':['Mercedes-Benz Stadium','Atlanta'],'Big Ten Championship':['Lucas Oil Stadium','Indianapolis'],'ACC Championship':['Bank of America Stadium','Charlotte'],'Big 12 Championship':['AT&T Stadium','Arlington, Texas'],
+ 'Cotton Bowl, Dallas':['Cotton Bowl','Dallas'],'Jacksonville':['EverBank Stadium','Jacksonville, Florida']};
+return {ST,REG,near,RIV,rivalry,rivKey,BOWLS,P4,G6,NFL,HEIS:H,CHAMPS:C,REC,STAD,SITEV};
 })();

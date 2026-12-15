@@ -412,9 +412,11 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 <div class="dlg" id="howDlg" hidden><div class="sheet"><div class="sh">How to play<button id="howClose">Close</button></div><div class="how">
 <h3>Your offense</h3><p>Pick a play from the sheet, then tap <b>Hike</b>. In the pocket, put your finger down and drag: the dotted line shows the throw and the ring shows where it lands. Faint dots show where each receiver will be when the ball gets there, so lead him. Let go to throw. Green ring = a receiver will be there and open, yellow = he'll be there but covered, red = nobody there. The ring around your quarterback is the pocket clock: when it runs out, the rush is on him. How you let go matters: flick your finger as you release for a <b>bullet</b> (fast and flat), or hold still for a beat until the ring says TOUCH and the ball floats over the underneath defenders. Your quarterback slides toward the side you're aiming and steps up on deep throws, and on PA boot he rolls out. Prefer the old way? Switch <b>Passing</b> to “tap a receiver” at the bottom of the play sheet. <b>Scramble</b> or <b>Throw away</b> if nothing's there.</p>
 <p>Running: drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S, <b>Stiff arm</b> = D (or the buttons on screen). Keys 1–5 throw to receivers on a computer.</p>
+<p><b>Before the snap</b>, after you pick a play: <b>Flip</b> runs it to the other side (F key). <b>Motion</b> sends the slot across the formation (M key): if a defender runs with him it's man coverage, if nobody follows it's zone, and the field tells you which. <b>Hot route</b> gives one receiver a new route (slant, go, out, curl or flat); changed routes show in blue.</p>
+<p><b>Momentum</b> is the thin bar under the scoreboard. Touchdowns, turnovers, big plays, sacks, three-and-outs and fourth-down stops push it toward one team. The team that has it gets a small edge, its quarterback throws a little more accurately, and the home crowd gets louder when the home team has it.</p>
 <p><b>Audible</b> changes the play after you see the defense. <b>Sim the snap</b> lets your team run the play you called. <b>Coach this drive</b> keeps you calling plays while the sim runs them until the drive ends.</p>
 <h3>Kicking</h3><p>Field goals and punts use a meter: stop the needle in the green. After your touchdowns choose the extra point or go for two. On your kickoffs choose deep or onside.</p>
-<h3>Defense</h3><p>When the other team has the ball, pick a call: Zone, Man, Blitz, Stop the run or Prevent. Your players do the rest. Late in each half you can call a <b>Timeout</b>.</p><h3>Returns</h3><p>When the other team kicks off or punts to you and it isn't a touchback, you steer the returner: drag to cut, <b>Juke</b> and <b>Spin</b> to beat tacklers. On punts you have a moment to call a <b>Fair catch</b>. To let the sim handle returns, tap <b>Play returns: off</b> on the defense sheet.</p>
+<h3>Defense</h3><p>When the other team has the ball, pick a call: Zone, Man, Blitz, Stop the run or Prevent. Your players do the rest. Want to get in on it? Turn on <b>Control a defender</b> in Settings (linebacker, safety, corner or edge rusher): on their snaps, drag and he runs to your finger; let go and he plays his assignment. Late in each half you can call a <b>Timeout</b>.</p><h3>Returns</h3><p>When the other team kicks off or punts to you and it isn't a touchback, you steer the returner: drag to cut, <b>Juke</b> and <b>Spin</b> to beat tacklers. On punts you have a moment to call a <b>Fair catch</b>. Your blockers set up a wall: across the field on kickoffs, along one sideline on punts (the field shows which side). Get behind it. To let the sim handle returns, tap <b>Play returns: off</b> on the defense sheet.</p>
 <h3>Season and Dynasty</h3><p>Each week: <b>Play it</b>, <b>Sim it</b>, or sim the whole week. Your save is automatic, and playing a game first saves a "Before your last game" checkpoint so you can redo it.</p>
 <p>In Dynasty you also recruit every week (Team → Recruiting), set the depth chart, and run the offseason: awards night, coaching carousel, your staff, keeping your players, the transfer portal, signing day and the NFL Draft.</p>
 <h3>Road to Glory</h3><p>You're one quarterback, not the coach. Build your guy, play your senior season of high school, take up to three official visits, then commit on signing day. If you're not the starter, practice every week to earn the coach's trust (simmed weeks practice your weakest area for you). As the backup you <b>Suit up</b>: you go in if the starter gets hurt or the game turns into a blowout. The coach makes the kicking calls on 4th down and after touchdowns. After each season you can use the transfer portal once, declare for the draft after your junior year, and chase the Heisman, a trophy case and draft night.</p>
@@ -459,6 +461,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <div class="bm"><span id="bQ">1st</span><span id="bC">5:00</span></div>
       <div class="bt" id="bH"><span class="tm"><i></i><b id="bHb"></b></span><span class="sc" id="bHs">0</span></div>
       <div class="flag" id="dd"></div>
+      <div class="mom" id="mom" role="img" aria-label="Momentum: even"><i></i></div>
     </div>
   </div>
   <div class="main">
@@ -782,6 +785,27 @@ html,body{overscroll-behavior:none}
 .moment.draft{background:radial-gradient(120% 80% at 50% 35%,#1b2a3f,#07090b)}
 .dpk{font:italic 800 clamp(60px,18vw,140px)/.9 var(--bc);color:var(--y)}.dtm{font:italic 800 clamp(22px,6vw,34px)/1.1 var(--bc)!important;text-transform:uppercase}
 @media (max-width:420px){.fins{grid-template-columns:repeat(2,minmax(0,1fr))}.moment .mbox{padding:16px 12px}.moment.cer .mbox>b{font-size:clamp(36px,11vw,60px)}}
+/* before the snap: flip, motion, hot routes */
+.pre{display:flex;gap:6px;padding:8px 8px 4px}
+.pre button{flex:1;min-height:44px;padding:0 8px;font:italic 800 16px var(--bc);text-transform:uppercase;background:rgba(255,255,255,.07);color:#e9edf0;border:1px solid rgba(255,255,255,.18)}
+.pre button[aria-pressed=true]{background:var(--y);color:#14181c;border-color:var(--y)}
+.pre button:disabled{opacity:.5}
+.hotr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px 8px}
+.hotr button{min-height:48px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:italic 800 14px/1 var(--bc);text-transform:uppercase;background:rgba(255,255,255,.06);color:#e9edf0;border:1px solid rgba(255,255,255,.15)}
+.hotr button b{font-size:12px;color:#ffe066}.hotr button small{font:700 11px var(--pr);text-transform:none;color:#aab4bd}
+.hotr button.hot{border-color:#5ee0ff}.hotr button.hot small{color:#5ee0ff}
+.hotr button.on{background:var(--y);color:#14181c;border-color:var(--y)}.hotr button.on small,.hotr button.on b{color:#14181c}
+.hotr.rt button{min-height:42px;font-size:16px}
+.mrd{margin:0;padding:4px 12px 9px;font:400 14px/1.35 var(--pr);color:var(--sub)}.mrd b{color:var(--ink)}
+#call.flipd .pb svg{transform:scaleX(-1)}
+.mom{grid-column:1/-1;height:5px;position:relative;background:rgba(0,0,0,.55)}
+.mom i{position:absolute;top:0;bottom:0;left:50%;width:0;transition:left .7s,width .7s,background .7s}
+.mom::after{content:"";position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--y)}
+.mochip{position:absolute;left:50%;top:clamp(46px,13%,84px);transform:translateX(-50%) skewX(-12deg);padding:5px 14px;font:italic 800 17px var(--bc);text-transform:uppercase;letter-spacing:.03em;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 -3px 0 var(--y);pointer-events:none;animation:mochip 2.6s ease forwards;white-space:nowrap;z-index:3}
+@keyframes mochip{0%{opacity:0;margin-top:-8px}10%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
+@media(max-width:560px){.setr:has(.seg2 button:nth-child(4)){grid-template-columns:1fr}.setr:has(.seg2 button:nth-child(4)) .seg2{flex-wrap:wrap}.setr:has(.seg2 button:nth-child(4)) .seg2 button{flex:1}}
+/* the game's team-stat bars: one stat per row (a hub rule with the same class name was squeezing them into three columns) */
+#info .bars{grid-template-columns:minmax(0,1fr);font:inherit;text-transform:none;color:inherit}
 </style>
 </body>
 </html>

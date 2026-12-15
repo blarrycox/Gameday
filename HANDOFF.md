@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 11, 2026 (Stage 4.8 shipped). Live version `1797045xxx`+ (see latest publish).
+Last updated: Dec 15, 2026 (deeper football and presentation). Live version `1797045xxx`+ (see latest publish).
 
 ---
 
@@ -296,11 +296,24 @@ Owner's choices: start at signing day, you call your own plays, earn the job at 
 - **Catches:** receivers and defenders put both arms up to catch or swat (`p.reach`). Lobs into tight coverage are 50-50 balls: the better player usually wins, with a CONTESTED CATCH grade. About 15% of deflections pop up as a live tipped ball either side can catch. Deep balls go to slow motion for a beat as they come down.
 - **Balance check** (`/tmp/off5.js`, AI QB): completions are a little deeper (about 19 yds per catch vs 16), completion and interception rates are close to before, and runs gain a bit more (3.4 vs 2.8). CPU offense points per drive by defensive call: zone 2.5–2.9, man 2.2, run 2.0, blitz 1.4 (before: 2.4, 2.3, 1.7, 1.6).
 
+### Deeper football (Dec 15)
+Built in field.js / app.js / engine.js:
+- **Flip** (`Field.setFlip`, `flipped`): mirrors the whole formation and the defense lined up on it; zone landmarks, the QB's drop, play-action fakes, boot rollouts and run holes all mirror (`sgn()`, `mx(k)` in field.js). Toggle on the call sheet ("Flip plays", which also mirrors the thumbnails with `#call.flipd`) and in the selected-play panel (F key). The CPU offense flips half its plays.
+- **Routes are rebuilt from where each receiver stands** (`buildRoutes()`), at the snap and whenever the formation changes.
+- **Hot routes** (`Field.hotRoute(pos,route)`, `HOT`, `receivers()`): pick a receiver, then slant / go / out / curl / flat. Changed routes draw in blue (`st.hot`).
+- **Motion** (`Field.motion(cb)`, M key): the slot jogs across (`premotion`, runs in the loop while `phase==='pre'`). In man coverage (C0/C1) his defender runs with him; in zone the second level just bumps over. When he sets, the field shows a red MAN chip (and rings the defender who followed) or a blue ZONE chip, and the panel explains it. Snapping mid-motion keeps his running start. On runs, a blocker who motioned away from his man picks up the closest defender.
+- **Return blocking**: kickoffs set a five-man wall across the field with a lane assignment each (`p.wall`, `p.mark`), three men pick up the first coverage players, two escorts run ahead of the returner (`p.esc`). Punts: the outside men jam the gunners and the rest wall off one sideline (`st.retDir`); the field draws a WALL arrow for the first 1.5 s and the panel says which side. Blockers aim at the defender's path to the ball, not at the defender. Harness `tests/sim/ret.js` (`WALL=1` follows the wall): kickoffs about 21 yds, punts about 9.5, return TDs about 0.5–1%.
+- **Momentum** (engine `g.mo`, -100 away … +100 home; `swing`, `momOf`, `moTick`): TD 18, turnover 22, turnover on downs 18, fake stopped 16, safety 15, missed FG 10, three-and-out 10, 20+ yard play 8, FG 6, sack 5; fades 1.5% a snap, the home crowd adds +0.15 a snap. Effects: `edge()` +/-0.25 at the extremes (every simmed snap, all leagues), your QB's throw error x(1 - 0.12 x momentum) (`info().mom`), crowd bed volume (`SFX.level`). Shown as a thin bar under the scorebug (`#mom`), a "Momentum · TEAM" chip on big swings (`takeMoSwing`), and a Momentum row in the laptop stats panel.
+- **Control a defender** (Settings, or the Control button on the defense sheet; **off by default**): LB1, S2, CB1 or DE2 (`Field.setCtl`, `PREF.dctl`). During watch-your-defense snaps you drag and he runs to your finger (arrow keys on a computer); let go and he plays his assignment. Blue ring and YOU label; first-time tip.
+- Also fixed: the laptop Team stats bars were squeezed into three clipped columns by a hub CSS rule with the same class (`#info .bars`).
+- Balance after the build (similar to before): off5 cmp ~50%, INT ~9%, 18–20 yds per completion; drive.js zone 2.3–2.5, man 2.4–2.6, blitz 1.8–1.9, run 2.2–2.5, prevent 3.5–3.6 pts/drive; engine-stress ~24 pts/team; season-sim issues 0.
+- Tests: `tests/browser/deepqa.py` (flip, motion, hot route, punt wall, defender control). `wdqa.py` now hides the tips (it used to stall on the first tip card; same on the old code).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
 The owner's exact request: "start on deeper football, then automatically start on presentation. after, do an audit of deeper football and fix all problems. then a second audit and fix all problems. then an audit of presentation and fix all problems, then a second audit and fix all problems. only give me a report after deeper football and presentation has been built and audited twice and fixed twice."
-Nothing from this list was built yet when the project moved to Claude Code.
+Status: deeper football built Dec 15 (see section 4, "Deeper football"). Presentation and the four audits follow; their notes are in section 4 too.
 
 **Deeper football (field.js / app.js / engine.js)**
 1. **Pre-snap motion:** a Motion button between picking a play and the snap. The slot (or another receiver) jogs across the formation; if a defender runs with him it's man coverage, if nobody follows it's zone. Show the read on the field. His route starts from where the motion ends (routes are built in `setPlay` from each player's x, so shift them).

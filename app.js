@@ -5,7 +5,7 @@ const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
 const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
 let timer=null,chosen=null,watchFast=false;
 /* your setting for playable kick and punt returns */
-const PREF=Object.assign({pr:true,aim:true,wd:true,cpu:1.35,tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
+const PREF=Object.assign({pr:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
 /* ---------- screens ---------- */
@@ -52,7 +52,7 @@ function startGame(opt){
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
  const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
@@ -69,7 +69,7 @@ $('quit').addEventListener('click',()=>{clearTimeout(timer);clearOverlays();F.cl
 function info(){
  const g=E.g,hurry=g.hurry||((g.q===2||g.q===4)&&g.clock<150);
  const sc=g.T[g.poss].score-g.T[1-g.poss].score,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
- return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc};
+ return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc,mom:E.momOf(g.poss)};
 }
 let curWx='clear';
 /* halftime: the score, the numbers, and what's working, before the second half kicks off */
@@ -120,7 +120,7 @@ function next(){
  }
  /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
  if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;F.setup(inf);
-  acts(`<button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();
+  acts((F.ctlOn()?`<div class="hint">You're the ${CTLN[PREF.dctl]} (blue ring). Drag to move him · let go and he plays his assignment</div>`:'')+`<button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip('dctl'),300);
   const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}};timer=setTimeout(go,900);return}
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
@@ -164,8 +164,10 @@ function callSheet(rd){
  const spec=g.rtg?(fourth?`<div class="sec"><div class="sh gr">4th down</div><p class="cpu" style="margin:6px 0">Coach keeps the offense on the field. Go get it.</p></div>`:''):(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
  $('call').innerHTML=`<div class="read"><span>Coverage look</span><b>${esc(rd.shellTxt)}</b></div>`+(fourth?spec:'')+
   GROUPS.map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
-  `<div class="prefs"><button data-pa="1" aria-pressed="${PREF.aim}">Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}</button></div>`;
+  `<div class="prefs"><button data-fl="1" aria-pressed="${F.flipped()}">Flip plays: ${F.flipped()?'on':'off'}</button><button data-pa="1" aria-pressed="${PREF.aim}">Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}</button></div>`;
+ $('call').classList.toggle('flipd',F.flipped());
  $('call').onclick=e=>{const bt=e.target.closest('button');if(!bt||kicking)return;
+  if(bt.dataset.fl){F.setFlip(!F.flipped());bt.setAttribute('aria-pressed',String(F.flipped()));bt.textContent=`Flip plays: ${F.flipped()?'on':'off'}`;$('call').classList.toggle('flipd',F.flipped());return}
   if(bt.dataset.pa){PREF.aim=!PREF.aim;savePref();F.setAim(PREF.aim);bt.setAttribute('aria-pressed',String(PREF.aim));bt.textContent=`Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}`;return}
   if(bt.dataset.s==='fakep'||bt.dataset.s==='fakefg'){E.fake(bt.dataset.s==='fakep'?'punt':'fg');F.clear();return next()}
   if(bt.dataset.s==='punt')return kickMeter('punt',0).then(v=>{E.userPunt(Math.round(30+v*30+E.rand(-3,3)));F.clear();next()});
@@ -176,21 +178,23 @@ function callSheet(rd){
  if($('aPlay'))$('aPlay').onclick=()=>{coachDrive=null;callSheet(rd)};
  if(window.matchMedia('(max-width:599px)').matches)$('side').scrollTop=0;
 }
+const CTLN={LB:'linebacker',S:'safety',CB:'corner',DE:'edge rusher'};
 const DDESC={zone:'Keep it in front',man:'Tight, but risky',blitz:'Get home or get burned',run:'Load the box',prevent:'No deep shots'};
 function defSheet(){
- document.body.classList.remove('inplay');
+ document.body.classList.remove('inplay');$('call').classList.remove('flipd');
  if(E.g&&E.g.rtg){const g=E.g;g.dcall=['zone','zone','man','blitz','run'][Math.floor(Math.random()*5)];$('call').innerHTML=`<p class="cpu">Your defense is on the field. You're up when you get the ball back.</p>`;return}
  if(E.g&&E.g.user!==null)setTimeout(()=>tip('def'),300);
  const g=E.g,hd=$('call').querySelector('#defHd');
  if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;return}
- $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button></div>`:''}</div>`;
+ $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button>${PREF.wd?`<button data-c="1" aria-pressed="${PREF.dctl!=='off'}">Control: ${PREF.dctl==='off'?'off':CTLN[PREF.dctl]}</button>`:''}</div>`:''}</div>`;
  $('call').onclick=e=>{const pb=e.target.closest('button[data-p]');if(pb){PREF[pb.dataset.p]=!PREF[pb.dataset.p];savePref();E.setRetPlay(PREF.pr&&g.user!==null);$('call').innerHTML='';return defSheet()}
+  if(e.target.closest('button[data-c]')){const o=['off','LB','S','CB','DE'];PREF.dctl=o[(o.indexOf(PREF.dctl)+1)%o.length];savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';return defSheet()}
   const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt)};
 }
 
 /* ---------- playable returns ---------- */
 function startRet(){const inf=E.retInfo();if(!inf)return next();
- $('call').innerHTML=`<p class="cpu">${inf.kind==='ko'?'Kickoff':'Punt'} return: ${esc(E.sh(inf.kr.name))}. Steer him through the coverage.</p>`;F.ret(inf)}
+ F.ret(inf);const wd=F.retDir();$('call').innerHTML=`<p class="cpu">${inf.kind==='ko'?'Kickoff':'Punt'} return: ${esc(E.sh(inf.kr.name))}. ${wd?`Your wall is setting up on the ${wd>0?'right':'left'}: get behind it.`:'Your blockers form a wall across the field: find the crease.'}</p>`}
 let kicking=false;
 function kickMeter(kind,dist){kicking=true;tip('kick');const game=E.g;return new Promise(res=>{
  const el=document.createElement('div');el.className='kick';
@@ -211,14 +215,34 @@ function pick(pl,rd){
  if(coachDrive&&coachDrive===E.g.drive){chosen=null;F.setPlay({k:'none'});E.coachPlay(pl);F.clear();return next()}
  coachDrive=null;
  chosen=pl;F.setPlay(pl);$('side').scrollTop=0;
- $('call').innerHTML=`<div class="sel"><h2>${esc(pl.n)}</h2><button id="chg">Audible</button><p>${esc(pl.tip)}. Coverage look: ${esc(rd.shellTxt.toLowerCase())}. Don't like the look? Audible to another play.</p></div>`;
- $('chg').onclick=()=>{chosen=null;F.setPlay({k:'none'});callSheet(rd)};
+ $('call').innerHTML=`<div class="sel"><h2>${esc(pl.n)}</h2><button id="chg">Audible</button><p>${esc(pl.tip)}. Coverage look: ${esc(rd.shellTxt.toLowerCase())}. Don't like the look? Audible to another play.</p></div>`+preSnap(pl);
+ $('chg').onclick=()=>{chosen=null;F.setPlay({k:'none'});callSheet(rd)};bindPre(pl,rd);
  /* coach mode: let your players run it while you call it */
  acts(`<button class="go" id="aSnap">Hike</button><button id="aCoach">Sim the snap</button><button id="aDrive">Coach this drive</button>`+toBtn());
  $('aSnap').onclick=()=>F.snap();$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
  $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;E.coachPlay(pl);F.clear();next()};bindTO();
 }
-window.addEventListener('keydown',e=>{if(e.key==='Enter'&&chosen&&F.phase==='pre'){F.snap();e.preventDefault()}});
+window.addEventListener('keydown',e=>{if(!chosen||F.phase!=='pre'||F.isCpu()||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;
+ if(e.key==='Enter'){F.snap();e.preventDefault()}
+ else if((e.key==='f'||e.key==='F')&&$('pFlip')){$('pFlip').click();e.preventDefault()}
+ else if((e.key==='m'||e.key==='M')&&$('pMot')){$('pMot').click();e.preventDefault()}});
+/* ---------- before the snap: flip the play, send a man in motion, change a route ---------- */
+const RTN={go:'Go',seam:'Seam',slant:'Slant',out:'Out',dig:'Dig',curl:'Curl',hitch:'Hitch',post:'Post',corner:'Corner',flat:'Flat',drag:'Drag',dragS:'Drag',sail:'Sail',cross:'Cross',check:'Check',block:'Block'};
+const RPOS={WR1:'WR',WR2:'WR',SL:'Slot',TE:'TE',RB:'RB'};
+let hotPos=null;
+function preSnap(pl){const pass=pl.k==='pass',used=F.motionUsed();hotPos=null;
+ return `<div class="pre"><button id="pFlip" aria-pressed="${F.flipped()}">Flip: ${F.flipped()?'on':'off'}</button><button id="pMot"${used?' disabled':''}>${used?'Motion: done':'Motion'}</button>${pass?'<button id="pHot">Hot route</button>':''}</div><div id="hotBox"></div><p class="mrd" id="mrd">${used?'':'Motion sends the slot across. If a defender runs with him, it\'s man coverage.'}</p>`}
+function hotPaint(){const box=$('hotBox');if(!box)return;if(!hotPos){box.innerHTML='';return}
+ const rs=F.receivers();
+ box.innerHTML=`<div class="hotr">${rs.map((r,i)=>`<button data-hr="${r.pos}" class="${hotPos===r.pos?'on':''}${r.hot?' hot':''}"><b>${i+1}</b> #${r.num} ${RPOS[r.pos]}<small>${RTN[r.rn]||'Block'}</small></button>`).join('')}</div>`+
+  (hotPos!==true&&hotPos?`<div class="hotr rt">${F.HOT.map(k=>`<button data-rt="${k}" class="${(rs.find(r=>r.pos===hotPos)||{}).rn===k?'on':''}">${RTN[k]}</button>`).join('')}</div>`:'<p class="mrd">Pick a receiver, then his new route.</p>')}
+function bindPre(pl,rd){const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
+ if(fb)fb.onclick=()=>{F.setFlip(!F.flipped());fb.setAttribute('aria-pressed',String(F.flipped()));fb.textContent=`Flip: ${F.flipped()?'on':'off'}`;hotPaint()};
+ if(mb)mb.onclick=()=>{if(!F.motion(r=>{const el=$('mrd');if(el&&chosen===pl)el.innerHTML=r.man?`<b>Man coverage.</b> #${esc(r.who.num)} ran with him. Crossers, slants and quick outs beat man.`:`<b>Zone.</b> Nobody followed him. Throw to the soft spots between defenders.`;hotPaint()}))return;
+  mb.disabled=true;mb.textContent='Motion: done';$('mrd').textContent='He\'s in motion. Watch who follows him...'};
+ if(hb)hb.onclick=()=>{hotPos=hotPos?null:true;hb.setAttribute('aria-pressed',String(!!hotPos));hotPaint()};
+ const box=$('hotBox');if(box)box.onclick=e=>{const a=e.target.closest('button[data-hr]'),b=e.target.closest('button[data-rt]');
+  if(a){hotPos=a.dataset.hr;hotPaint()}else if(b&&hotPos&&hotPos!==true){F.hotRoute(hotPos,b.dataset.rt);hotPos=true;hotPaint()}}}
 
 /* ---------- on-field controls ---------- */
 function acts(html){$('acts').innerHTML=html}
@@ -252,6 +276,7 @@ function render(){
  const f=E.takeFlash();if(f>=0){const el=f?$('bH'):$('bA');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');const T=g.T[f];wipe(T.t,`${T.t.ab} ${T.pts}`)}
  else if(!g.over&&!g.kick&&lastPoss!==null&&lastPoss!==g.poss)wipe(g.T[g.poss].t,`${g.T[g.poss].t.ab} ball`);
  if(!g.kick)lastPoss=g.poss;
+ momPaint(g);
  $('bQ').textContent=g.over?'Final':qName(g.q,g.ot);$('bC').textContent=g.over||g.ot?'':clockTxt(g.clock);
  $('dd').textContent=g.over||g.kick?'':`${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo}`;
  $('feed').innerHTML=g.log.slice(-80).reverse().map(l=>{
@@ -261,6 +286,12 @@ function render(){
  if(!$('box').hidden)box();
  info2();
 }
+/* momentum meter under the scorebug: it fills toward whichever team has it. A big swing gets a chip on the field and the crowd follows the home team */
+function momPaint(g){const el=$('mom');if(!el)return;const m=Math.round(g.mo||0),i=el.querySelector('i'),T=m<0?g.T[0]:g.T[1];
+ i.style.left=(m<0?50+m/2:50)+'%';i.style.width=Math.abs(m)/2+'%';i.style.background=T.t.c;
+ el.setAttribute('aria-label',Math.abs(m)<10?'Momentum: even':`Momentum: ${T.t.ab}`);el.title=el.getAttribute('aria-label');
+ try{SFX.level&&SFX.level(1+.7*m/100)}catch(e){}
+ const sw=E.takeMoSwing();if(sw>=0&&!watchFast&&!g.over){const c=document.createElement('div');c.className='mochip';c.style.background=g.T[sw].t.c;c.textContent=`Momentum · ${g.T[sw].t.ab}`;$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* extra panel on bigger screens: drive, team stat bars, QB line, scoring */
 let drive=null;
 function info2(){
@@ -274,7 +305,7 @@ function info2(){
  const me=g.user!=null?g.T[g.user]:null,qbn=me?E.nm(me.t,'QB'):null,q=me&&me.pl[qbn];
  const scores=g.log.map((l,i)=>l.kind==='fg'?l:l.kind==='td'&&/^TOUCHDOWN|^SAFETY|GOOD/.test(l.text)?{...l,text:(g.log[i-1]&&g.log[i-1].kind==='play'&&g.log[i-1].team===l.team?g.log[i-1].text.split(' · ').pop()+' Touchdown.':l.text)}:null).filter(Boolean).slice(-6).reverse();
  $('info').innerHTML=`<div class="sheet">`+dh+
- `<div class="sh gr">Team stats<span>${esc(A.t.ab)} · ${esc(H.t.ab)}</span></div><div class="bars">${bar('Total yards',A.py+A.ry,H.py+H.ry)}${bar('Passing',A.py,H.py)}${bar('Rushing',A.ry,H.ry)}${bar('First downs',A.fd,H.fd)}${bar('Turnovers',A.to,H.to)}</div>`+
+ `<div class="sh gr">Team stats<span>${esc(A.t.ab)} · ${esc(H.t.ab)}</span></div><div class="bars">${bar('Total yards',A.py+A.ry,H.py+H.ry)}${bar('Passing',A.py,H.py)}${bar('Rushing',A.ry,H.ry)}${bar('First downs',A.fd,H.fd)}${bar('Turnovers',A.to,H.to)}${bar('Momentum',Math.max(0,-Math.round(g.mo||0)),Math.max(0,Math.round(g.mo||0)))}</div>`+
  (me?`<div class="sh b">Your quarterback</div><div class="qbl"><b>#${me.ro.QB.num} ${esc(qbn)}</b>${q?`${q.cmp}/${q.att}, ${q.py} yds, ${q.ptd} TD, ${q.int} INT${q.car?` · ${q.car} rush, ${q.ry} yds`:''}`:'No snaps yet'}</div>`:'')+
  `<div class="scr"><div class="sh r">Scoring</div>${scores.length?scores.map(l=>`<div><b>${esc(g.T[l.team].t.ab)}</b> ${esc(qName(l.q,l.ot))} · ${esc(l.text)}</div>`).join(''):'<div>No points yet.</div>'}</div></div>`;
 }
@@ -346,19 +377,21 @@ function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b
   row('Passing','Aim it yourself, or tap a receiver and the throw leads him for you','aim',[[true,'Aim'],[false,'Tap']])+
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
+  row('Control a defender','Off: you call the defense and watch. Or take over one player on their snaps','dctl',[['off','Off'],['LB','LB'],['S','Safety'],['CB','Corner'],['DE','Edge']])+
   row('Other team\'s plays','How fast they play out when you\'re on defense','cpu',[[1,'Normal'],[1.35,'Fast'],[1.8,'Faster']])+
   row('Tips','Show the first-time tips again','tipsreset',[['go','Reset']])}
 document.getElementById('mSet').addEventListener('click',()=>{paintSet();document.getElementById('setDlg').hidden=false});
 document.getElementById('setClose').addEventListener('click',()=>{document.getElementById('setDlg').hidden=true});
 document.getElementById('setList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
- if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else PREF[k]=v==='true';
- savePref();F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);paintSet()});
+ if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl')PREF[k]=v;else PREF[k]=v==='true';
+ savePref();F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);paintSet()});
 /* ---------- first-time tips: shown once each, the first time you need them ---------- */
 const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],
  pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. Flick as you let go for a bullet, or hold still until it says TOUCH to float it over defenders. The ring under your QB is the pocket clock.'],
  run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. They each need a second to recharge.'],
  def:['Your defense','Pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. Your players run it; you watch.'],
+ dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
 function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};PREF.tips[k]=1;savePref();
  const el=document.createElement('div');el.className='tip';el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button>Got it</button>`;

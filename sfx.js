@@ -37,6 +37,8 @@ window.SFX=(function(){
   l.frequency.value=.13;lg.gain.value=.008;l.connect(lg);lg.connect(g.gain);
   s0.connect(f);f.connect(f2);f2.connect(g);g.connect(a.destination);s0.start();l.start();g.gain.setTargetAtTime(.028,a.currentTime,1.2);amb={s:s0,g,base:.028}}
  function roar(k=1){const a=ctx();if(!a)return;crowd(k);if(amb){const t=a.currentTime;amb.g.gain.cancelScheduledValues(t);amb.g.gain.setTargetAtTime(amb.base*(1+k*1.6),t,.15);amb.g.gain.setTargetAtTime(amb.base,t+1.4*k,.9)}}
- return {whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx()},
+ /* how loud the crowd bed is: the home crowd gets louder when the home team has the momentum */
+ function level(k){if(!amb||!ac)return;const nb=.028*Math.max(.3,Math.min(1.8,k));if(Math.abs(nb-amb.base)<.002)return;amb.base=nb;amb.g.gain.setTargetAtTime(nb,ac.currentTime,.8)}
+ return {level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on&&ac)ac.suspend().catch(()=>{});else ctx()}};
 })();

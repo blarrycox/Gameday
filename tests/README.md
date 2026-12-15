@@ -9,6 +9,7 @@ Run from the repo root:
 ### Balance harnesses (`tests/sim/`)
 - `node tests/sim/off5.js 1200 [path/to/field.js]` — an AI quarterback plays your offense on the real field code: completion %, INT %, sacks, yards per catch, runs. Compare against the numbers in HANDOFF.md.
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
+- `node tests/sim/ret.js 400` — kickoff and punt returns on the real field code (avg gain, TDs, blocks). `WALL=1` makes the returner follow the wall.
 - `node tests/sim/heis.js` — Heisman odds for a Road to Glory QB.  `aw.js` — rating vs stats and awards.  `hw.js` — Heisman winners over 12 seasons.  `sweep.js` — how many awards one school wins.
 - `bench.js`, `fill.js` — Road to Glory backup snaps and spot starts.  `staff3.js` — staff recruiting class rank by school.  `qbdist.js`, `qbgrow.js` — QB rating spread and offseason growth.
 
@@ -17,6 +18,7 @@ Setup once: `pip install playwright && python -m playwright install chromium`
 Then start a server from the repo root: `python3 -m http.server 8765` and run, for example:
 - `python3 tests/browser/devqa.py` — every screen size (phone, iPhone Duo folded/open, iPad, laptop, phone landscape): menu, call sheet, live play, hub.
 - `dynqa.py` — dynasty flows.  `rtgqa.py`, `rtg2.py`, `avqa.py`, `keepqa.py`, `s2qa.py`, `s2b.py` — Road to Glory (setup, high school, visits, suit up, 4th down, ceremony, portal, draft, save protection).
+- `deepqa.py` — flip, motion, hot routes, return wall, defender control.
 - `b1qa.py`, `b3qa.py`, `b4qa.py`, `rpqa.py`, `wdqa.py`, `tipqa.py`, `halfqa.py`, `feelqa.py` — game screens: grades, settings, pregame/moments, replay, watch-your-defense, tips + frame time, halftime, bullet/touch throws.
 - `rtgaudit.py top 4` / `rtgaudit.py low 3` — a whole 4-year career with every screen's text printed (content audit). `dynaudit.py lsu light` — the same for dynasty. `textdump.py` — menu, How to Play, settings, exhibition and season text.
 Screenshots go to `tests/out/` (ignored by git). Every script prints page errors at the end: `[]` means none.

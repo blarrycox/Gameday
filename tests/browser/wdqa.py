@@ -8,7 +8,7 @@ async def main():
     pg=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto(BASE+'/index.html');await pg.evaluate('localStorage.clear()');await pg.reload();await pg.wait_for_timeout(1200)
+    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({tips:{call:1,pocket:1,run:1,def:1,kick:1,dctl:1}}))");await pg.reload();await pg.wait_for_timeout(1200)
     await pg.click('#mEx');await pg.wait_for_timeout(300);await pg.click('#start')
     t0=time.time();shot=0;cpuplays=0;last=None
     while time.time()-t0<150:
