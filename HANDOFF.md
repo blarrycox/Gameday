@@ -331,6 +331,14 @@ Built in field.js / app.js / engine.js:
 - Checked and fine: hot routes rebuild from the new spot after motion and flip; momentum swings fire on your own plays as well as simmed ones; the punt wall side and kickoff wall; balance (off5 cmp 51%, INT 8%; drive man 2.3, blitz ~2.1, zone ~2.5; returns ko 21 / punt 9).
 - Test fix: `b1qa.py` mistook the defense sheet's setting buttons for the play sheet when the other team got the ball first.
 
+### Presentation audit 1 (Dec 15)
+- **The crowd and band were never on screen**: the field fills the screen's width on every device, and the camera stopped at the end lines, so the stands sat just outside the view. Now: the end-zone stands are deeper (12 yds of fans, band in front, field cache spans -24…124, drawn at `Y(124)`); the camera goes up to 5 yds past the end line near the goal lines (`camTarget` clamp -17…117); and each game opens on a **stadium shot** (`Field.standsShot(info,sec)`: empty field, camera on the student section and band, crowd on its feet, then it pans up the field) under the welcome card.
+- **Behind the welcome card** the field was blank and the previous game's play sheet still showed. Fixed with the stadium shot and clearing the sheet.
+- **Phone memory**: the two crowd layers are now drawn at 1.25x instead of full screen resolution (`cc.cd`), so an iPad/iPhone doesn't hold three full-size canvases.
+- **The PA repeated "first down"** right after the play-by-play voice said it. The PA now only calls the home team's 3rd- and 4th-down conversions (`paPrev`).
+- **Stadium on the hub's next-game card** ("Tiger Stadium · “Death Valley” · 102,321 seats", or the bowl/neutral site): `App.venueFor`, `.pgv`.
+- `presqa.py` now also checks the landscape phone (`phL`).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

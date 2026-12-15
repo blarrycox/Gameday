@@ -55,7 +55,7 @@ function startGame(opt){
  F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
- const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
+ const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];paPrev=null;E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
  const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
  $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
@@ -71,7 +71,7 @@ function info(){
  const sc=g.T[g.poss].score-g.T[1-g.poss].score,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
  return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc,mom:E.momOf(g.poss)};
 }
-let curWx='clear',curV=null,paSeen=0,paFd=[0,0];
+let curWx='clear',curV=null,paSeen=0,paFd=[0,0],paPrev=null;
 /* the stadium for this game: home stadium, a named neutral site, or a high school field */
 function venueFor(opt){const W=World;
  if(opt.site){const k=Object.keys(W.SITEV).find(x=>opt.site.includes(x));if(k)return {n:W.SITEV[k][0],sub:W.SITEV[k][1],neutral:true,look:''};
@@ -81,7 +81,7 @@ function venueFor(opt){const W=World;
 /* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
 function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');
  /* the game starts when the card is done (or tapped), so it never covers a live play */
- const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};el.addEventListener('click',go);timer=setTimeout(go,2600);
+ const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6)}catch(e){}el.addEventListener('click',go);timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:''].filter(Boolean).join(' · ')}</span>`;
  $('stage').appendChild(el);
  setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${v.n}!`:`Welcome to ${v.n}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa'),600)}
@@ -91,8 +91,9 @@ function paTick(){const g=E.g;if(!g||watchFast||!curV)return;const H=g.T[1],hm=H
  for(;paSeen<g.log.length;paSeen++){const l=g.log[paSeen];
   if(l.kind==='td'&&/^TOUCHDOWN/.test(l.text)&&l.team===1)SFX.speak(`Touchdown, ${hm.m}!`,'pa');
   else if(l.kind==='fg'&&l.team===1)SFX.speak(`The kick is good! ${hm.ab} ${H.pts}, ${g.T[0].t.ab} ${g.T[0].pts}.`,'pa')}
- if(!curV.neutral&&H.fd>paFd[1]&&g.poss===1&&!g.over&&Math.random()<.6)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa');
- paFd=[g.T[0].fd,H.fd];
+ /* the PA calls the home team's big conversions (3rd and 4th down); the play-by-play voice already says ordinary first downs */
+ if(!curV.neutral&&H.fd>paFd[1]&&paPrev&&paPrev.poss===1&&paPrev.down>=3&&!g.over)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa');
+ paFd=[g.T[0].fd,H.fd];paPrev={down:g.down,poss:g.poss};
  if(!curV.neutral&&g.poss===0&&g.down===3&&!g.kick&&!g.over&&g.c3k!==g.ball+':'+g.togo){g.c3k=g.ball+':'+g.togo;F.rockCrowd(3);try{SFX.roar(.5)}catch(e){}if(Math.random()<.4)SFX.speak('Third down! Make some noise!','pa')}}
 /* halftime: the score, the numbers, and what's working, before the second half kicks off */
 function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),g=E.g,u=g.user,me=g.T[u],op=g.T[1-u],yd=t=>t.py+t.ry,ypc=t=>t.car?(t.ry/t.car).toFixed(1):'0.0';
@@ -422,7 +423,7 @@ function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};P
  const el=document.createElement('div');el.className='tip';el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button>Got it</button>`;
  const live=k==='pocket'||k==='run';if(live)F.pause(true);
  el.querySelector('button').onclick=e=>{e.stopPropagation();el.remove();if(live)F.pause(false)};el.addEventListener('pointerdown',e=>e.stopPropagation());$('stage').appendChild(el)}
-window.App={show,startGame,_next:()=>next()};
+window.App={venueFor,show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }

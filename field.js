@@ -63,7 +63,7 @@ const OFF=[['QB',MID,-5],['RB',MID-2.3,-5],['C',MID,-.6],['LG',MID-2.1,-.8],['RG
 const OLNUM={C:55,LG:64,RG:68,LT:72,RT:77};
 const ELIG=['WR1','SL','WR2','TE','RB'];
 
-let cv,cx,dpr=1,Wp=0,Hp=0,s=8,ox=0,camY=0,viewH=60,zf=1,zfx=0,zfy=0,dayT='night';
+let pan=0,cv,cx,dpr=1,Wp=0,Hp=0,s=8,ox=0,camY=0,viewH=60,zf=1,zfx=0,zfy=0,dayT='night';
 let st=null,raf=0,lastTs=0,hooks={phase(){},done(){}};
 let hold=null;
 
@@ -629,11 +629,13 @@ function burst(x,y,n,pow){for(let i=0;i<n;i++){const a=R()*Math.PI*2,v=rand(1,4)
 function confetti(cols){for(let i=0;i<150;i++)conf.push({x:R()*Wp,y:-R()*Hp*.5,vx:rand(-40,40),vy:rand(40,170),r:R()*6,vr:rand(-8,8),w:rand(5,10),h:rand(3,6),c:cols[i%cols.length],l:rand(2.5,4)})}
 function bump(k){shake=Math.max(shake,k)}
 function camTarget(){
+ if(st.empty)return pan>1.7?-25:clamp(st.los-viewH*.5,-17,117-viewH);
  let f=st.los;
  if(st.phase!=='pre'&&st.phase!=='idle'){if(st.ball.state==='air')f=st.ball.y;else if(st.carrier)f=st.carrier.y;}
  const want=(st.phase==='live'||st.phase==='dead')&&(st.carrier||st.ball.state==='air')?f-viewH*.4:st.los-viewH*.36;
  if(112-viewH< -12)return 50-viewH/2;
- return clamp(want,-12,112-viewH);
+ /* near the goal lines the camera keeps going a few yards so the stands and the band behind the end zone show */
+ return clamp(want,-17,117-viewH);
 }
 function loop(ts){
  raf=requestAnimationFrame(loop);
@@ -643,6 +645,7 @@ function loop(ts){
  else if(st&&st.phase==='live'){if(!rp){st.rec=st.rec||[];if((st.recN=(st.recN||0)+1)%2===0&&st.rec.length<900)st.rec.push(snapF())}
   const b0=st.ball,deep=!st.ai&&b0&&b0.state==='air'&&b0.T>1.15&&(st.t-b0.t0)/b0.T>.7;/* deep balls slow down for a beat as they come down */
   const sl=hold&&hold.aim?.7:st.ai?cpuSpd:deep?.62:1;let n=Math.ceil(dt/.017),h=dt*sl/n;for(let i=0;i<n&&st.phase==='live';i++)(st.mode==='ret'?updRet:update)(h)}
+ else if(st&&st.empty&&pan>0){pan-=dt;if(pan<1.7)camY+=(camTarget()-camY)*Math.min(1,dt*1.6)}
  else if(st&&st.phase==='pre'&&st.motion&&!st.motion.done){let n=Math.ceil(dt/.017);for(let i=0;i<n;i++)premotion(dt/n)}
  else if(st&&st.phase==='dead'){st.deadT+=dt;for(const p of st.O.concat(st.D))if(p.fall||p.dive){p.vx=p.vy=0}camY+=(camTarget()-camY)*Math.min(1,dt*3);
   if(st.whistle>0){st.whistle-=dt;if(st.whistle<=0)sfx('whistle')}
@@ -679,7 +682,7 @@ function fieldCache(){
  /* the crowd is kept as a list of dots and painted onto two separate layers (sitting, and on its feet) so it can rock on big plays */
  const dots=[];let seed=7;const SR=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const fan=()=>{const r=SR();return V.neutral?(r<.42?hm.c:r<.84?aw.c:r<.95?'#e9e6df':'#14181c'):(r<.5?hm.c:r<.72?'#e9e6df':r<.86?aw.c:'#14181c')};
- const T=116,B=-16,H=(T-B)*s,c=document.createElement('canvas');c.width=Math.ceil(Wp*dpr);c.height=Math.ceil(H*dpr);
+ const T=124,B=-24,H=(T-B)*s,c=document.createElement('canvas');c.width=Math.ceil(Wp*dpr);c.height=Math.ceil(H*dpr);
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  const fx=x=>ox+x*s,fy=y=>(T-y)*s,left=fx(-6),right=fx(W+6);
  g.fillStyle='#0f1418';g.fillRect(0,0,Wp,H);
@@ -690,9 +693,9 @@ function fieldCache(){
  /* behind each end line: a padded wall in the home color, then the student section */
  const crowdRow=(y0,y1)=>{for(let y=y0;y<y1;y+=.95)for(let x=-6.6-60*.95;x<W+6.6+60*.95;x+=.95){const px=fx(x);if(px<-s||px>Wp+s)continue;
    /* the band sits in the middle of the bottom student section */
-   if(y<-13&&Math.abs(x-MID)<7.5){dots.push({x,y,c:'#f4f2ec',a:.95,band:1,col:Math.round(x)});continue}
+   if(y<-13&&y>-19.5&&Math.abs(x-MID)<7.5){dots.push({x,y,c:'#f4f2ec',a:.95,band:1,col:Math.round(x)});continue}
    dots.push({x:x+(SR()-.5)*.2,y,c:fan(),a:.5+SR()*.2})}};
- for(const [w0,w1,c0,c1] of [[112,113.1,113.3,116],[-13.1,-12,-16,-13.3]]){g.fillStyle='#0f1418';g.fillRect(0,fy(w1>0?116:w1),Wp,(w1>0?116-w0:w1-B)*s);
+ for(const [w0,w1,c0,c1] of [[112,113.1,113.3,T],[-13.1,-12,B,-13.3]]){g.fillStyle='#0f1418';g.fillRect(0,fy(w1>0?T:w1),Wp,(w1>0?T-w0:w1-B)*s);
   g.fillStyle=hm.c;g.fillRect(0,fy(w1),Wp,(w1-w0)*s);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(0,fy(w1)+((w1-w0)*s)*.42,Wp,Math.max(1,s*.12));
   crowdRow(c0,c1)}
  g.fillStyle=TURF?TURF[1]:'#255a2f';g.fillRect(left,fy(112),right-left,(112-110)*s+1);g.fillRect(left,fy(-10),right-left,(-10+12)*s);
@@ -726,7 +729,8 @@ function fieldCache(){
  g.restore();
  const sg=g.createLinearGradient(left,0,right,0);sg.addColorStop(0,'rgba(5,10,14,.38)');sg.addColorStop(.18,'rgba(5,10,14,0)');sg.addColorStop(.82,'rgba(5,10,14,0)');sg.addColorStop(1,'rgba(5,10,14,.38)');g.fillStyle=sg;g.fillRect(left,0,right-left,H);}
  /* two crowd layers: sitting, and on its feet (fans pop up and brighten, the band sways) */
- crowdC=[0,1].map(fr=>{const cc=document.createElement('canvas');cc.width=c.width;cc.height=c.height;const q=cc.getContext('2d');q.setTransform(dpr,0,0,dpr,0,0);
+ /* (drawn at a lower resolution than the field: they're small dots, and it keeps phone memory down) */
+ crowdC=[0,1].map(fr=>{const cd=Math.min(dpr,1.25),cc=document.createElement('canvas');cc.width=Math.ceil(Wp*cd);cc.height=Math.ceil(H*cd);cc.cd=cd;const q=cc.getContext('2d');q.setTransform(cd,0,0,cd,0,0);
   for(const d of dots){const px=fx(d.x),up=fr&&!d.band&&Math.abs((d.x*7+d.y*13)|0)%5<2;
    if(d.band){const bx=px+(fr?Math.sin(d.col)*s*.3:0),by=fy(d.y);q.fillStyle=hm.c;q.beginPath();q.arc(bx,by,s*.38,0,7);q.fill();q.fillStyle='#f4f2ec';q.beginPath();q.arc(bx,by-s*.08,s*.22,0,7);q.fill();continue}
    q.fillStyle=hexA(d.c.startsWith('#')?d.c:'#ffffff',Math.min(1,d.a+(up?.25:0)));q.beginPath();q.arc(px,fy(d.y)-(up?s*.22:0),s*(up?.38:.34),0,7);q.fill();
@@ -813,8 +817,8 @@ function draw(){
   const tx=c&&zt>1?X(c.x):Wp/2,ty=c&&zt>1?Y(c.y):Hp/2;zfx+=(tx-zfx)*Math.min(1,fdt*5);zfy+=(ty-zfy)*Math.min(1,fdt*5);
   if(zf>1.002)cx.setTransform(dpr*zf,0,0,dpr*zf,dpr*(zfx-zfx*zf),dpr*(zfy-zfy*zf));}
  if(shake)cx.translate((R()-.5)*shake*s*.7,(R()-.5)*shake*s*.7);
- const fc=fieldCache();cx.drawImage(fc,0,0,fc.width,fc.height,0,Y(116),Wp,fc.height/dpr);
- {rock=Math.max(0,rock-fdt);const cc=crowdC&&crowdC[rock>0&&Math.floor(performance.now()/170)%2?1:0];if(cc)cx.drawImage(cc,0,0,cc.width,cc.height,0,Y(116),Wp,cc.height/dpr)}
+ const fc=fieldCache();cx.drawImage(fc,0,0,fc.width,fc.height,0,Y(124),Wp,fc.height/dpr);
+ {rock=Math.max(0,rock-fdt);const cc=crowdC&&crowdC[rock>0&&Math.floor(performance.now()/170)%2?1:0];if(cc)cx.drawImage(cc,0,0,cc.width,cc.height,0,Y(124),Wp,cc.height/cc.cd)}
  if(wxK==='snow'||wxK==='rain'){cx.fillStyle=wxK==='snow'?'rgba(240,245,255,.17)':'rgba(15,30,45,.16)';cx.fillRect(X(-6),0,(W+12)*s,Hp)}
  const L=st.los;
  cx.lineWidth=Math.max(2,s*.32);
@@ -946,6 +950,8 @@ function drawWx(dt){if(wxK==='heat'){const k=.06+.03*Math.sin(performance.now()/
   if(p.y>1.02){p.y=-.02;p.x=R()}if(p.x>1)p.x=0}
  cx.restore()}
 function idle(info){setup(info);st.phase='idle';hooks.phase('idle')}
+/* the opening shot: an empty field, the camera on the student section and band behind the end zone, then it pans up the field */
+function standsShot(info,sec){setup(info);st.phase='idle';st.O=[];st.D=[];st.empty=true;pan=sec||2.6;camY=-25;rock=Math.max(rock,pan);hooks.phase('idle')}
 function clear(){st=null;cancelHold();draw()}
 
 function cpuRun(){if(rp)rp.done();if(!st||st.phase!=='pre')return;const tg=st.togo,dn=st.info.down||1;
@@ -958,5 +964,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {setVenue,rockCrowd,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

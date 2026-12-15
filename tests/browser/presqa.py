@@ -4,7 +4,7 @@ import asyncio
 from common import *
 """Presentation: stadium looks + welcome card, animated players, voices (spied). Screenshots in tests/out/pres_*.png
    python3 tests/browser/presqa.py [sizes] [home teams]"""
-SIZES_ALL={'ph':(375,812),'duoC':(390,844),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860)}
+SIZES_ALL={'ph':(375,812),'phL':(844,390),'duoC':(390,844),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 HOMES=(sys.argv[2].split(',') if len(sys.argv)>2 else ['tenn','bsu','ccu','lsu','emu','ku'])
 SPY="""(()=>{window.__said=[];if(window.speechSynthesis){const o=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{if(u&&u.text.trim())__said.push(u.text);try{o(u)}catch(e){}}}})()"""

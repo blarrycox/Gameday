@@ -166,6 +166,7 @@ function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===
  keys.push(tM.o>=tO.d+4?'Your offense should move the ball. Stay aggressive.':tM.o<=tO.d-4?'Their defense is better than your offense. Be patient and take the short stuff.':'Even matchup when you have the ball.');
  keys.push(tO.o>=tM.d+4?'Their offense can hurt you. Mix up your coverages.':tO.o<=tM.d-4?'Your defense has the edge. Bring pressure.':'Even matchup when they have the ball.');
  return `<div class="sheet pg" style="--tc:${tO.c}"><div class="sh y">${kind}${home?'<span>Home</span>':mg.neutral?'<span>Neutral site</span>':'<span>Away</span>'}</div>
+  ${(()=>{try{const v=App.venueFor({site:mg.neutral?(mg.site||mg.name||'Neutral site'):null,H:T(mg.h)});return `<div class="pgv">${esc(v.n)}${v.nick?` · “${esc(v.nick)}”`:''}${v.sub?` · ${esc(v.sub)}`:''}${v.cap?` · ${v.cap.toLocaleString('en-US')} seats`:''}</div>`}catch(e){return ''}})()}
   ${st.length?`<div class="pgst">${st.slice(0,2).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
   <div class="pgk"><small>Keys to the game</small>${keys.map((k,i)=>`<div><i>${i+1}</i><span>${k}</span></div>`).join('')}</div>
   <div class="pgm"><div><small>Your O / their D</small><b>${tM.o} <em>vs</em> ${tO.d}</b></div><div><small>Their O / your D</small><b>${tO.o} <em>vs</em> ${tM.d}</b></div><div><small>${esc(tO.ab)}</small><b>${ro.w}-${ro.l}</b></div></div></div>`}
