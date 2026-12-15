@@ -185,7 +185,7 @@ msst|Davis Wade Stadium||61337|
 miz|Faurot Field||57321|
 ou|Gaylord Family Oklahoma Memorial Stadium||80126|
 sc|Williams-Brice Stadium||77559|
-tenn|Neyland Stadium|Rocky Top|101915|check
+tenn|Neyland Stadium||101915|check
 tex|Darrell K Royal-Texas Memorial Stadium||100119|
 tamu|Kyle Field|Home of the 12th Man|102733|
 van|FirstBank Stadium||40350|

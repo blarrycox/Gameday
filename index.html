@@ -414,6 +414,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 <p>Running: drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S, <b>Stiff arm</b> = D (or the buttons on screen). Keys 1–5 throw to receivers on a computer.</p>
 <p><b>Before the snap</b>, after you pick a play: <b>Flip</b> runs it to the other side (F key). <b>Motion</b> sends the slot across the formation (M key): if a defender runs with him it's man coverage, if nobody follows it's zone, and the field tells you which. <b>Hot route</b> gives one receiver a new route (slant, go, out, curl or flat); changed routes show in blue.</p>
 <p><b>Momentum</b> is the thin bar under the scoreboard. Touchdowns, turnovers, big plays, sacks, three-and-outs and fourth-down stops push it toward one team. The team that has it gets a small edge, its quarterback throws a little more accurately, and the home crowd gets louder when the home team has it.</p>
+<p><b>Game day.</b> Every school plays in its real stadium (Boise State's blue turf, Coastal Carolina's teal, Tennessee's checkerboard end zones and more), and the crowd and band jump on big home plays. A play-by-play voice and the stadium announcer talk through the game; turn <b>Voices</b> off in Settings if you'd rather not hear them. Tap the stadium card to skip it.</p>
 <p><b>Audible</b> changes the play after you see the defense. <b>Sim the snap</b> lets your team run the play you called. <b>Coach this drive</b> keeps you calling plays while the sim runs them until the drive ends.</p>
 <h3>Kicking</h3><p>Field goals and punts use a meter: stop the needle in the green. After your touchdowns choose the extra point or go for two. On your kickoffs choose deep or onside.</p>
 <h3>Defense</h3><p>When the other team has the ball, pick a call: Zone, Man, Blitz, Stop the run or Prevent. Your players do the rest. Want to get in on it? Turn on <b>Control a defender</b> in Settings (linebacker, safety, corner or edge rusher): on their snaps, drag and he runs to your finger; let go and he plays his assignment. Late in each half you can call a <b>Timeout</b>.</p><h3>Returns</h3><p>When the other team kicks off or punts to you and it isn't a touchback, you steer the returner: drag to cut, <b>Juke</b> and <b>Spin</b> to beat tacklers. On punts you have a moment to call a <b>Fair catch</b>. Your blockers set up a wall: across the field on kickoffs, along one sideline on punts (the field shows which side). Get behind it. To let the sim handle returns, tap <b>Play returns: off</b> on the defense sheet.</p>
@@ -497,7 +498,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 .pb span{font:italic 800 17px/1.05 var(--bc);text-transform:uppercase}
 .pb small{font:400 13px var(--pr);color:var(--sub)}
 .pb .sp{min-height:64px;justify-content:center}
-.pb .on{background:var(--tm);color:#fff}
+.pb .on{background:var(--tm);color:#fff;box-shadow:inset 0 0 0 2px var(--y),inset 0 -5px 0 var(--y)}
 .pb .on small{color:#e9edf0}
 .pb .on svg path{stroke:#fff}
 .sel{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--tm);color:#fff}
@@ -801,11 +802,16 @@ html,body{overscroll-behavior:none}
 .mom{grid-column:1/-1;height:5px;position:relative;background:rgba(0,0,0,.55)}
 .mom i{position:absolute;top:0;bottom:0;left:50%;width:0;transition:left .7s,width .7s,background .7s}
 .mom::after{content:"";position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--y)}
-.mochip{position:absolute;left:50%;top:clamp(46px,13%,84px);transform:translateX(-50%) skewX(-12deg);padding:5px 14px;font:italic 800 17px var(--bc);text-transform:uppercase;letter-spacing:.03em;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 -3px 0 var(--y);pointer-events:none;animation:mochip 2.6s ease forwards;white-space:nowrap;z-index:3}
+.mochip{position:absolute;left:50%;top:clamp(96px,24%,190px);transform:translateX(-50%) skewX(-12deg);padding:5px 14px;font:italic 800 17px var(--bc);text-transform:uppercase;letter-spacing:.03em;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 -3px 0 var(--y);pointer-events:none;animation:mochip 2.6s ease forwards;white-space:nowrap;z-index:3}
 @keyframes mochip{0%{opacity:0;margin-top:-8px}10%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
 @media(max-width:560px){.setr:has(.seg2 button:nth-child(4)){grid-template-columns:1fr}.setr:has(.seg2 button:nth-child(4)) .seg2{flex-wrap:wrap}.setr:has(.seg2 button:nth-child(4)) .seg2 button{flex:1}}
 /* the game's team-stat bars: one stat per row (a hub rule with the same class name was squeezing them into three columns) */
 #info .bars{grid-template-columns:minmax(0,1fr);font:inherit;text-transform:none;color:inherit}
+.venue{position:absolute;left:0;right:0;top:26%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 16px 16px;background:linear-gradient(90deg,transparent,rgba(8,11,14,.88) 18%,rgba(8,11,14,.88) 82%,transparent);border-top:3px solid var(--y);border-bottom:3px solid var(--y);color:#fff;cursor:pointer;animation:venue .35s ease both;z-index:3;text-align:center}
+.venue small{font:700 13px var(--pr);text-transform:uppercase;letter-spacing:.14em;color:var(--y)}
+.venue b{font:italic 800 clamp(26px,6vw,44px)/1 var(--bc);text-transform:uppercase;letter-spacing:.01em}
+.venue span{font:700 14px var(--pr);color:#c9d0d6}
+@keyframes venue{0%{opacity:0;transform:scaleY(.2)}100%{opacity:1;transform:none}}
 </style>
 </body>
 </html>

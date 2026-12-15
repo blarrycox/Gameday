@@ -14,7 +14,7 @@ async def main():
     for i in range(600):
       await pg.wait_for_timeout(200)
       if await pg.evaluate("!!document.getElementById('aDeep')"):await pg.click('#aDeep');continue
-      if await pg.evaluate("!!document.querySelector('#call button[data-p]')"):
+      if await pg.evaluate("CFB.userTurn()&&Field.phase==='pre'&&!!document.querySelector('#call button[data-p=\"iz\"]')"):
         if await pg.query_selector('#rpBtn') and not rpd:
           rpd=True;await pg.click('#rpBtn');await pg.wait_for_timeout(1500);await pg.screenshot(path=f'{OUT}/b1_replay.png');await pg.wait_for_timeout(6000)
         shots+=1

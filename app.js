@@ -45,33 +45,55 @@ $('snd').addEventListener('click',()=>{SFX.on=!SFX.on;sndTxt()});
 window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
 
 /* ---------- game ---------- */
-F.init($('cv'),{phase:onPhase,done:onDone});
+F.init($('cv'),{phase:onPhase,done:onDone,call:(k,txt)=>{if(!watchFast&&cfg.screen==='game')SFX.speak(txt,'pbp')}});
 let cur=null;
 function startGame(opt){
  /* exhibition uses the real league: your loaded season or dynasty if there is one, otherwise a fresh league */
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
- const rv=World.rivalry(opt.A.id,opt.H.id);E.g.log.push({text:`${rv?rv.n+' · ':''}Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
+ const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
  const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
  $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
  const gm=$('game');gm.style.setProperty('--ca',g.T[0].t.c);gm.style.setProperty('--ch',g.T[1].t.c);gm.style.setProperty('--tm',g.T[g.user==null?1:g.user].t.c);lastPoss=null;
  clearOverlays();tab('feed');
- render();next();
+ render();welcome(vn,opt);
 }
-function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe'))el.remove();kicking=false}
-$('quit').addEventListener('click',()=>{clearTimeout(timer);clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
+function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe,.venue'))el.remove();kicking=false}
+$('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
 
 function info(){
  const g=E.g,hurry=g.hurry||((g.q===2||g.q===4)&&g.clock<150);
  const sc=g.T[g.poss].score-g.T[1-g.poss].score,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
  return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc,mom:E.momOf(g.poss)};
 }
-let curWx='clear';
+let curWx='clear',curV=null,paSeen=0,paFd=[0,0];
+/* the stadium for this game: home stadium, a named neutral site, or a high school field */
+function venueFor(opt){const W=World;
+ if(opt.site){const k=Object.keys(W.SITEV).find(x=>opt.site.includes(x));if(k)return {n:W.SITEV[k][0],sub:W.SITEV[k][1],neutral:true,look:''};
+  const nm=String(opt.site).split(' · ').pop();return {n:nm==='Neutral site'?'Neutral site':nm,sub:'Neutral site',neutral:true,look:''}}
+ const S=W.STAD[opt.H.id];if(S)return {n:S.n,nick:S.nick,cap:S.cap,look:S.look};
+ return {n:`${opt.H.n} Stadium`,sub:'Friday night lights',look:''}}
+/* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
+function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');
+ /* the game starts when the card is done (or tapped), so it never covers a live play */
+ const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};el.addEventListener('click',go);timer=setTimeout(go,2600);
+ el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:''].filter(Boolean).join(' · ')}</span>`;
+ $('stage').appendChild(el);
+ setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${v.n}!`:`Welcome to ${v.n}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa'),600)}
+/* the PA announcer: the home team's first downs and scores, and a loud third down for the home defense */
+const one=m=>/ies$/.test(m)?m.replace(/ies$/,'y'):/[^s]s$/.test(m)?m.slice(0,-1):m;
+function paTick(){const g=E.g;if(!g||watchFast||!curV)return;const H=g.T[1],hm=H.t;
+ for(;paSeen<g.log.length;paSeen++){const l=g.log[paSeen];
+  if(l.kind==='td'&&/^TOUCHDOWN/.test(l.text)&&l.team===1)SFX.speak(`Touchdown, ${hm.m}!`,'pa');
+  else if(l.kind==='fg'&&l.team===1)SFX.speak(`The kick is good! ${hm.ab} ${H.pts}, ${g.T[0].t.ab} ${g.T[0].pts}.`,'pa')}
+ if(!curV.neutral&&H.fd>paFd[1]&&g.poss===1&&!g.over&&Math.random()<.6)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa');
+ paFd=[g.T[0].fd,H.fd];
+ if(!curV.neutral&&g.poss===0&&g.down===3&&!g.kick&&!g.over&&g.c3k!==g.ball+':'+g.togo){g.c3k=g.ball+':'+g.togo;F.rockCrowd(3);try{SFX.roar(.5)}catch(e){}if(Math.random()<.4)SFX.speak('Third down! Make some noise!','pa')}}
 /* halftime: the score, the numbers, and what's working, before the second half kicks off */
 function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),g=E.g,u=g.user,me=g.T[u],op=g.T[1-u],yd=t=>t.py+t.ry,ypc=t=>t.car?(t.ry/t.car).toFixed(1):'0.0';
  const keys=[];
@@ -222,7 +244,7 @@ function pick(pl,rd){
  $('aSnap').onclick=()=>F.snap();$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
  $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;E.coachPlay(pl);F.clear();next()};bindTO();
 }
-window.addEventListener('keydown',e=>{if(!chosen||F.phase!=='pre'||F.isCpu()||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;
+window.addEventListener('keydown',e=>{if(!chosen||F.phase!=='pre'||F.isCpu()||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'')||document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue'))return;
  if(e.key==='Enter'){F.snap();e.preventDefault()}
  else if((e.key==='f'||e.key==='F')&&$('pFlip')){$('pFlip').click();e.preventDefault()}
  else if((e.key==='m'||e.key==='M')&&$('pMot')){$('pMot').click();e.preventDefault()}});
@@ -231,14 +253,16 @@ const RTN={go:'Go',seam:'Seam',slant:'Slant',out:'Out',dig:'Dig',curl:'Curl',hit
 const RPOS={WR1:'WR',WR2:'WR',SL:'Slot',TE:'TE',RB:'RB'};
 let hotPos=null;
 function preSnap(pl){const pass=pl.k==='pass',used=F.motionUsed();hotPos=null;
- return `<div class="pre"><button id="pFlip" aria-pressed="${F.flipped()}">Flip: ${F.flipped()?'on':'off'}</button><button id="pMot"${used?' disabled':''}>${used?'Motion: done':'Motion'}</button>${pass?'<button id="pHot">Hot route</button>':''}</div><div id="hotBox"></div><p class="mrd" id="mrd">${used?'':'Motion sends the slot across. If a defender runs with him, it\'s man coverage.'}</p>`}
+ return `<div class="pre"><button id="pFlip" aria-pressed="${F.flipped()}">Flip: ${F.flipped()?'on':'off'}</button><button id="pMot"${used?' disabled':''}>${used?'Motion: done':'Motion'}</button>${pass?'<button id="pHot">Hot route</button>':''}</div><div id="hotBox"></div><p class="mrd" id="mrd">${used?(F.state.mread?mreadTxt(F.state.mread):'He\'s in motion. Watch who follows him...'):'Motion sends the slot across. If a defender runs with him, it\'s man coverage.'}</p>`}
+/* what the motion showed, kept in the panel even if you change the play afterward */
+const mreadTxt=r=>r.man?`<b>Man coverage.</b> #${esc(r.who.num)} ran with him. Crossers, slants and quick outs beat man.`:`<b>Zone.</b> Nobody followed him. Throw to the soft spots between defenders.`;
 function hotPaint(){const box=$('hotBox');if(!box)return;if(!hotPos){box.innerHTML='';return}
  const rs=F.receivers();
  box.innerHTML=`<div class="hotr">${rs.map((r,i)=>`<button data-hr="${r.pos}" class="${hotPos===r.pos?'on':''}${r.hot?' hot':''}"><b>${i+1}</b> #${r.num} ${RPOS[r.pos]}<small>${RTN[r.rn]||'Block'}</small></button>`).join('')}</div>`+
   (hotPos!==true&&hotPos?`<div class="hotr rt">${F.HOT.map(k=>`<button data-rt="${k}" class="${(rs.find(r=>r.pos===hotPos)||{}).rn===k?'on':''}">${RTN[k]}</button>`).join('')}</div>`:'<p class="mrd">Pick a receiver, then his new route.</p>')}
 function bindPre(pl,rd){const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
  if(fb)fb.onclick=()=>{F.setFlip(!F.flipped());fb.setAttribute('aria-pressed',String(F.flipped()));fb.textContent=`Flip: ${F.flipped()?'on':'off'}`;hotPaint()};
- if(mb)mb.onclick=()=>{if(!F.motion(r=>{const el=$('mrd');if(el&&chosen===pl)el.innerHTML=r.man?`<b>Man coverage.</b> #${esc(r.who.num)} ran with him. Crossers, slants and quick outs beat man.`:`<b>Zone.</b> Nobody followed him. Throw to the soft spots between defenders.`;hotPaint()}))return;
+ if(mb)mb.onclick=()=>{if(!F.motion(r=>{const el=$('mrd');if(el)el.innerHTML=mreadTxt(r);hotPaint()}))return;
   mb.disabled=true;mb.textContent='Motion: done';$('mrd').textContent='He\'s in motion. Watch who follows him...'};
  if(hb)hb.onclick=()=>{hotPos=hotPos?null:true;hb.setAttribute('aria-pressed',String(!!hotPos));hotPaint()};
  const box=$('hotBox');if(box)box.onclick=e=>{const a=e.target.closest('button[data-hr]'),b=e.target.closest('button[data-rt]');
@@ -276,7 +300,7 @@ function render(){
  const f=E.takeFlash();if(f>=0){const el=f?$('bH'):$('bA');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');const T=g.T[f];wipe(T.t,`${T.t.ab} ${T.pts}`)}
  else if(!g.over&&!g.kick&&lastPoss!==null&&lastPoss!==g.poss)wipe(g.T[g.poss].t,`${g.T[g.poss].t.ab} ball`);
  if(!g.kick)lastPoss=g.poss;
- momPaint(g);
+ momPaint(g);paTick();
  $('bQ').textContent=g.over?'Final':qName(g.q,g.ot);$('bC').textContent=g.over||g.ot?'':clockTxt(g.clock);
  $('dd').textContent=g.over||g.kick?'':`${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo}`;
  $('feed').innerHTML=g.log.slice(-80).reverse().map(l=>{
@@ -371,19 +395,20 @@ function boot(data){
  show(data&&data.cfg&&data.cfg.screen==='setup'?'setup':'menu');paintSetup();
 }
 /* ---------- settings: everything you can change, in one place ---------- */
-function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b><small>${sub}</small></div><div class="seg2">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(k==='snd'?String(SFX.on)===String(v):String(PREF[k])===String(v))}">${l}</button>`).join('')}</div></div>`;
+function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b><small>${sub}</small></div><div class="seg2">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(k==='snd'?String(SFX.on)===String(v):k==='voice'?String(SFX.voice)===String(v):String(PREF[k])===String(v))}">${l}</button>`).join('')}</div></div>`;
  document.getElementById('setList').innerHTML=
   row('Sound','Crowd, hits and whistles','snd',[[true,'On'],[false,'Off']])+
+  row('Voices','Play-by-play and the stadium announcer (your device\'s built-in voice; needs Sound on)','voice',[[true,'On'],[false,'Off']])+
   row('Passing','Aim it yourself, or tap a receiver and the throw leads him for you','aim',[[true,'Aim'],[false,'Tap']])+
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
-  row('Control a defender','Off: you call the defense and watch. Or take over one player on their snaps','dctl',[['off','Off'],['LB','LB'],['S','Safety'],['CB','Corner'],['DE','Edge']])+
+  row('Control a defender','Off: you call the defense and watch. Or take over one player on their snaps (turns on Watch your defense)','dctl',[['off','Off'],['LB','LB'],['S','Safety'],['CB','Corner'],['DE','Edge']])+
   row('Other team\'s plays','How fast they play out when you\'re on defense','cpu',[[1,'Normal'],[1.35,'Fast'],[1.8,'Faster']])+
   row('Tips','Show the first-time tips again','tipsreset',[['go','Reset']])}
 document.getElementById('mSet').addEventListener('click',()=>{paintSet();document.getElementById('setDlg').hidden=false});
 document.getElementById('setClose').addEventListener('click',()=>{document.getElementById('setDlg').hidden=true});
 document.getElementById('setList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
- if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl')PREF[k]=v;else PREF[k]=v==='true';
+ if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='voice'){SFX.voice=v==='true';if(SFX.voice)SFX.speak('Voices on.','pbp')}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl'){PREF[k]=v;if(v!=='off')PREF.wd=true}else PREF[k]=v==='true';
  savePref();F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);paintSet()});
 /* ---------- first-time tips: shown once each, the first time you need them ---------- */
 const TIPS={

@@ -39,6 +39,22 @@ window.SFX=(function(){
  function roar(k=1){const a=ctx();if(!a)return;crowd(k);if(amb){const t=a.currentTime;amb.g.gain.cancelScheduledValues(t);amb.g.gain.setTargetAtTime(amb.base*(1+k*1.6),t,.15);amb.g.gain.setTargetAtTime(amb.base,t+1.4*k,.9)}}
  /* how loud the crowd bed is: the home crowd gets louder when the home team has the momentum */
  function level(k){if(!amb||!ac)return;const nb=.028*Math.max(.3,Math.min(1.8,k));if(Math.abs(nb-amb.base)<.002)return;amb.base=nb;amb.g.gain.setTargetAtTime(nb,ac.currentTime,.8)}
- return {level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx()},
-  get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on&&ac)ac.suspend().catch(()=>{});else ctx()}};
+ /* voices: the browser's own speech voice calls the play-by-play, and a deeper, slower one is the stadium PA announcer.
+    Play-by-play lines replace each other (the newest call wins); PA lines wait their turn. Needs Sound on */
+ const SS=window.speechSynthesis;let von=true,vs=[],cur=null;try{von=localStorage.getItem('gd-voice')!=='off'}catch(e){}
+ function pickVoices(){if(!SS)return;const all=SS.getVoices().filter(v=>/^en/i.test(v.lang));if(!all.length)return;
+  const us=all.filter(v=>/en[-_]US/i.test(v.lang)),pool=us.length?us:all,pref=n=>pool.find(v=>n.test(v.name));
+  const a=pref(/Alex|Daniel|Aaron|Arthur|Google US English|Fred|David|Guy/)||pool[0],b=pool.find(v=>v!==a&&/Tom|Fred|Ralph|Reed|Rocko|Grandpa|Mark|Guy|Eddy/.test(v.name))||pool.find(v=>v!==a)||a;vs=[a,b]}
+ if(SS){pickVoices();try{SS.addEventListener('voiceschanged',pickVoices)}catch(e){SS.onvoiceschanged=pickVoices}}
+ function speak(text,who){if(!SS||!on||!von||!text)return;
+  const pa=who==='pa';
+  if(SS.speaking||SS.pending){if(!pa&&cur==='pbp')SS.cancel();else if(!pa&&cur==='pa')return;else if(pa&&cur==='pa'&&SS.pending)return}
+  const u=new SpeechSynthesisUtterance(text);if(!vs.length)pickVoices();const v=vs[pa?1:0];if(v)u.voice=v;
+  u.rate=pa?.88:1.12;u.pitch=pa?.72:1.02;u.volume=pa?.95:1;cur=pa?'pa':'pbp';u.onend=()=>{if(!SS.pending&&!SS.speaking)cur=null};
+  try{SS.speak(u)}catch(e){}}
+ function hush(){if(SS)try{SS.cancel()}catch(e){}cur=null}
+ /* iPhone only lets a page speak after a tap: say nothing once on the first tap */
+ function voiceUnlock(){if(!SS)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
+ return {speak,hush,voiceUnlock,get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();voiceUnlock()},
+  get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on){hush();if(ac)ac.suspend().catch(()=>{})}else ctx()}};
 })();

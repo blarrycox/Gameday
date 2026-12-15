@@ -261,7 +261,7 @@ function playMine(){
  Store.save('check',L);
  const A=S.team(L,g.a),H=S.team(L,g.h);if(!g.neutral){H.o+=1;H.d+=1}
  const r=L.rtg&&!L.rtg.done?L.rtg:null,side=g.a===L.follow?0:1,bench=r&&!S.rtgStarts(L)?{side,r}:null;
- App.startGame({A,H,user:side,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,rtgName:L.rtg&&L.rtg.name,bench,season:{
+ App.startGame({A,H,site:g.neutral?(g.site||g.name||'Neutral site'):null,user:side,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,rtgName:L.rtg&&L.rtg.name,bench,season:{
   done(G){S.record(L,g,G);Store.save('auto',L);tab='week';openHub()},
   replay(){const x=Store.load('check');if(x)L=x;playMine()},
   quit(){openHub()}}});

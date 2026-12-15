@@ -153,7 +153,7 @@ function schedule(L){
 function sim(L,g){
  const s=L.s,H=team(L,g.h),A=team(L,g.a);
  if(!g.neutral){H.o+=1;H.d+=1}
- const qlen=900,G=E.newGame(A,H,{qlen,wx:g.wx,cold:isCold(g.h)});
+ const qlen=900,G=E.newGame(A,H,{qlen,wx:g.wx,cold:isCold(g.h),neutral:!!g.neutral});
  const r=L.rtg,side=r&&!r.done&&(g.a===r.team||g.h===r.team)?(g.a===r.team?0:1):-1,bench=side>=0&&!rtgStarts(L);
  if(side>=0&&!bench&&!r.starter)G.rtgIn='fill';
  let n=0;while(!G.over&&n++<5000){E.step();if(bench)rtgBench(G,side,r)}

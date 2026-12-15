@@ -309,11 +309,27 @@ Built in field.js / app.js / engine.js:
 - Balance after the build (similar to before): off5 cmp ~50%, INT ~9%, 18–20 yds per completion; drive.js zone 2.3–2.5, man 2.4–2.6, blitz 1.8–1.9, run 2.2–2.5, prevent 3.5–3.6 pts/drive; engine-stress ~24 pts/team; season-sim issues 0.
 - Tests: `tests/browser/deepqa.py` (flip, motion, hot route, punt wall, defender control). `wdqa.py` now hides the tips (it used to stall on the first tip card; same on the old code).
 
+### Presentation (Dec 15)
+- **Animated players** (`drawPlayer` in field.js, all canvas code): legs in team pants that stride with speed, arms that pump, reach for catches, punch on blocks, stiff-arm, carry the ball and wind up and throw (`p.throwT`), shoulder pads, the number on the back (kept upright), helmet with stripe, facemask cage and shine. Tackled carriers, sacked QBs and diving tacklers fall and lie out (`p.fall`, `p.dive` = {t, a}); a replay clears and restores them. Team kit adds `pant` and `glove` (`kit()`).
+- **Stadiums** (world.js `STAD`: name, nickname, capacity, look for all 138 schools; `SITEV`: bowl, playoff and title-game venues). Looks: Boise State blue turf (`blue`), Coastal Carolina teal (`teal`), Eastern Michigan gray (`gray`), Tennessee orange-and-white checkerboard end zones (`check`), LSU yard numbers every 5 (`five`). `Field.setVenue(v)` at game start (app.js `venueFor`: home stadium, a named neutral site from the hub's `site`, or a generic one). The crowd is two cached layers (sitting / on its feet, the band sways in the student section behind the end zone); `Field.rockCrowd(sec)` switches between them on big home plays and home-defense third downs. The crowd shows wherever the stands are on screen (behind the end zones; along the sidelines on wide screens).
+- **Welcome card**: "Welcome to Neyland Stadium · Capacity 101,915" over the field before the first play; the game starts after 2.6 s or a tap, so it never covers a live play.
+- **Voices** (sfx.js `SFX.speak(text,'pbp'|'pa')`, `hush`, `voice` setting saved as `gd-voice`): the browser's built-in speech voice calls the on-field captions (Field `hooks.call`), and a deeper, slower PA voice says the welcome, home touchdowns and field goals, home first downs ("That's another Volunteer... first down!") and "Third down! Make some noise!" (app.js `paTick`). No voices in sim-to-end or replays. Settings: Voices On/Off (needs Sound on). iPhone needs a first tap before it will speak (`SFX.unlock` handles it).
+- Test: `tests/browser/presqa.py [sizes] [home teams]` (welcome card text, live play screenshots, what was spoken, page errors).
+
+### Deeper football audit 1 (Dec 15)
+- **Blitz never got a sack** on the other team's QB (0 in hundreds of drop-backs; already true before this work): the CPU QB always threw before a Cover 0 blitz could arrive. His clock against Cover 0 is now 1.3–1.95 s (`cpuRun`, `st.qbT`), so a blitz gets home about 5% of the time; points per drive against the blitz stay about 2.0–2.3.
+- **The other team's formation jumped sideways at the snap** when it flipped (the flip happened inside `cpuRun`). It now flips in `setup()` when you're watching your defense (`info.dcall`), so you see it lined up the way it will run.
+- **The motion read disappeared** if you changed plays after motion; the panel now keeps it (`mreadTxt` in app.js).
+- **Neutral sites** (bowls, playoff, title games, neutral rivalry sites) no longer give the "home" team the crowd's momentum push (`newGame({neutral})`, `moTick`), in your games and simmed ones.
+- **Selected call hard to see** in dark team colors (Navy, Michigan...): selected play and defense buttons now get a yellow outline and underline (`.pb .on`).
+- **Momentum chip** moved lower so it doesn't sit on the play-by-play caption.
+- **Control a defender** now turns on "Watch your defense" when you pick a position (it did nothing without it).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
 The owner's exact request: "start on deeper football, then automatically start on presentation. after, do an audit of deeper football and fix all problems. then a second audit and fix all problems. then an audit of presentation and fix all problems, then a second audit and fix all problems. only give me a report after deeper football and presentation has been built and audited twice and fixed twice."
-Status: deeper football built Dec 15 (see section 4, "Deeper football"). Presentation and the four audits follow; their notes are in section 4 too.
+Status: deeper football and presentation built Dec 15 (see section 4, "Deeper football" and "Presentation"). The four audits follow; their notes are in section 4 too.
 
 **Deeper football (field.js / app.js / engine.js)**
 1. **Pre-snap motion:** a Motion button between picking a play and the snap. The slot (or another receiver) jogs across the formation; if a defender runs with him it's man coverage, if nobody follows it's zone. Show the read on the field. His route starts from where the motion ends (routes are built in `setPlay` from each player's x, so shift them).

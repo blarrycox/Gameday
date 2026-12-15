@@ -33,7 +33,7 @@ function newGame(a,h,opt={}){
  for(const t of [a,h]){const base=t.rosterSrc||t.roster||roster(t);t.rosterSrc=base;t.roster=Object.assign({},base)}
  const T=[a,h].map(t=>({t,ro:roster(t),dq:dq(t),pts:0,qs:[0,0,0,0,0],fd:0,py:0,cmp:0,att:0,ry:0,car:0,to:0,sk:0,pl:{}}));
  const first=R()<.5?0:1,qlen=opt.qlen||900;
- g={mo:0,moT:-1,inj:[],hurry:false,dcall:'zone',diff:opt.diff??2,wx:opt.wx||'clear',cold:!!opt.cold,tos:[3,3],lastRun:0,T,poss:first,ball:25,down:1,togo:10,q:1,clock:qlen,qlen,ot:0,otPoss:0,otFirst:0,over:false,log:[],kick:true,kickTo:first,first,user:opt.user??null};
+ g={mo:0,moT:-1,neutral:!!opt.neutral,inj:[],hurry:false,dcall:'zone',diff:opt.diff??2,wx:opt.wx||'clear',cold:!!opt.cold,tos:[3,3],lastRun:0,T,poss:first,ball:25,down:1,togo:10,q:1,clock:qlen,qlen,ot:0,otPoss:0,otFirst:0,over:false,log:[],kick:true,kickTo:first,first,user:opt.user??null};
  add(`${a.n} at ${h.n}. ${T[first].t.n} receives the opening kickoff.`,'info');
  return g;
 }
@@ -45,7 +45,7 @@ const off=()=>g.T[g.poss], def=()=>g.T[1-g.poss], edge=()=>(off().t.o-def().t.d)
    It gives a small edge on every snap the sim runs and steadies (or rattles) your quarterback's throws */
 function momOf(ti){return g?(ti===1?g.mo:-g.mo)/100:0}
 function swing(ti,amt){const b=g.mo;g.mo=clamp(g.mo+(ti===1?amt:-amt),-100,100);if(Math.abs(g.mo)>=45&&Math.abs(b)<45&&Math.sign(g.mo)===(ti===1?1:-1))g.moT=ti}
-function moTick(){g.mo=g.mo*.985+.15}
+function moTick(){g.mo=g.mo*.985+(g.neutral?0:.15)}
 /* penalties: a few flags a game; offense holding/false start, defense offsides/pass interference */
 function flag(){const o=off(),d=def(),x=R();let t,y,fd=false,on;
  if(x<.3){on=o;y=-5;t='False start'}else if(x<.62){on=o;y=-10;t='Holding'}else if(x<.8){on=d;y=5;t='Offsides'}else{on=d;y=15;fd=true;t='Pass interference'}
