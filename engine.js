@@ -1,6 +1,8 @@
 /* Game engine: teams, rosters, game state, CPU-simmed plays, and the resolver for snaps the user plays. */
 window.CFB=(function(){
 const TEAMS=window.FBS.teams;
+/* made-up players only: never a real, well-known name */
+const REAL_N=new Set(["Aaron Jones", "Aaron Rodgers", "Adrian Peterson", "Aidan Hutchinson", "Anthony Richardson", "Arch Manning", "Archie Griffin", "Ashton Jeanty", "Austin Davis", "Baker Mayfield", "Barry Sanders", "Bijan Robinson", "Bo Jackson", "Bo Nix", "Breece Hall", "Brian Thomas", "Brock Bowers", "Brock Purdy", "Bryce Young", "Cade Klubnik", "Caleb Williams", "Calvin Johnson", "Cam Newton", "Cam Ward", "Carson Beck", "Carson Palmer", "Charles Woodson", "Chase Young", "Chris Davis", "Chris Johnson", "Chris Olave", "Christian McCaffrey", "Cooper Kupp", "Dak Prescott", "Davante Adams", "David Johnson", "De'Von Achane", "DeVonta Smith", "Derek Stingley", "Derrick Henry", "Desmond Howard", "Dillon Gabriel", "Doug Flutie", "Drake London", "Drake Maye", "Drew Brees", "Eddie George", "Eli Manning", "Garrett Nussmeier", "Garrett Wilson", "Herschel Walker", "Ja'Marr Chase", "Jahmyr Gibbs", "Jalen Hurts", "Jalen Milroe", "Jameis Winston", "James Cook", "Jason White", "Jaxson Dart", "Jayden Daniels", "Jaylen Waddle", "Jeremiah Smith", "Joe Burrow", "Joey Bosa", "Johnny Manziel", "Jonathan Taylor", "Jordan Addison", "Jordan Love", "Jordan Travis", "Josh Allen", "Josh Jacobs", "Justin Fields", "Justin Herbert", "Justin Jefferson", "Kenneth Walker", "Kenny Hill", "Kenny Pickett", "Kevin White", "Kyle Hamilton", "Kyle Pitts", "Kyle Trask", "Kyler Murray", "Lamar Jackson", "Mac Jones", "Malik Nabers", "Malik Willis", "Marcus Allen", "Marcus Mariota", "Mark Ingram", "Marvin Harrison", "Matt Leinart", "Micah Parsons", "Michael Penix", "Michael Pittman", "Michael Thomas", "Mike Davis", "Mike Evans", "Myles Garrett", "Najee Harris", "Nick Bosa", "Omarion Hampton", "Patrick Mahomes", "Patrick Surtain", "Peyton Manning", "Quinn Ewers", "Rashad Jennings", "Reggie Bush", "Ricky Williams", "Robert Griffin", "Rome Odunze", "Russell Wilson", "Ryan Williams", "Sam Bradford", "Sam LaPorta", "Saquon Barkley", "Shedeur Sanders", "Tee Higgins", "Tim Tebow", "Tom Brady", "Travis Etienne", "Travis Hunter", "Trevor Lawrence", "Trey Lance", "Trey McBride", "Troy Smith", "Tua Tagovailoa", "Tyler Davis", "Tyler Johnson", "Tyler Lockett", "Tyler Warren", "Vince Young", "Will Anderson", "Will Levis", "Zach Wilson"]);
 const FIRST=['Jaylen','Marcus','Tyler','Caleb','DeShawn','Bryce','Jalen','Trey','Cam','Malik','Drew','Isaiah','Kendrick','Brady','Zion','Elijah','Tre','Jordan','Xavier','Carson','Darius','Quinn','Mason','Nico','Amari','Garrett','Jace','Kobe','Roman','Devin','Tavion','Luke','Micah','Rashad','Colby','Jamarion'];
 const LAST=['Carter','Webb','Johnson','Mitchell','Brooks','Hayes','Coleman','Price','Foster','Reed','Sanders','Bennett','Woods','Rhodes','Harper','Dawson','Fields','Moss','Pruitt','Lewis','Banks','Holloway','Stokes','Tatum','Gaines','Boone','Whitfield','Ellis','Kirby','Lockett','Mayfield','Odom','Guidry','Thibodeaux','Hebert','Washington'];
 const POS=['QB','RB','RB2','WR1','WR2','SL','TE','K','P','DE1','DT1','DT2','DE2','LB1','LB2','NB','CB1','CB2','S1','S2'];
@@ -17,7 +19,7 @@ function roster(t){
  if(rosters[t.id])return rosters[t.id];
  const r=seeded(hash(t.id+'2026')),used=new Set(),nums=new Set(),pk=a=>a[Math.floor(r()*a.length)];
  const out={};
- for(const p of POS){let n;do{n=pk(FIRST)+' '+pk(LAST)}while(used.has(n));used.add(n);
+ for(const p of POS){let n;do{n=pk(FIRST)+' '+pk(LAST)}while(used.has(n)||REAL_N.has(n));used.add(n);
   const [lo,hi]=NUMS[p];let k;do{k=lo+Math.floor(r()*(hi-lo+1))}while(nums.has(k));nums.add(k);
   out[p]={name:n,num:k}}
  return rosters[t.id]=out;
@@ -189,6 +191,8 @@ function play(opt){
  for(const k of ['DE1','DE2']){const a=arc(d.t,k);if(a==='Speed rusher')m.sack+=.006;else if(a==='Power rusher')m.run-=.12}
  for(const k of ['CB1','CB2']){const a=arc(d.t,k);if(a==='Man to man')m.cmp-=.012;else if(a==='Zone')m.int+=.0015}
  const qa=arc(o.t,'QB');if(qa==='Pocket passer')m.cmp+=.015;else if(qa==='Field general')m.sack-=.004;
+ /* the quarterback himself: a great one completes more, throws fewer picks, takes fewer sacks and makes bigger plays */
+ const qd=Math.max(-2,Math.min(2.2,(ovr(o.t,'QB')-71)/10));
  if(g.ot>=3){const ok=R()<.46+.05*e;if(ok)scoreFor(g.poss,2);add(`${sh(QB)} two-point try ${ok?'is GOOD':'is stopped'}.`,ok?'td':'to');return endOTPoss()}
  if(g.down===4&&!(opt&&opt.go)){const c=fourthCall();if(c!=='go')return doFourth(c,pre)}
  if(!g.ot&&R()<.055)return flag();
@@ -202,18 +206,18 @@ function play(opt){
  const rz=g.ball>=80;
  if(R()<pass){
   const qb=P(o,QB,'QB');
-  if(R()<.05-.01*e+m.sack*.8){y=-Math.round(rand(3,10));o.sk++;const sp=dstat(SKW,'sk');txt=`${sh(QB)} sacked by ${sh(nm(d.t,sp))} for a loss of ${-y}.`}
+  if(R()<.05-.01*e-.003*qd+m.sack*.8){y=-Math.round(rand(3,10));o.sk++;const sp=dstat(SKW,'sk');txt=`${sh(QB)} sacked by ${sh(nm(d.t,sp))} for a loss of ${-y}.`}
   else{
    o.att++;qb.att++;
-   if(R()<.024-.005*e+m.int){
+   if(R()<Math.max(.006,.024-.005*e-.0025*qd+m.int)){
     qb.int++;o.to++;const ry=Math.round(rand(0,25)),ip=dstat(INTW,'dint');
     add(`${pre} · ${sh(QB)} pass INTERCEPTED by ${sh(nm(d.t,ip))}, returned ${ry} yards.`,'to');
     change(100-(g.ball+Math.round(rand(8,22)))+ry);useClock(secs);return;
    }
    const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
-   if(R()<.655+.045*e+m.cmp+(tb.cmp||0)){
+   if(R()<.655+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
     const rn=nm(o.t,tg);
-    y=Math.round(Math.max(1,norm(7+1.3*e,6)));if(R()<.09+.02*e+m.big+(tb.big||0))y+=Math.round(rand(12,50));
+    y=Math.round(Math.max(1,norm(7+1.3*e+.3*qd,6)));if(R()<.09+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
     if(rz&&R()<.33+.03*e)y=100-g.ball;
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;

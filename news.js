@@ -18,9 +18,9 @@ function leaders(TT){const pl=Object.entries(TT.pl||{});const top=(k)=>pl.filter
   wr:wr&&{n:wr[0],y:wr[1].recy,td:wr[1].rtd2||0,rec:wr[1].rec||0},dv:dv&&dv[2]>0&&{n:dv[0],tk:dv[1].tk||0,sk:dv[1].sk||0,int:dv[1].dint||0}}}
 const sur=n=>n.split(' ').slice(-1)[0];
 function lineQB(q){return `${q.n} threw for ${f(q.y)} yards${q.td?` and ${q.td} touchdown${q.td>1?'s':''}`:''}${q.int?`, with ${q.int} interception${q.int>1?'s':''}`:''}`}
-function lineRB(r){return `${r.n} ran for ${f(r.y)} yards${r.td?` and ${r.td} score${r.td>1?'s':''}`:''} on ${r.car} carries`}
+function lineRB(r){return `${r.n} ran for ${f(r.y)} yards${r.td?` and ${r.td} score${r.td>1?'s':''}`:''} on ${r.car} ${(r.car)===1?'carry':'carries'}`}
 function lineWR(w){return `${w.n} caught ${w.rec} passes for ${f(w.y)} yards${w.td?` and ${w.td} touchdown${w.td>1?'s':''}`:''}`}
-function lineDV(d){const bits=[];if(d.tk)bits.push(`${d.tk} tackles`);if(d.sk)bits.push(`${d.sk} sack${d.sk>1?'s':''}`);if(d.int)bits.push(`${d.int} interception${d.int>1?'s':''}`);return `${d.n} led the defense with ${bits.join(', ')}`}
+function lineDV(d){const bits=[];if(d.tk)bits.push(`${d.tk} tackle${(d.tk)===1?'':'s'}`);if(d.sk)bits.push(`${d.sk} sack${d.sk>1?'s':''}`);if(d.int)bits.push(`${d.int} interception${d.int>1?'s':''}`);return `${d.n} led the defense with ${bits.join(', ')}`}
 
 /* ---------- after every game ---------- */
 function game(L,g,G){
@@ -101,8 +101,8 @@ function recruits(L){const rc=L.rc;if(!rc||!rc.pool)return;const D=window.Dyn;le
   if(mine&&r.st>=3)push(L,{type:'social',h:`@${ab(r.cm).replace(/[^A-Za-z]/g,'')}Nation`,b:pick([`${st} ${r.g} ${name} is IN! Welcome to ${ab(r.cm)}.`,`Big get. ${name} (${r.g}, ${r.hs}) commits to ${ab(r.cm)} ${st}`,`The class keeps growing: ${name}, ${r.st}-star ${r.g}.`]),tm:[r.cm],pri:2})})}
 /* ---------- injuries: stars out a month or more, and your starters ---------- */
 function injury(L,p,tid,w){const D=window.Dyn,mine=tid===L.follow,star=p.o>=86;if(!(star&&w>=4)&&!(mine&&w>=2))return;
- const name=D.nm(p),out=w>=20?'is out for the season':`will miss about ${w} weeks`;
- push(L,{type:'head',t:`${nm(tid)}'s ${name} ${w>=20?'out for the season':`out ${w} weeks`}`,b:`${nm(tid)} ${p.g} ${name} (${p.o} overall) ${out} with an injury.`,tm:[tid],pri:mine?3:2})}
+ const name=D.nm(p),out=w>=20?'is out for the season':`will miss about ${w} week${(w)===1?'':'s'}`;
+ push(L,{type:'head',t:`${nm(tid)}'s ${name} ${w>=20?'out for the season':`out ${w} week${(w)===1?'':'s'}`}`,b:`${nm(tid)} ${p.g} ${name} (${p.o} overall) ${out} with an injury.`,tm:[tid],pri:mine?3:2})}
 /* ---------- the offseason: coaching carousel and the NFL Draft ---------- */
 function carousel(L,log){const moves=log.filter(x=>x.from),fills=log.filter(x=>!x.from&&!x.coord||x.coord&&!log.some(y=>y.from===x.to));
  for(const m of moves.slice(0,6))push(L,{type:'head',t:`${nm(m.to)} hires ${m.n} away from ${nm(m.from)}`,b:`${nm(m.to)} hired ${m.n}, who went ${m.line} at ${nm(m.from)} last season.`,tm:[m.to,m.from],pri:2,ph:'off'});
@@ -117,7 +117,7 @@ function archive(L){const s=L.s;if(!s||!s.news||!s.news.length)return;const top=
 let samp;function sampler(){if(samp===undefined){samp=null;try{window.claude&&claude.use&&claude.use('sample').then(x=>{samp=x||null}).catch(()=>{samp=null})}catch(e){samp=null}}return samp}
 function storyPrompt(it,L){const x=it.facts||{},q=v=>v?JSON.stringify(v):'none';
  return `You are a college football beat writer for a fictional video game league. Write a game story of about 220 words: a headline on the first line, then 3 or 4 short paragraphs. Use only these facts; do not invent quotes from real people, stats, injuries or names that are not listed. You may describe the atmosphere in general terms. Plain text, no markdown.
-Season ${L.s.year}. Winner: ${x.w} (${x.rw?'ranked No. '+x.rw:'unranked'}), ${x.ws} points, record now ${x.recW}. Loser: ${x.l} (${x.rl?'ranked No. '+x.rl:'unranked'}), ${x.ls} points, record now ${x.recL}. Site: ${x.site}. ${x.name?'Game: '+x.name+'.':''} ${x.riv?'Rivalry: '+x.riv+'.':''} ${x.comeback?'The winner trailed by '+x.comeback+' entering the fourth quarter.':''} ${x.ot?'Went to overtime.':''}
+Season ${L.s.year}. Winner: ${x.w} (${x.rw?'ranked No. '+x.rw:'unranked'}), ${x.ws} point${(x.ws)===1?'':'s'}, record now ${x.recW}. Loser: ${x.l} (${x.rl?'ranked No. '+x.rl:'unranked'}), ${x.ls} point${(x.ls)===1?'':'s'}, record now ${x.recL}. Site: ${x.site}. ${x.name?'Game: '+x.name+'.':''} ${x.riv?'Rivalry: '+x.riv+'.':''} ${x.comeback?'The winner trailed by '+x.comeback+' entering the fourth quarter.':''} ${x.ot?'Went to overtime.':''}
 Winner's leaders: passing ${q(x.lw&&x.lw.qb)}, rushing ${q(x.lw&&x.lw.rb)}, receiving ${q(x.lw&&x.lw.wr)}, defense ${q(x.lw&&x.lw.dv)}.
 Loser's leaders: passing ${q(x.ll&&x.ll.qb)}, rushing ${q(x.ll&&x.ll.rb)}, receiving ${q(x.ll&&x.ll.wr)}.`}
 async function story(it,L,onText){const sp=sampler();if(!sp)throw {code:'none'};const r=await sp(storyPrompt(it,L),{onText:onText?(e=>onText(e.text)):undefined,modelTier:'quick'});it.story=r.text;return r.text}

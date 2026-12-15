@@ -287,7 +287,7 @@ function box(){
   lead(t,'att',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.cmp}/${p.att}, ${p.py} yds, ${p.ptd} TD${p.int?', '+p.int+' INT':''}`),
   lead(t,'car',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.car} car, ${p.ry} yds${p.rtd?', '+p.rtd+' TD':''}`),
   lead(t,'recy',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.rec} rec, ${p.recy} yds${p.rtd2?', '+p.rtd2+' TD':''}`),
-  lead(t,'tk',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.tk} tackles${p.sk?', '+p.sk+' sacks':''}${p.dint?', '+p.dint+' INT':''}`),
+  lead(t,'tk',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.tk} tackle${(p.tk)===1?'':'s'}${p.sk?', '+p.sk+' sack'+(p.sk===1?'':'s'):''}${p.dint?', '+p.dint+' INT':''}`),
   lead(t,'sk',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.sk} sack${p.sk>1?'s':''}`),
   lead(t,'fga',(n,p)=>`<b>${esc(t.t.ab)}</b> ${esc(E.sh(n))}: ${p.fgm}/${p.fga} FG${p.lng?', long '+p.lng:''}`)
  ].filter(Boolean)).flat();
@@ -319,7 +319,7 @@ function final(){
  const g=E.g,[A,H]=g.T,w=A.pts>H.pts?A:H,l=w===A?H:A,you=g.user===null?null:g.T[g.user];
  acts('');$('call').innerHTML='';
  const m=w.pts-l.pts,head=you?(you===w?'Win it. Book it.':'Tough one. Run it back?'):
-  l.pts===0?`${w.t.n} shuts out ${l.t.n}`:m<=3?`${w.t.n} survives`:m>=21?`${w.t.n} rolls`:`${w.t.n} wins`;
+  l.pts===0?`${w.t.n} shuts out ${l.t.n}`:m<=3?`${w.t.n} survives`:m>=21?`${w.t.n} rolls`:`${w.t.n} win${(w.t.n)===1?'':'s'}`;
  const pg=potg(g,w);
  const d=document.createElement('div');d.className='fin';d.style.setProperty('--fa',A.t.c);d.style.setProperty('--fh',H.t.c);
  d.innerHTML=`<div class="fwrap">

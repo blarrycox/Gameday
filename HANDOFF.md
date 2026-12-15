@@ -279,6 +279,16 @@ Owner's choices: start at signing day, you call your own plays, earn the job at 
 - **Transfer portal** (once per career, after a season): 5 schools matched to your overall, with their returning QB. **Declare early** after your junior year if you're 84+. **Draft night** after your senior year (or when you declare): your pick from overall, awards and production (`rtgDraft`), with an NFL team and a reveal.
 - **Tests:** /tmp/s2qa.py and /tmp/s2b.py (browser: high school, visits, suit up, 4th down, ceremony, portal, transfer, declare, draft), /tmp/bench.js and /tmp/fill.js (node: garbage time, spot starts). All repo tests and every older browser script pass (older scripts were updated for the new high school step and tips).
 
+### Content and logic audit fixes (Dec 14, evening)
+- **Road to Glory progression slowed.** Practice gains are smaller and taper near the top (`rtgPractice`); offseason growth tapers above 85 and gives a little extra for real snaps (`rtgOffseason`). A 5-star who starts ends around 92; a 4-star around 87; a 3-star around 82. Weeks you sim without picking a focus practice your weakest area automatically (`rtgAuto` in `step`).
+- **The quarterback's own rating drives passing in sims** (engine `play()`: `qd` from the QB's overall, centered at 71, the league's median starter): completion rate, picks, sacks, yards per catch and big plays. A 95 at Alabama averages about 5,000 yds and 54 TD; at UL Monroe about 3,900 and 33 (a 75 there: about 3,200 and 22). League scoring is unchanged (engine-stress ~24.6 pts/team at 15-min quarters).
+- **Trophy case timing:** `rtgCard` closes out the season (`rtgSeasonEnd`) before it draws, so the new row and trophies show right away. The Heisman ceremony also opens the season-end envelope (`L.s.heis`). Your season line shows on the card as a backup too.
+- **Awards spread out:** best-at-position awards (O'Brien, Unitas, Doak Walker, Biletnikoff, Mackey) use `posv` (team success counts about a third as much as for the Heisman), linemen and defenders lean less on team record, and Power 4 / Notre Dame players get a small schedule bump on every ballot. The national champion now wins about 2-6 of 19, not 8+.
+- **Recruiting:** each AI program now leads for about one class worth of recruits (its open spots), so blue bloods no longer show 150 commits. When the staff recruits for you, it only chases as many recruits as its hours can work (about 20 hours each); light mode uses its full 0.95 pitch. LSU/Alabama staff classes now rank about 2nd-12th; UL Monroe's about 30th-50th.
+- **Schedule:** a team never gets a 13th regular-season game unless it's at Hawai'i (the real exemption).
+- **Text:** counts read "1 sack", "1 tackle", "1 week" and so on; "an 81-rated"; How to Play covers Road to Glory and the stiff arm; the Road to Glory menu card matches the others; "New career" button in the menu footer.
+- **Made-up names only:** `REAL` (dynasty.js) and `REAL_N` (engine.js) block well-known real player names (Bryce Young, Lamar Jackson and others); a match gets a different last name.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

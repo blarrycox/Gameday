@@ -8,7 +8,7 @@ const n0=x=>x||0,f=n=>n0(n).toLocaleString('en-US');
 function pool(L){
  const s=L.s,out=[];
  for(const t of F.teams){const u=D().lineup(L,t.id),st=s.stats[t.id]||{},r=s.rec[t.id],rk=S().rankOf(L,t.id),seen=new Set();
-  const tf=.65+r.w/24+(rk&&rk<=10?.15:rk?.07:0);
+  const tf=.65+r.w/24+(rk&&rk<=10?.15:rk?.07:0)+(F.P4.includes(t.conf)||t.id==='nd'?.05:-.05);
   for(const [slot,p] of Object.entries(u)){if(p.walk||seen.has(p.id))continue;seen.add(p.id);out.push({p,slot,tid:t.id,conf:t.conf,q:st[D().nm(p)]||{},tf,o:p.o})}
   /* road to glory: your quarterback is on the ballot with the stats he put up */
   if(L.rtg&&L.rtg.team===t.id&&st[L.rtg.name]){const r=L.rtg;out.push({p:{id:'rtg',g:'QB',o:Math.round(r.ovr),y:r.yr||1,rtgName:r.name,aw:[]},slot:'QB',tid:t.id,conf:t.conf,q:st[r.name],tf,o:Math.round(r.ovr)})}}
@@ -19,8 +19,10 @@ function heis(x){const q=x.q,g=x.p.g;let v;
  else if(g==='RB')v=n0(q.ry)/18+n0(q.rtd)*4+n0(q.recy)/22+n0(q.rtd2)*4;
  else if(g==='WR'||g==='TE')v=n0(q.recy)/15+n0(q.rtd2)*5+(g==='TE'?40:0);
  else return 0;return v*x.tf}
-const dsc=x=>{const q=x.q;return (n0(q.sk)*6+n0(q.tk)*.45+n0(q.dint)*8)*(.8+x.tf*.3)+x.o*.6};
-const ol=x=>x.o*1.2+x.tf*18;
+/* best-at-his-position awards: the player's numbers lead, team success counts about a third as much as for the Heisman */
+const posv=x=>heis(x)/x.tf*(1+(x.tf-1)*.35);
+const dsc=x=>{const q=x.q;return (n0(q.sk)*6+n0(q.tk)*.45+n0(q.dint)*8)*(.9+x.tf*.12)+x.o*.6};
+const ol=x=>x.o*1.2+x.tf*7;
 const kk=x=>{const q=x.q;return n0(q.fgm)*2-(n0(q.fga)-n0(q.fgm))*3+n0(q.lng)*.15+x.o*.3};
 const pp=x=>{const q=x.q;return q.pnt?(q.pyd/q.pnt)*3+x.o*.2:x.o*.3};
 function score(x){const g=x.p.g;return g==='QB'||g==='RB'||g==='WR'||g==='TE'?heis(x):g==='OL'?ol(x):g==='K'?kk(x):g==='P'?pp(x):dsc(x)}
@@ -31,7 +33,7 @@ function line(x){const q=x.q,g=x.p.g;
  if(g==='OL')return `${x.o} overall · ${S().pct(L0.s.rec[x.tid])>=.75?'anchored a winner':'started every week'}`;
  if(g==='K')return `${n0(q.fgm)}/${n0(q.fga)} FG, long ${n0(q.lng)}`;
  if(g==='P')return q.pnt?`${(q.pyd/q.pnt).toFixed(1)} yds per punt`:'';
- return `${n0(q.tk)} tackles, ${n0(q.sk)} sacks, ${n0(q.dint)} INT`}
+ return `${n0(q.tk)} tackle${(n0(q.tk))===1?'':'s'}, ${n0(q.sk)} sack${(n0(q.sk))===1?'':'s'}, ${n0(q.dint)} INT`}
 let L0=null;
 const fmt=x=>x?{nm:x.p.rtgName||D().nm(x.p),tid:x.tid,pos:x.p.g==='DL'?grp(x):x.p.g,line:line(x),pid:x.p.id}:null;
 const top=(xs,fn,noise=0)=>xs.map(x=>[x,fn(x)*(1+(noise?(R()-.5)*noise:0))]).sort((a,b)=>b[1]-a[1]).map(a=>a[0]);
@@ -43,13 +45,13 @@ function season(L){L0=L;const all=pool(L),gp=all.filter(x=>n0(x.q.gp)>=6||['OL']
  const out=[{k:'heisman',n:'Heisman Trophy',d:'Most outstanding player',win:fmt(H[0]),fin:H.slice(0,4).map(fmt)},
   A('maxwell','Maxwell Award','Best all-around player',top(off.slice().sort((a,b)=>heis(b)-heis(a)).slice(0,6),heis,.35)),
   A('camp','Walter Camp Award','Player of the year',top(off.slice().sort((a,b)=>heis(b)-heis(a)).slice(0,6),heis,.35)),
-  A('obrien',"Davey O'Brien Award",'Best quarterback',top(by('QB'),heis)),
-  A('unitas','Johnny Unitas Golden Arm','Best senior quarterback',top(by('QB').filter(sr),heis)),
-  A('walker','Doak Walker Award','Best running back',top(by('RB'),heis)),
-  A('bilet','Biletnikoff Award','Best receiver',top(by('WR'),heis)),
-  A('mackey','John Mackey Award','Best tight end',top(by('TE'),heis)),
-  A('outland','Outland Trophy','Best interior lineman',top(gp.filter(x=>x.p.g==='OL'||x.slot.startsWith('DT')),x=>x.p.g==='OL'?ol(x):dsc(x)*.9,.06)),
-  A('rimington','Rimington Trophy','Best center',top(gp.filter(x=>x.slot==='OL3'),ol,.05)),
+  A('obrien',"Davey O'Brien Award",'Best quarterback',top(by('QB'),posv,.12)),
+  A('unitas','Johnny Unitas Golden Arm','Best senior quarterback',top(by('QB').filter(sr),posv,.12)),
+  A('walker','Doak Walker Award','Best running back',top(by('RB'),posv,.12)),
+  A('bilet','Biletnikoff Award','Best receiver',top(by('WR'),posv,.12)),
+  A('mackey','John Mackey Award','Best tight end',top(by('TE'),posv,.12)),
+  A('outland','Outland Trophy','Best interior lineman',top(gp.filter(x=>x.p.g==='OL'||x.slot.startsWith('DT')),x=>x.p.g==='OL'?ol(x):dsc(x)*.9,.1)),
+  A('rimington','Rimington Trophy','Best center',top(gp.filter(x=>x.slot==='OL3'),ol,.08)),
   A('bednarik','Chuck Bednarik Award','Defensive player of the year',top(def,dsc,.08)),
   A('nagurski','Bronko Nagurski Trophy','Best defensive player',top(def,dsc,.12)),
   A('butkus','Butkus Award','Best linebacker',top(by('LB'),dsc,.05)),

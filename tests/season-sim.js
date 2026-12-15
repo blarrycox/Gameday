@@ -9,7 +9,7 @@ for(let y=0;y<N;y++){
  const s=L.s;
  // check schedule: every team 11-12 games, no dup, no self
  const cnt={};for(const g of s.games){cnt[g.a]=(cnt[g.a]||0)+1;cnt[g.h]=(cnt[g.h]||0)+1;if(g.a===g.h)issues.push('self game')}
- for(const t of F.teams)if(!(cnt[t.id]>=11&&cnt[t.id]<=12))issues.push('games '+t.id+' '+cnt[t.id]);
+ for(const t of F.teams)if(!(cnt[t.id]>=11&&cnt[t.id]<=(t.id==='haw'?13:12)))issues.push('games '+t.id+' '+cnt[t.id]);
  let guard=0;while(s.phase!=='done'&&guard++<40)S.advance(L);
  if(s.phase!=='done')issues.push('season did not finish '+s.phase);
  champs[s.champ]=(champs[s.champ]||0)+1;

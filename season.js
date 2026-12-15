@@ -133,7 +133,10 @@ function schedule(L){
    addG(a,opts[0],null)}
  }
  /* rare leftovers: give a short team a game against someone with room for a 13th (like Hawai'i's exemption) */
- for(const t of F.teams){if(count[t.id]>=12)continue;const o=shuffle(F.teams.filter(x=>x.conf!==t.conf&&x.id!==t.id&&!has.has(key(t.id,x.id))).map(x=>x.id)).sort((a,b)=>count[a]-count[b])[0];if(o)addG(t.id,o,null)}
+ for(const t of F.teams){if(count[t.id]>=12)continue;
+  /* the real rule: a 13th game is allowed for a team that plays at Hawai'i, so the leftover goes to Honolulu first */
+  if(t.id!=='haw'&&F.byId.haw&&count.haw<13&&!has.has(key(t.id,'haw'))){games.push({a:t.id,h:'haw',conf:null,type:'reg'});count[t.id]++;count.haw++;has.add(key(t.id,'haw'));continue}
+  const o=shuffle(F.teams.filter(x=>x.conf!==t.conf&&x.id!==t.id&&count[x.id]<12&&!has.has(key(t.id,x.id))).map(x=>x.id)).sort((a,b)=>count[a]-count[b])[0];if(o)addG(t.id,o,null)}
  /* weeks: non-conference first, then conference */
  const busy={};let maxW=0;
  const SITES={'ou|tex':'Cotton Bowl, Dallas','fla|uga':'Jacksonville','army|navy':'Neutral site'};
