@@ -43,7 +43,7 @@ function init(L,o){
  for(const t of F.teams){L.ros[t.id]=genRoster(L,t.p);L.coaches[t.id]={n:coachName(),y:ri(8)};L.aisec[t.id]=60}
  L.coach={name:o.coachName||'Coach',start:L.year,hist:[],troph:[],sec:70,tenure:0,teams:[o.follow]};
  L.coaches[o.follow]={n:L.coach.name,y:0,me:true};
- L.staff={oc:newCoord('oc',2+ri(3)),dc:newCoord('dc',2+ri(3))};
+ {const pr=F.byId[o.follow].p,l=()=>Math.round(clamp(1.5+pr/30+norm(0,.8),1,5));L.staff={oc:newCoord('oc',l()),dc:newCoord('dc',l())}}
 }
 /* ---------- eligibility: 2026 rule (5 seasons in 5 years) or classic (4 seasons + a redshirt year) ---------- */
 const maxY=L=>5;
@@ -97,7 +97,7 @@ const INJT={1:['Ankle sprain','Bruised shoulder','Tight hamstring','Concussion p
 const injBand=w=>w>=20?20:w>=4?4:w>=2?2:1;
 const prone=p=>(p.ih||0)>=2;
 function hurt(L,p,tid,w,type){
- p.inj=w;p.injT=type||INJT[injBand(w)][ri(INJT[injBand(w)].length)];p.ih=(p.ih||0)+1;p.rush=0;
+ p.inj=w;p.se=w>=20?1:0;p.injT=type||INJT[injBand(w)][ri(INJT[injBand(w)].length)];p.ih=(p.ih||0)+1;p.rush=0;
  /* a season-ending injury can cost a step */
  if(w>=20){const lo=1+ri(3);p.o=Math.max(35,p.o-lo);p.p=Math.max(p.o,p.p-ri(3));p.lost=lo}
  if(window.News)try{News.injury(L,p,tid,w)}catch(e){}
@@ -116,7 +116,7 @@ function injuries(L,g,G){const news=[],me=L.follow,mine=g.a===me||g.h===me;
   const n=hurt(L,p,tid,rollWeeks(p));if(n)news.push(n)}
  if(mine&&L.mode==='dynasty')moraleGame(L,g);
  return news}
-function heal(L){for(const id in L.ros)for(const p of L.ros[id])if(p.inj){p.inj--;if(!p.inj){p.injT0=p.injT;p.injT=null}}}
+function heal(L){for(const id in L.ros)for(const p of L.ros[id])if(p.inj){p.inj--;if(!p.inj){p.injT0=p.injT;p.injT=null;p.se=0}}}
 /* rush a player back: he plays now, but for the next two games he can re-injure it (and miss longer) */
 function canRush(p){return p.inj>0&&p.inj<=3&&!/^Re-injured/.test(p.injT||'')}
 function rushBack(L,pid){const p=L.ros[L.follow].find(x=>x.id===pid);if(!p||!canRush(p))return false;p.injT0=p.injT;p.inj=0;p.injT=null;p.rush=2;
@@ -137,13 +137,14 @@ function staffOf(L){const S=L.staff||{};fixC(S.oc);fixC(S.dc);return S}
 /* the money your AD gives you for the two coordinators, in $K a year */
 const budget=L=>Math.round((600+P(L,L.follow)*25)/50)*50;
 const payroll=(L,skip)=>{const S=staffOf(L);return ['oc','dc'].reduce((a,k)=>a+(k!==skip&&S[k]?S[k].pay:0),0)};
-const canPay=(L,side,amt)=>payroll(L,side)+amt<=budget(L);
-function staffBonus(L){const b={o:0,d:0},S=staffOf(L);if(S.oc)b.o=(S.oc.call-3)*.5;if(S.dc)b.d=(S.dc.call-3)*.5;return b}
-const recBonus=L=>{const S=staffOf(L);let h=0;for(const k of ['oc','dc'])if(S[k])h+=(S[k].rec-2)*3;return h};
-const devBonus=(L,g)=>{const S=staffOf(L),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return c?1+(c.dev-2)*.05:1};
+const canPay=(L,side,amt)=>amt<=150||payroll(L,side)+amt<=budget(L);/* a minimum-salary coach always fits */
+function staffBonus(L){const b={o:0,d:0},S=staffOf(L);if(S.oc)b.o=(S.oc.call-2)*.35;if(S.dc)b.d=(S.dc.call-2)*.35;return b}
+const recBonus=L=>{const S=staffOf(L);let h=0;for(const k of ['oc','dc'])if(S[k])h+=Math.round((S[k].rec-1)*2.5);return h};
+const devBonus=(L,g)=>{const S=staffOf(L),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return c?1+(c.dev-1.5)*.04:1};
 /* how your coordinators call it: the offense leans run or pass, the defense blitzes or sits back */
 function lean(L){const S=staffOf(L);return {p:S.oc?OSTY[S.oc.sty][1]:0,d:S.dc?S.dc.sty:'bal'}}
-function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(pr/24+norm(0,1),1,5))));return out}
+function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(1.5+pr/30+norm(0,1),1,5))));
+ if(!out.some(c=>canPay(L,side,c.pay))){const c=newCoord(side,1);c.pay=150;out.push(c)}return out}
 function hireCoord(L,side,c){if(!canPay(L,side,c.pay))return false;L.staff[side]={...c,y:0};return true}
 /* the offseason staff questions: expiring contracts (re-sign at a raise) and other schools trying to hire yours away */
 function staffAsks(L){const o=L.off||{},S=staffOf(L);return (o.asks||[]).filter(a=>!a.done&&S[a.side]&&S[a.side].n===a.n)}
@@ -413,7 +414,7 @@ const MOODS=[[85,'Fired up'],[65,'Happy'],[45,'Content'],[25,'Frustrated'],[0,'U
 const mood=p=>MOODS.find(m=>mor(p)>=m[0])[1];
 function moraleGame(L,g){askLapse(L);const me=L.follow,ros=L.ros[me],st=new Set(Object.values(lineup(L,me)).map(p=>p.id)),won=Season.winner(g)===me;
  const better={};for(const p of ros)if(st.has(p.id))better[p.g]=Math.min(better[p.g]??99,p.o);
- for(const p of ros){let d=won?1:-2;
+ for(const p of ros){let d=won?1:-1;
   if(p.inj)d=won?1:-1;
   else if(st.has(p.id))d+=1;
   else if(p.o>=65&&p.o>=(better[p.g]??99)-4)d-=5;/* good enough to play and not playing */
@@ -423,7 +424,7 @@ function moraleGame(L,g){askLapse(L);const me=L.follow,ros=L.ros[me],st=new Set(
  askCheck(L)}
 /* team chemistry: how your starters feel, worth a little on game day */
 function chem(L){const u=Object.values(lineup(L,L.follow)).filter(p=>!p.walk);return Math.round(avg(u.map(mor)))}
-const chemBonus=L=>L.mode==='dynasty'?clamp((chem(L)-75)/12,-1.5,1.5):0;
+const chemBonus=L=>L.mode==='dynasty'?clamp((chem(L)-72)/20,-1,1):0;
 /* an unhappy backup can ask to transfer during the season */
 function askCheck(L){const s=L.s;if(s.phase!=='reg'||s.week<3||s.week>s.regWeeks-2||(s.ask&&!s.ask.done))return;
  const st=new Set(Object.values(lineup(L,L.follow)).map(p=>p.id));
@@ -441,7 +442,7 @@ function askLapse(L,force){const a=L.s.ask;if(!a||a.done||(!force&&L.s.week<=a.w
 /* ---------- keeping your players: who might leave, why, and the meetings that can change his mind ---------- */
 function teamCtx(L,id){const s=L.s,r=s.rec[id],rk=Season.rankOf(L,id)||99;return {starters:new Set(Object.values(lineup(L,id)).map(p=>p.id)),contender:P(L,id)>=80||rk<=15,g6:F.G6.includes(F.byId[id].conf),wp:r.w/((r.w+r.l)||1)}}
 function morale(L,p,ctx){const why=[];let m=1;
- if(!ctx.starters.has(p.id)&&p.o>=70){m*=1.6;why.push('Buried on the depth chart')}
+ if(!ctx.starters.has(p.id)&&p.o>=70&&!p.inj){m*=1.6;why.push('Buried on the depth chart')}
  if(ctx.wp<.5){m*=1.3;why.push('Team is losing')}
  if(p.broken){m*=3;why.push('You broke your promise')}
  if(p.kept){m*=.6;why.push('You kept your promise')}
@@ -470,7 +471,7 @@ function departures(L){
   const tp=P(L,t.id),rec=L.s.rec[t.id],wp=rec.w/((rec.w+rec.l)||1),rk=Season.rankOf(L,t.id)||99,g6=F.G6.includes(F.byId[t.id].conf);
   const contender=tp>=80||rk<=15;
   for(const p of L.ros[t.id]){
-   p.inj=0;p.injT=null;p.rush=0;
+   p.inj=0;p.injT=null;p.rush=0;p.se=0;
    if(outOfElig(L,p)||(L.elig!=='classic'&&p.y===4&&R()<(p.o>=80?.7:.35))){pool.push([p,t.id]);if(t.id===me)o.grads.push(p);continue}
    if(usedSeasons(L,p)>=3&&R()<Math.max(p.o>=86?.75:p.o>=82?.45:p.o>=78?.15:0,star.has(t.id+'|'+nm(p))?.7:0)){pool.push([p,t.id]);if(t.id===me)o.draft.push(p);continue}
    const odds=t.id===me?riskOf(L,p,{starters,contender,g6,wp}):portalOdds(p,starters.has(p.id),contender,g6,wp);
