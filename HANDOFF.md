@@ -325,11 +325,17 @@ Built in field.js / app.js / engine.js:
 - **Momentum chip** moved lower so it doesn't sit on the play-by-play caption.
 - **Control a defender** now turns on "Watch your defense" when you pick a position (it did nothing without it).
 
+### Deeper football audit 2 (Dec 15)
+- **Motion path**: the motion man used to jog along the line and slide right through the tight end and tackle on his way across. He now crosses a step behind the line (`st.motion.ty = los - 2.6`), and motion always finishes within 4 s. Checked the man read flipped and unflipped: the defender who follows him ends up 0.6 yds away and the panel says MAN.
+- **Keyboard shortcuts** (Enter = hike, F = flip, M = motion) no longer fire while Settings / How to Play, a tip card or the stadium card is open.
+- Checked and fine: hot routes rebuild from the new spot after motion and flip; momentum swings fire on your own plays as well as simmed ones; the punt wall side and kickoff wall; balance (off5 cmp 51%, INT 8%; drive man 2.3, blitz ~2.1, zone ~2.5; returns ko 21 / punt 9).
+- Test fix: `b1qa.py` mistook the defense sheet's setting buttons for the play sheet when the other team got the ball first.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
 The owner's exact request: "start on deeper football, then automatically start on presentation. after, do an audit of deeper football and fix all problems. then a second audit and fix all problems. then an audit of presentation and fix all problems, then a second audit and fix all problems. only give me a report after deeper football and presentation has been built and audited twice and fixed twice."
-Status: deeper football and presentation built Dec 15 (see section 4, "Deeper football" and "Presentation"). The four audits follow; their notes are in section 4 too.
+Status: deeper football and presentation built Dec 15 (see section 4, "Deeper football" and "Presentation"). Deeper football audited twice (section 4). The two presentation audits follow; their notes are in section 4 too.
 
 **Deeper football (field.js / app.js / engine.js)**
 1. **Pre-snap motion:** a Motion button between picking a play and the snap. The slot (or another receiver) jogs across the formation; if a defender runs with him it's man coverage, if nobody follows it's zone. Show the read on the field. His route starts from where the motion ends (routes are built in `setPlay` from each player's x, so shift them).

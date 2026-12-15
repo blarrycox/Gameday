@@ -158,16 +158,18 @@ function receivers(){if(!st)return [];return ELIG.map(pos=>{const p=st.O.find(q=
 function motion(cb){if(!st||st.phase!=='pre'||!st.play||st.motion||st.mode==='ret')return false;
  const p=st.O.find(q=>q.pos==='SL'),C=COV[st.cov],mk2=C.man&&Object.keys(C.man).find(k=>C.man[k]==='SL'),fol=mk2?st.D.find(d=>d.pos===mk2):null;
  const tx=p.x>MID?MID-9.5:MID+9.5;
- st.motion={p,tx,dir:Math.sign(tx-p.x),fol,fx:fol?fol.x-p.x:0,cb,done:false,t:0,x0:p.x,bump:st.D.filter(d=>!d.dl&&d!==fol).map(d=>[d,d.x])};
+ st.motion={p,tx,ty:Math.min(p.y,st.los-2.6),dir:Math.sign(tx-p.x),fol,fx:fol?fol.x-p.x:0,cb,done:false,t:0,x0:p.x,bump:st.D.filter(d=>!d.dl&&d!==fol).map(d=>[d,d.x])};
  st.mread=null;sfx('whistle',.2);return true}
 function premotion(dt){const M=st.motion;if(!M||M.done)return;M.t+=dt;const p=M.p;
- moveTo(p,M.tx,p.y,7.6,dt,26);
+ /* he crosses a step behind the line, so he never runs into the tight end or a tackle */
+ moveTo(p,M.tx,M.ty,7.6,dt,26);
  const k=clamp(Math.abs(p.x-M.x0)/Math.max(1,Math.abs(M.tx-M.x0)),0,1);
  /* man: his defender runs with him, a step inside. Zone: the second level just bumps over a yard or so */
  if(M.fol)moveTo(M.fol,p.x+M.fx*(1-k)+(-M.dir)*.6*k,M.fol.y,8,dt);
  for(const [d,x0] of M.bump)moveTo(d,x0+M.dir*(d.pos[0]==='L'?1.4:d.pos[0]==='S'?.8:0)*k,d.y,3,dt);
  buildRoutes();
- if(Math.abs(p.x-M.tx)<.25&&hyp(p.vx,p.vy)<.6)endMotion()}
+ if(hyp(p.x-M.tx,p.y-M.ty)<.25&&hyp(p.vx,p.vy)<.6)endMotion();
+ else if(M.t>4)endMotion()}
 function endMotion(keepV){const M=st.motion;if(!M||M.done)return;M.done=true;
  const man=!!M.fol;st.mread={man,txt:man?`MAN · #${M.fol.num} RAN WITH HIM`:'ZONE · NOBODY FOLLOWED',who:M.fol,t:0};
  if(st.phase==='pre'&&!keepV){for(const q of [M.p].concat(M.fol?[M.fol]:[]))q.vx=q.vy=0;buildRoutes()}
