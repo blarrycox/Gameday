@@ -298,6 +298,24 @@ Owner's choices: start at signing day, you call your own plays, earn the job at 
 
 ## 5. What the owner wants next (roadmap, in order)
 
+### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
+The owner's exact request: "start on deeper football, then automatically start on presentation. after, do an audit of deeper football and fix all problems. then a second audit and fix all problems. then an audit of presentation and fix all problems, then a second audit and fix all problems. only give me a report after deeper football and presentation has been built and audited twice and fixed twice."
+Nothing from this list was built yet when the project moved to Claude Code.
+
+**Deeper football (field.js / app.js / engine.js)**
+1. **Pre-snap motion:** a Motion button between picking a play and the snap. The slot (or another receiver) jogs across the formation; if a defender runs with him it's man coverage, if nobody follows it's zone. Show the read on the field. His route starts from where the motion ends (routes are built in `setPlay` from each player's x, so shift them).
+2. **Flip plays:** run any play to the other side (mirror x around `MID` for the formation, routes and the run hole). A Flip toggle on the call sheet.
+3. **Hot routes:** before the snap, change one receiver's route (slant, go, out, curl, flat). Routes are the `RT` table; a receiver's route is `p.route` built in `setPlay`.
+4. **Return blocking:** on kick and punt returns (`ret()` / `updRet`) the return team's blockers pick up coverage players and form a wall, instead of the returner running alone.
+5. **Momentum:** a game meter that big plays, turnovers, 3-and-outs, 4th-down stops and the crowd move. It gives small edges (CPU sims through `edge()` in engine.js; your QB's accuracy through `throwSpot` error; a louder crowd with `SFX.ambient`). Show it near the scorebug.
+6. **Optional defense control:** let the player take over one defender (choose LB, safety, corner or edge rusher) during "watch your defense" plays. **Make it a setting that is OFF by default:** earlier the owner said "I don't need playable defense. I just want to play call and the AI runs it", and a playable defense was built and removed at his request.
+Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and keep the numbers near the ones recorded below.
+
+**Presentation**
+- Animated players instead of the drawn shapes: running legs/arms, helmets with facemasks, numbers, a throwing motion, tackles. (Drawn in code on the canvas; there's no artist art.)
+- Stadiums that look like their real ones (no logos): real stadium names and nicknames, capacity, signature looks (for example Boise State's blue turf, Coastal Carolina's teal turf, Tennessee's checkerboard end zones), crowd colors, and crowd and band animation.
+- Voices instead of text captions: the browser's built-in speech voice (speechSynthesis, works on iPhone) for play-by-play and a PA announcer, with a setting to turn it off. Real recorded clips aren't possible from inside this project without a voice tool.
+
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**
 - Every FBS school (130+) in its real 2026 conference, with real names and colors. No official logos. Players stay made up.
 - A full schedule. Results move a weekly **Top 25** up and down.
@@ -336,6 +354,7 @@ Owner's choices: start at signing day, you call your own plays, earn the job at 
 - He likes ambitious, "badass" depth (trophy cases, ceremonies, rankings), but realism matters.
 
 ## 7. Known limitations / honest notes
+- **Two links:** the Claude artifact (https://claude.ai/artifact/UALdcZ31cVY23adwXNPTav) and GitHub Pages. Since the move to Claude Code, only GitHub Pages gets updates. Saves sync between devices only on the Claude artifact (its `db` capability); on GitHub Pages, saves stay in each browser.
 
 - 2D top-down graphics, not EA-level 3D. The owner accepted this.
 - Ratings, players and coverage behavior are simplified and made up.

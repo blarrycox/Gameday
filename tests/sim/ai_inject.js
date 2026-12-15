@@ -1,0 +1,20 @@
+/* how clear the throwing lane is: closest coverage defender to the ball's path (ignoring the first fifth near the QB) */
+function lane(qb,r){const T=hyp(r.x-qb.x,r.y-qb.y)/25,tx=r.x+r.vx*T,ty=r.y+r.vy*T,sx=qb.x+(tx-qb.x)*.22,sy=qb.y+(ty-qb.y)*.22,vx=tx-sx,vy=ty-sy,L2=vx*vx+vy*vy||1;let m=99;
+ for(const d of st.D){if(d.role==='rush')continue;const u=clamp(((d.x-sx)*vx+(d.y-sy)*vy)/L2,0,1),k=hyp(d.x-sx-u*vx,d.y-sy-u*vy);if(k<m)m=k}return m}
+function aiQB(t){const qb=st.qb;if(st.play.k!=='pass'||st.ball.state!=='held'||st.ball.by!==qb||st.carrier||t<.6)return;
+ let best=null,bs=-1e9,bsep=0,bl=0;for(const p of elig()){const [,sep]=nearestD(p.x,p.y),ln=lane(qb,p),sc=Math.min(sep,4.5)*1.1+Math.min(ln,3)*1.4+Math.min(1.5,Math.max(0,p.y-st.los)/14);if(sc>bs){bs=sc;best=p;bsep=sep;bl=ln}}
+ if(!best)return;const [,pr0]=nearestD(qb.x,qb.y);if(pr0<2.2&&st.pressT==null)st.pressT=t+rand(.1,.4);const press=st.pressT!=null&&t>=st.pressT,ok=bsep>1.9&&bl>1.6;
+ 
+ if((t>=st.qbT&&ok)||(press&&t>.9&&bsep>1.4&&bl>1.2)){throwTo(best,best.y>st.los+16&&bsep>3);return}
+ if(t>=st.qbT+1.1||(press&&t>1.2)){const r=R();if((bsep>1.2&&bl>1)||r<.2)throwTo(best,false);else if(r<.6&&!st.scr){st.scr=1;scramble()}else throwAway();return}}
+/* CPU ball carriers cut away from the nearest tackler in front of them */
+function aiSteer(p){
+ if(st.hand&&st.t<st.hand.at+.55&&st.steerDefault!=null){st.steer=st.steerDefault;return}
+ if((st.aiT=(st.aiT||0)-1/60)>0)return;st.aiT=.2;
+ /* look 4 yards ahead in a few lanes and take the one with the most room; straight ahead wins ties */
+ let best=p.x,bs=-1e9,near=99;
+ for(let dx=-5;dx<=5;dx+=1.25){const lx=clamp(p.x+dx,1.5,W-1.5),ly=p.y+4;let room=9;
+  for(const d of st.D){if(d.stun>0||d.engaged>st.t)continue;const k=hyp(d.x-lx,d.y-ly);if(k<room)room=k;const k2=hyp(d.x-p.x,d.y-p.y);if(k2<near)near=k2}
+  const sc=room-Math.abs(dx)*.18;if(sc>bs){bs=sc;best=lx}}
+ st.steer=best;
+ if(near<1.6&&st.jukeCd<=0&&!st.aj){st.aj=1;if(R()<.3)juke()}else if(near>3)st.aj=0}
