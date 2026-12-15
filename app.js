@@ -79,7 +79,7 @@ function venueFor(opt){const W=World;
  const S=W.STAD[opt.H.id];if(S)return {n:S.n,nick:S.nick,cap:S.cap,look:S.look};
  return {n:`${opt.H.n} Stadium`,sub:'Friday night lights',look:''}}
 /* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
-function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');
+function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
  /* the game starts when the card is done (or tapped), so it never covers a live play */
  const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6)}catch(e){}el.addEventListener('click',go);timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:''].filter(Boolean).join(' · ')}</span>`;

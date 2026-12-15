@@ -339,11 +339,16 @@ Built in field.js / app.js / engine.js:
 - **Stadium on the hub's next-game card** ("Tiger Stadium · “Death Valley” · 102,321 seats", or the bowl/neutral site): `App.venueFor`, `.pgv`.
 - `presqa.py` now also checks the landscape phone (`phL`).
 
+### Presentation audit 2 (Dec 15)
+- **Novelty voices**: on a Mac the PA could pick the joke voices ("Grandpa", "Rocko"); they're out of the list (`pickVoices` in sfx.js).
+- **Stadium card** can be skipped with Enter/Space as well as a tap (focusable, `role=button`), and Enter on it no longer also snaps the ball.
+- Checked and fine: goal-line plays show the stands behind the end zone; crowd rocks on home scores and home-defense third downs; no voices in sim-to-end, replays, or with Sound off; quitting mid-sentence stops the voice; frame time the same as the old code in the headless browser (median 67 ms there; real devices are much faster); every screen size (phone, Duo folded/open, iPad, laptop, phone landscape) with no page errors.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
 The owner's exact request: "start on deeper football, then automatically start on presentation. after, do an audit of deeper football and fix all problems. then a second audit and fix all problems. then an audit of presentation and fix all problems, then a second audit and fix all problems. only give me a report after deeper football and presentation has been built and audited twice and fixed twice."
-Status: deeper football and presentation built Dec 15 (see section 4, "Deeper football" and "Presentation"). Deeper football audited twice (section 4). The two presentation audits follow; their notes are in section 4 too.
+Status: deeper football and presentation built Dec 15 (see section 4, "Deeper football" and "Presentation"). Done: both built, each audited twice and fixed (section 4: "Deeper football", "Presentation" and their audits).
 
 **Deeper football (field.js / app.js / engine.js)**
 1. **Pre-snap motion:** a Motion button between picking a play and the snap. The slot (or another receiver) jogs across the formation; if a defender runs with him it's man coverage, if nobody follows it's zone. Show the read on the field. His route starts from where the motion ends (routes are built in `setPlay` from each player's x, so shift them).

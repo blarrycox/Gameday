@@ -44,7 +44,7 @@ window.SFX=(function(){
  const SS=window.speechSynthesis;let von=true,vs=[],cur=null;try{von=localStorage.getItem('gd-voice')!=='off'}catch(e){}
  function pickVoices(){if(!SS)return;const all=SS.getVoices().filter(v=>/^en/i.test(v.lang));if(!all.length)return;
   const us=all.filter(v=>/en[-_]US/i.test(v.lang)),pool=us.length?us:all,pref=n=>pool.find(v=>n.test(v.name));
-  const a=pref(/Alex|Daniel|Aaron|Arthur|Google US English|Fred|David|Guy/)||pool[0],b=pool.find(v=>v!==a&&/Tom|Fred|Ralph|Reed|Rocko|Grandpa|Mark|Guy|Eddy/.test(v.name))||pool.find(v=>v!==a)||a;vs=[a,b]}
+  const a=pref(/Alex|Daniel|Aaron|Arthur|Google US English|Fred|David|Guy/)||pool[0],b=pool.find(v=>v!==a&&/Tom|Fred|Ralph|Reed|Mark|Guy|Eddy|Evan/.test(v.name))||pool.find(v=>v!==a)||a;vs=[a,b]}
  if(SS){pickVoices();try{SS.addEventListener('voiceschanged',pickVoices)}catch(e){SS.onvoiceschanged=pickVoices}}
  function speak(text,who){if(!SS||!on||!von||!text)return;
   const pa=who==='pa';
