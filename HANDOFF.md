@@ -289,6 +289,13 @@ Owner's choices: start at signing day, you call your own plays, earn the job at 
 - **Text:** counts read "1 sack", "1 tackle", "1 week" and so on; "an 81-rated"; How to Play covers Road to Glory and the stiff arm; the Road to Glory menu card matches the others; "New career" button in the menu footer.
 - **Made-up names only:** `REAL` (dynasty.js) and `REAL_N` (engine.js) block well-known real player names (Bryce Young, Lamar Jackson and others); a match gets a different last name.
 
+### Passing feel (Dec 14, night)
+- **Momentum:** `moveTo` now accelerates toward the target instead of snapping (offense `ACC` 32, defense `ACC_D` 48 yd/s²; brakes smoothly as it arrives). Receivers run through each route break and plant on sharp cuts (`runRoute`: speed drops to 30–72% depending on the angle, then they drive out of it at 96% of top speed). The ball carrier you steer is unchanged (still instant).
+- **The QB moves while you aim:** he slides toward the side you're aiming (up to about 3 yards) and steps up on throws 14+ yards downfield. On PA boot he really rolls out to the right after the fake. Throwing on the move costs a little accuracy.
+- **Throw touch (aim mode):** flick as you let go (finger speed ≥ 0.75 px/ms) = **bullet**: about 22% faster, flat, slightly more accurate, can be tipped by underneath defenders. Hold still for 0.65 s (the ring label reads TOUCH) = **touch**: slower, high arc, sails over underneath defenders, a bit less accurate. Otherwise the game picks the arc from the distance like before (`arcFor(dist,kind)`, `aimKind()`, `TOUCH_MS`, `FLICK`).
+- **Catches:** receivers and defenders put both arms up to catch or swat (`p.reach`). Lobs into tight coverage are 50-50 balls: the better player usually wins, with a CONTESTED CATCH grade. About 15% of deflections pop up as a live tipped ball either side can catch. Deep balls go to slow motion for a beat as they come down.
+- **Balance check** (`/tmp/off5.js`, AI QB): completions are a little deeper (about 19 yds per catch vs 16), completion and interception rates are close to before, and runs gain a bit more (3.4 vs 2.8). CPU offense points per drive by defensive call: zone 2.5–2.9, man 2.2, run 2.0, blitz 1.4 (before: 2.4, 2.3, 1.7, 1.6).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 **Stage 3: the league. (DONE — see above. Kept here for the original asks.)**

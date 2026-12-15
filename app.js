@@ -227,7 +227,7 @@ function onPhase(p){
  if(['pocket','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
  if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip('run');acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
   $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
- if(p==='pocket'){if(PREF.aim)tip('pocket');acts(`<div class="hint">${PREF.aim?'Drag to where the ball should go · let go to throw':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
+ if(p==='pocket'){if(PREF.aim)tip('pocket');acts(`<div class="hint">${PREF.aim?'Drag to aim · let go to throw · flick for a bullet, hold still for touch':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
   $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=PREF.aim?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
  else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}
  else if(p==='run'){tip('run');acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff()}
@@ -356,7 +356,7 @@ document.getElementById('setList').addEventListener('click',e=>{const b=e.target
 /* ---------- first-time tips: shown once each, the first time you need them ---------- */
 const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],
- pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. The ring under your QB is the pocket clock.'],
+ pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. Flick as you let go for a bullet, or hold still until it says TOUCH to float it over defenders. The ring under your QB is the pocket clock.'],
  run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. They each need a second to recharge.'],
  def:['Your defense','Pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. Your players run it; you watch.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
