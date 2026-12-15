@@ -489,8 +489,8 @@ function oSigning(){
  ${man()!=='deep'?staffDid():''}
  <button class="next" data-act="todraft">Next: NFL Draft</button>`;
 }
-function staffDid(){const o=L.off,h=o.autoHire||[],pt=(o.portal||[]).filter(e=>e.done==='yes');if(!h.length&&!pt.length)return '';
- return `<div class="sheet"><div class="sh">Your staff handled</div>${h.map(x=>`<div class="news"><b>${esc(x.n)}</b><span>hired as ${x.k==='oc'?'offensive':'defensive'} coordinator (level ${x.lvl}/5)</span></div>`).join('')}${pt.map(e=>`<div class="news"><b>${esc(D.nm(e.p))}</b><span>${e.p.g} · ${e.p.o} ovr</span><span class="ok">Transferred in from ${esc(T(e.from).n)}</span></div>`).join('')}</div>`}
+function staffDid(){const o=L.off,h=o.autoHire||[],pt=(o.portal||[]).filter(e=>e.done==='yes'),ak=(o.asks||[]).filter(a=>a.done);if(!h.length&&!pt.length&&!ak.length)return '';
+ return `<div class="sheet"><div class="sh">Your staff handled</div>${h.map(x=>`<div class="news"><b>${esc(x.n)}</b><span>hired as ${x.k==='oc'?'offensive':'defensive'} coordinator (level ${x.lvl}/5)</span></div>`).join('')}${ak.map(a=>`<div class="news"><b>${esc(a.n)}</b><span>${a.done==='kept'?(a.kind==='bid'?`stayed: matched ${esc(T(a.from).n)}'s offer`:'re-signed')+` at ${$k(a.pay)} a year`:a.kind==='bid'?`left for ${esc(T(a.from).n)} (over your budget)`:'contract ran out, over your budget'}</span></div>`).join('')}${pt.map(e=>`<div class="news"><b>${esc(D.nm(e.p))}</b><span>${e.p.g} · ${e.p.o} ovr</span><span class="ok">Transferred in from ${esc(T(e.from).n)}</span></div>`).join('')}</div>`}
 function oDraft(){const o=L.off,nf=o.nfl||[],mine=nf.filter(p=>p.tid===L.follow);
  return `<div class="dcols"><div><div class="sheet"><div class="sh y">Your players drafted<span>${mine.length}</span></div>${mine.map(p=>`<div class="news"><b>${esc(p.nm)}</b><span>${p.g}</span><span>Round ${p.rd}, pick ${p.pk} · ${esc(p.nfl)}</span></div>`).join('')||'<div class="pad note">None of your players were drafted this year.</div>'}</div>
  <button class="next" data-act="newyr">Start ${L.year+1} season</button></div>

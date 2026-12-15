@@ -114,7 +114,7 @@ function injuries(L,g,G){const news=[],me=L.follow,mine=g.a===me||g.h===me;
   if(R()<.07){const ol=['OL1','OL2','OL3','OL4','OL5'].map(k=>u[k]).filter(p=>!p.walk&&!p.inj);if(ol.length){const p=ol[ri(ol.length)],n=hurt(L,p,tid,rollWeeks(p));if(n)news.push(n)}}}
  for(const x of (G&&G.inj)||[]){const tid=x.ti?g.h:g.a,p=(L.ros[tid]||[]).find(q=>nm(q)===x.name);if(!p||p.inj)continue;
   const n=hurt(L,p,tid,rollWeeks(p));if(n)news.push(n)}
- if(mine&&L.mode==='dynasty')moraleGame(L,g);
+ if(mine&&L.mode==='dynasty')moraleGame(L,g,G);
  return news}
 function heal(L){for(const id in L.ros)for(const p of L.ros[id])if(p.inj){p.inj--;if(!p.inj){p.injT0=p.injT;p.injT=null;p.se=0}}}
 /* rush a player back: he plays now, but for the next two games he can re-injure it (and miss longer) */
@@ -138,7 +138,7 @@ function staffOf(L){const S=L.staff||{};fixC(S.oc);fixC(S.dc);return S}
 const budget=L=>Math.round((600+P(L,L.follow)*25)/50)*50;
 const payroll=(L,skip)=>{const S=staffOf(L);return ['oc','dc'].reduce((a,k)=>a+(k!==skip&&S[k]?S[k].pay:0),0)};
 const canPay=(L,side,amt)=>amt<=150||payroll(L,side)+amt<=budget(L);/* a minimum-salary coach always fits */
-function staffBonus(L){const b={o:0,d:0},S=staffOf(L);if(S.oc)b.o=(S.oc.call-2)*.35;if(S.dc)b.d=(S.dc.call-2)*.35;return b}
+function staffBonus(L){const b={o:0,d:0},S=staffOf(L);if(S.oc)b.o=(S.oc.call-2)*.25;if(S.dc)b.d=(S.dc.call-2)*.25;return b}
 const recBonus=L=>{const S=staffOf(L);let h=0;for(const k of ['oc','dc'])if(S[k])h+=Math.round((S[k].rec-1)*2.5);return h};
 const devBonus=(L,g)=>{const S=staffOf(L),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return c?1+(c.dev-1.5)*.04:1};
 /* how your coordinators call it: the offense leans run or pass, the defense blitzes or sits back */
@@ -412,19 +412,21 @@ function portalOdds(p,starter,contender,g6,wp){
 const mor=p=>p.mor??70;
 const MOODS=[[85,'Fired up'],[65,'Happy'],[45,'Content'],[25,'Frustrated'],[0,'Unhappy']];
 const mood=p=>MOODS.find(m=>mor(p)>=m[0])[1];
-function moraleGame(L,g){askLapse(L);const me=L.follow,ros=L.ros[me],st=new Set(Object.values(lineup(L,me)).map(p=>p.id)),won=Season.winner(g)===me;
+function moraleGame(L,g,G){askLapse(L);const me=L.follow,ros=L.ros[me],st=new Set(Object.values(lineup(L,me)).map(p=>p.id));
+ /* the score isn't on the schedule yet when this runs, so read it from the finished game */
+ const [A,H]=G?G.T:[{pts:g.as},{pts:g.hs}],won=g.a===me?A.pts>H.pts:H.pts>A.pts;
  const better={};for(const p of ros)if(st.has(p.id))better[p.g]=Math.min(better[p.g]??99,p.o);
  for(const p of ros){let d=won?1:-1;
   if(p.inj)d=won?1:-1;
   else if(st.has(p.id))d+=1;
   else if(p.o>=65&&p.o>=(better[p.g]??99)-4)d-=5;/* good enough to play and not playing */
   else if(p.o>=65)d-=1;
-  if(p.pm&&!st.has(p.id))d-=4;/* you promised him snaps */
+  if((p.pm||p.prom)&&!st.has(p.id))d-=4;/* you promised him snaps */
   p.mor=Math.round(clamp(mor(p)+d+(70-mor(p))*.15,0,100))}
  askCheck(L)}
 /* team chemistry: how your starters feel, worth a little on game day */
 function chem(L){const u=Object.values(lineup(L,L.follow)).filter(p=>!p.walk);return Math.round(avg(u.map(mor)))}
-const chemBonus=L=>L.mode==='dynasty'?clamp((chem(L)-72)/20,-1,1):0;
+const chemBonus=L=>L.mode==='dynasty'?clamp((chem(L)-75)/25,-1,1):0;
 /* an unhappy backup can ask to transfer during the season */
 function askCheck(L){const s=L.s;if(s.phase!=='reg'||s.week<3||s.week>s.regWeeks-2||(s.ask&&!s.ask.done))return;
  const st=new Set(Object.values(lineup(L,L.follow)).map(p=>p.id));
