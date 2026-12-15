@@ -352,6 +352,11 @@ Built in field.js / app.js / engine.js:
 - **Owner setup steps** (console.firebase.google.com): 1) Add project. 2) Build → Authentication → Get started → Sign-in method → Google → Enable. 3) Authentication → Settings → Authorized domains → add `blarrycox.github.io`. 4) Build → Firestore Database → Create database (production mode) → Rules tab → paste `firestore.rules` → Publish. 5) Project settings → Your apps → Web (</>) → register "Gameday" → copy the `firebaseConfig` values into `firebase-config.js` (they are not secret).
 - Test: `tests/browser/syncqa.py` (two devices sharing a pretend database: upload on sign-in, download on the other device, delete reaches the other device, sign-in box).
 
+### Scoring, replays, cleanup (Dec 16)
+- **Scoring**: simmed games were ~25 points per team at 15-minute quarters; now ~28 (real college football). engine.js `play()`: a play takes 21–33 s instead of 23–36 (a few more snaps a game), runs average 3.55 yds base instead of 3.45, completions 7.3 instead of 7.0. season-sim issues 0, favorites still win 86% at a 10+ gap. Your own played snaps are unchanged (field.js).
+- **Replays show the tackle**: each replay frame also records who is going down (`snapF` `fd`), the final frame is captured when the whistle blows, the fall animates in slow motion and the replay holds the last frame for a beat.
+- Section 7 (known limitations) brought up to date.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
@@ -414,11 +419,11 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 
 - 2D top-down graphics, not EA-level 3D. The owner accepted this.
 - Ratings, players and coverage behavior are simplified and made up.
-- Only offense is playable. Defense is called, not controlled.
+- You play offense. On defense you call the play; optionally you can steer one defender (Settings: Control a defender, off by default).
 - Saves exist (8 slots, compressed, synced through the Claude account when signed in). Signed-out friends' saves stay in their own browser.
-- Dynasty has no coordinators, NIL, injuries, player morale or scouting yet. Recruit ratings are visible, not hidden.
+- Dynasty has light versions of injuries (weeks missed, injury report), coordinators (an OC and a DC with one specialty each), player morale (offseason: who might transfer, meetings and promises) and scouting (recruit ratings show as a range until scouted). No NIL (the owner doesn't want it).
 - Phone landscape works, but the field is small. Portrait is the intended phone experience.
-- Average scoring with 15-minute quarters is about 23–24 points per team (real college football is about 28). Tune if needed.
+- Simmed games average about 28 points per team at 15-minute quarters (tuned Dec 16 to match real college football). Heisman-winning QBs land around 5,000–5,500 yards, on the high side; they were already ~5,100 before the tune.
 
 ## 8. How to verify after any change
 

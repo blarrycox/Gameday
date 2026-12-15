@@ -439,7 +439,7 @@ function end(r,banner,k,text){
  if(text)r.text=text;
  const stop=r.kind==='inc'||r.oob||r.kind==='int'||r.kind==='fumble';
  r.secs=Math.round(st.t+(stop?0:st.info.runoff||18));
- st.res=r;hooks.phase('dead');
+ if(st.rec&&!rp)st.rec.push(snapF());st.res=r;hooks.phase('dead');
 }
 
 /* ---------- controls ---------- */
@@ -616,8 +616,10 @@ function setVenue(v){venue=v||null;fcache=null}
 function rockCrowd(sec){rock=Math.max(rock,sec)}
 /* replays: every live frame is kept as positions; a replay puts them back on the field at half speed */
 let lastPlay=null,rp=null;
-function snapF(){const f=[];for(const p of st.O)f.push(p.x,p.y,p.vx,p.vy);for(const p of st.D)f.push(p.x,p.y,p.vx,p.vy);const b=st.ball;return {f,b:{x:b.x,y:b.y,h:b.h||0,state:b.state,by:b.by},c:st.carrier,cy:camY}}
-function applyF(F){let i=0;for(const p of st.O){p.x=F.f[i++];p.y=F.f[i++];p.vx=F.f[i++];p.vy=F.f[i++]}for(const p of st.D){p.x=F.f[i++];p.y=F.f[i++];p.vx=F.f[i++];p.vy=F.f[i++]}
+/* each replay frame keeps positions, plus who is going down (tackled, sacked, diving) so the replay shows the hit */
+function snapF(){const f=[],fd=[];for(const p of st.O.concat(st.D)){f.push(p.x,p.y,p.vx,p.vy);fd.push(p.fall?p.fall.a:null,p.dive?p.dive.a:null)}const b=st.ball;return {f,fd,b:{x:b.x,y:b.y,h:b.h||0,state:b.state,by:b.by},c:st.carrier,cy:camY}}
+function applyF(F){let i=0,j=0;for(const p of st.O.concat(st.D)){p.x=F.f[i++];p.y=F.f[i++];p.vx=F.f[i++];p.vy=F.f[i++];
+  if(F.fd){const fa=F.fd[j++],da=F.fd[j++];p.fall=fa==null?null:p.fall||{t:0,a:fa};p.dive=da==null?null:p.dive||{t:0,a:da}}}
  st.ball=Object.assign({},F.b);if(F.b.state!=='air'&&F.b.by)st.ball={state:'held',by:F.b.by};st.carrier=F.c;camY=F.cy}
 function hasReplay(){return !!(lastPlay&&lastPlay.replayable&&lastPlay.rec&&lastPlay.rec.length>20)}
 function replay(done){if(!hasReplay()||rp)return false;const keep=st,P=lastPlay,saved={phase:P.phase,ball:P.ball,carrier:P.carrier,banner:P.banner,call:P.call,grade:P.grade,cele:P.cele,res:P.res,deadT:P.deadT};
@@ -641,7 +643,7 @@ function loop(ts){
  raf=requestAnimationFrame(loop);
  const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;fdt=dt;
  if(paused){}
- else if(rp&&st){rp.i+=dt*30*.5;const k=Math.floor(rp.i);if(k>=st.rec.length)rp.done();else applyF(st.rec[k])}
+ else if(rp&&st){rp.i+=dt*30*.5;const k=Math.floor(rp.i);/* hold the last frame a beat so the tackle lands */if(k>=st.rec.length+14)rp.done();else applyF(st.rec[Math.min(k,st.rec.length-1)])}
  else if(st&&st.phase==='live'){if(!rp){st.rec=st.rec||[];if((st.recN=(st.recN||0)+1)%2===0&&st.rec.length<900)st.rec.push(snapF())}
   const b0=st.ball,deep=!st.ai&&b0&&b0.state==='air'&&b0.T>1.15&&(st.t-b0.t0)/b0.T>.7;/* deep balls slow down for a beat as they come down */
   const sl=hold&&hold.aim?.7:st.ai?cpuSpd:deep?.62:1;let n=Math.ceil(dt/.017),h=dt*sl/n;for(let i=0;i<n&&st.phase==='live';i++)(st.mode==='ret'?updRet:update)(h)}
@@ -756,7 +758,7 @@ function drawPlayer(p,k){
  p.ph=(p.ph||0)+sp*fdt*1.9;
  const sw=sp>.5?Math.sin(p.ph):0,str=clamp(sp/7,0,1);
  /* on the ground: a tackled ball carrier, a sacked quarterback or a diving tackler lies out along the way he was going */
- const fl=p.fall||p.dive;if(fl){fl.t=Math.min(fl.t+(st.phase==='replay'?0:fdt),1)}
+ const fl=p.fall||p.dive;if(fl){fl.t=Math.min(fl.t+(st.phase==='replay'?fdt*.5:fdt),1)}
  const lie=fl?Math.min(1,fl.t/.3):0;
  cx.save();cx.translate(px,py);
  cx.fillStyle='rgba(0,0,0,.2)';ell(-u*.42,u*.42+hop*s*.9,u*1.05+lie*u*.5,u*.7);ell(u*.42,u*.42+hop*s*.9,u*1.05+lie*u*.5,u*.7);

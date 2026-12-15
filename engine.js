@@ -209,7 +209,7 @@ function play(opt){
  if(g.togo<=2)pass=.3;else if(g.down===3&&g.togo>=6)pass=.82;
  if(!g.ot&&g.q===4&&g.clock<480){if(diff<0)pass=.72;else if(diff>0)pass=.28}
  const hurry=!g.ot&&(g.q===2||g.q===4)&&g.clock<120;
- let y=0,txt,secs=rand(23,36)*(hurry?.45:1);
+ let y=0,txt,secs=rand(21,33)*(hurry?.45:1);
  if(force)pass=force==='pass'?1:0;
  const rz=g.ball>=80;
  if(R()<pass){
@@ -225,7 +225,7 @@ function play(opt){
    const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
    if(R()<.655+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
     const rn=nm(o.t,tg);
-    y=Math.round(Math.max(1,norm(7+1.3*e+.3*qd,6)));if(R()<.09+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
+    y=Math.round(Math.max(1,norm(7.3+1.3*e+.3*qd,6)));if(R()<.09+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
     if(rz&&R()<.33+.03*e)y=100-g.ball;
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;
@@ -237,7 +237,7 @@ function play(opt){
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
   const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.44&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB');
   if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}!`,'to');change(100-(g.ball+Math.round(rand(0,4))));useClock(secs);return}
-  y=Math.round(norm(3.45+.55*e+m.run,3.6));if(R()<.05+.008*e+m.big*.6)y+=Math.round(rand(8,45));
+  y=Math.round(norm(3.55+.55*e+m.run,3.6));if(R()<.05+.008*e+m.big*.6)y+=Math.round(rand(8,45));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
   if(ra==='Elusive back'&&R()<.03)y+=Math.round(rand(8,30));
   if(rz&&g.ball>=93&&R()<.5+.04*e+(ra==='Power back'?.14:0))y=100-g.ball;
