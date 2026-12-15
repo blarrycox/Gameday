@@ -2,7 +2,7 @@
 
 ## Simulation tests (Node, no browser)
 Run from the repo root:
-- `node tests/engine-stress.js` — scoring balance of the sim engine (about 24-25 points per team at 15-minute quarters).
+- `node tests/engine-stress.js` — scoring balance of the sim engine (about 28 points per team at 15-minute quarters).
 - `node tests/season-sim.js` — 30 seasons: schedules, standings, playoff, issues list (should end with `issues 0`).
 - `node tests/dynasty-sim.js [years] [team] [staff]` — dynasty years: rosters, recruiting, coach, issues list.
 
@@ -17,7 +17,7 @@ Run from the repo root:
 Setup once: `pip install playwright && python -m playwright install chromium`
 Then start a server from the repo root: `python3 -m http.server 8765` and run, for example:
 - `python3 tests/browser/devqa.py` — every screen size (phone, iPhone Duo folded/open, iPad, laptop, phone landscape): menu, call sheet, live play, hub.
-- `dynqa.py` — dynasty flows.  `rtgqa.py`, `rtg2.py`, `avqa.py`, `keepqa.py`, `s2qa.py`, `s2b.py` — Road to Glory (setup, high school, visits, suit up, 4th down, ceremony, portal, draft, save protection).
+- `dynqa.py` — dynasty flows.  `dyn2qa.py [sizes]` — deeper dynasty: injury report and rush back, transfer request, mood and chemistry, scouting trips, coordinator budget and contracts.  `rtgqa.py`, `rtg2.py`, `avqa.py`, `keepqa.py`, `s2qa.py`, `s2b.py` — Road to Glory (setup, high school, visits, suit up, 4th down, ceremony, portal, draft, save protection).
 - `deepqa.py` — flip, motion, hot routes, return wall, defender control.
 - `syncqa.py` — synced saves with a stand-in Firebase (two devices share a pretend database).
 - `presqa.py [sizes] [teams]` — stadium welcome card, stadium looks, animated players, voices (spoken lines are listed).

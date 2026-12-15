@@ -102,7 +102,7 @@ function recruits(L){const rc=L.rc;if(!rc||!rc.pool)return;const D=window.Dyn;le
 /* ---------- injuries: stars out a month or more, and your starters ---------- */
 function injury(L,p,tid,w){const D=window.Dyn,mine=tid===L.follow,star=p.o>=86;if(!(star&&w>=4)&&!(mine&&w>=2))return;
  const name=D.nm(p),out=w>=20?'is out for the season':`will miss about ${w} week${(w)===1?'':'s'}`;
- push(L,{type:'head',t:`${nm(tid)}'s ${name} ${w>=20?'out for the season':`out ${w} week${(w)===1?'':'s'}`}`,b:`${nm(tid)} ${p.g} ${name} (${p.o} overall) ${out} with an injury.`,tm:[tid],pri:mine?3:2})}
+ push(L,{type:'head',t:`${nm(tid)}'s ${name} ${w>=20?'out for the season':`out ${w} week${(w)===1?'':'s'}`}`,b:`${nm(tid)} ${p.g} ${name} (${p.o} overall) ${out} with ${p.injT?(/^[aeiou]/i.test(p.injT)?'an ':'a ')+p.injT.toLowerCase().replace(/^re-injured: /,'re-injured '):'an injury'}.`,tm:[tid],pri:mine?3:2})}
 /* ---------- the offseason: coaching carousel and the NFL Draft ---------- */
 function carousel(L,log){const moves=log.filter(x=>x.from),fills=log.filter(x=>!x.from&&!x.coord||x.coord&&!log.some(y=>y.from===x.to));
  for(const m of moves.slice(0,6))push(L,{type:'head',t:`${nm(m.to)} hires ${m.n} away from ${nm(m.from)}`,b:`${nm(m.to)} hired ${m.n}, who went ${m.line} at ${nm(m.from)} last season.`,tm:[m.to,m.from],pri:2,ph:'off'});

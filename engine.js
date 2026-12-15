@@ -65,7 +65,7 @@ function credit(team,W,dv=22){const ws=[];let tot=0;for(const [p,w] of Object.en
 function dstat(W,k){if(k==='tk'&&R()<.3)return null;const d=def(),p=credit(d,W,k==='sk'?40:22),q=P(d,nm(d.t,p),DPOS[p]);q[k]++;return p}
 /* mid-game injuries: a starter goes down, his backup comes in, and he misses time after the game */
 function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],ro=T.t.roster,ks=Object.keys(ro).filter(k=>!['K','P'].includes(k)&&ro[k].name!=='Walk-on Player'&&!ro[k].out&&!ro[k].nohurt);if(!ks.length)return;
- const k=ks[Math.floor(R()*ks.length)],p=ro[k],b=p.b||{name:'Walk-on Player',num:0,o:60};g.inj.push({ti,name:p.name,pos:k});ro[k]={...b,out:1};
+ const IW={RB:1.5,RB2:.8,LB1:1.4,LB2:1.4,S1:1.2,S2:1.2,TE:1.2,QB:.8},wt=k=>(IW[k]||1)*(ro[k].fr?1.6:1);let x=R()*ks.reduce((a,k)=>a+wt(k),0),k=ks[ks.length-1];for(const q of ks){x-=wt(q);if(x<=0){k=q;break}}const p=ro[k],b=p.b||{name:'Walk-on Player',num:0,o:60};g.inj.push({ti,name:p.name,pos:k});ro[k]={...b,out:1};
  add(`INJURY: ${p.name} (${T.t.ab}) is down and won't return. ${b.name} comes in.`,'to')}
 /* clock management */
 function kneel(){const o=off(),pre=ddText();add(`${pre} · ${sh(nm(o.t,'QB'))} takes a knee.`);advance(-1,40)}
@@ -196,6 +196,8 @@ function play(opt){
  const m0=g.user!==null&&g.poss!==g.user&&DC[g.dcall]?DC[g.dcall]:{cmp:0,big:0,sack:0,run:0,int:0},W=wx(),bias=(opt&&opt.bias)||{};
  /* defense call, weather, the defense's best players and (coach mode) the play you called */
  const m={cmp:m0.cmp+(W.cmp||0)-(d.dq.cov-74)*.002+(bias.cmp||0),big:m0.big+(W.big||0)+(bias.big||0),sack:m0.sack+(d.dq.pr-75)*.0012+(bias.sack||0),run:m0.run+(W.run||0)+(bias.run||0),int:m0.int+(d.dq.cov-74)*.0005};
+ /* the defensive coordinator's style: blitzing gets more sacks and gives up more big plays */
+ if(d.t.dsty==='blitz'){m.sack+=.007;m.big+=.01}else if(d.t.dsty==='soft'){m.big-=.01;m.cmp+=.012;m.sack-=.003}
  for(const k of ['DE1','DE2']){const a=arc(d.t,k);if(a==='Speed rusher')m.sack+=.006;else if(a==='Power rusher')m.run-=.12}
  for(const k of ['CB1','CB2']){const a=arc(d.t,k);if(a==='Man to man')m.cmp-=.012;else if(a==='Zone')m.int+=.0015}
  const qa=arc(o.t,'QB');if(qa==='Pocket passer')m.cmp+=.015;else if(qa==='Field general')m.sack-=.004;
@@ -212,6 +214,7 @@ function play(opt){
  let y=0,txt,secs=rand(21,33)*(hurry?.45:1);
  if(force)pass=force==='pass'?1:0;
  const rz=g.ball>=80;
+ if(!force&&o.t.lean)pass=Math.max(.1,Math.min(.92,pass+o.t.lean));
  if(R()<pass){
   const qb=P(o,QB,'QB');
   if(R()<.05-.01*e-.003*qd+m.sack*.8){y=-Math.round(rand(3,10));o.sk++;swing(1-g.poss,5);const sp=dstat(SKW,'sk');txt=`${sh(QB)} sacked by ${sh(nm(d.t,sp))} for a loss of ${-y}.`}

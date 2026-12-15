@@ -59,8 +59,10 @@ async def run(b,w,h,name,full):
     await pg.click('[data-act="ostep"]');await pg.wait_for_timeout(300);await pg.screenshot(path=SHOT+name+'_carousel.png')
     if not await safe(pg,'[data-act="stay"]'): await safe(pg,'[data-act="take"]')
     await pg.wait_for_timeout(300);await pg.screenshot(path=SHOT+name+'_staff.png')
+    for i in range(2):  # a coordinator whose contract is up, or who has another offer, needs an answer first
+        if not await safe(pg,'[data-act="sask"]:not([disabled])'): await safe(pg,'[data-act="sno"]')
     for side in ['oc','dc']:
-        if await pg.evaluate(f'!Hub.L.staff.{side}'): await safe(pg,f'[data-act="hire"][data-side="{side}"]')
+        if await pg.evaluate(f'!Hub.L.staff.{side}'): await safe(pg,f'[data-act="hire"][data-side="{side}"]:not([disabled])')
     await safe(pg,'[data-act="staffok"]');await pg.wait_for_timeout(300);await pg.screenshot(path=SHOT+name+'_retain.png')
     await safe(pg,'[data-act="meet"][data-k="promise"]');await safe(pg,'[data-act="retainok"]');await pg.wait_for_timeout(300);await pg.screenshot(path=SHOT+name+'_portal.png')
     for i in range(3): await safe(pg,'[data-act="poff"]:not([disabled])')

@@ -65,7 +65,8 @@ function team(L,id){const t=F.byId[id],r=L.s.R[id],me=L.rtg,mine=me&&!me.done&&m
   if(mine){if(rtgStarts(L)){/* road to glory: you're the quarterback in every game your team plays, simmed or played */
     o+=(me.ovr-ro.QB.o)*.3;ro.QB={...meQB(me),b:qbOf(ro.QB)}}
    else ro.QB={...ro.QB,b:meQB(me)}}
-  return {...t,o:Math.round(o),d:Math.round(q.d+r.nd),roster:ro}}
+  const ln=id===L.follow&&L.mode==='dynasty'&&L.staff?Dyn.lean(L):null;
+  return {...t,o:Math.round(o),d:Math.round(q.d+r.nd),roster:ro,...(ln?{lean:ln.p,dsty:ln.d}:{})}}
  return {...t,o:r.o,d:r.d}}
 function startSeason(L){
  const s=L.s={year:L.year,week:1,phase:'reg',R:rate(L),rec:{},games:[],polls:[],champs:{},cfp:null,stats:{},log:[]};
@@ -296,6 +297,7 @@ function nextSeason(L){if(window.News)try{News.archive(L)}catch(e){}
 /* dynasty offseason without the player making choices (used by tests and "sim the offseason") */
 function autoOffseason(L){const o=L.off;
  if(!o.filled){if(o.fired&&o.offers.length)Dyn.takeJob(L,o.offers[o.offers.length-1]);Dyn.fillOpenings(L)}
+ if(L.staff&&L.mode==='dynasty')Dyn.staffAuto(L);
  if(!o.dep)Dyn.departures(L);
  if(!o.sd)Dyn.signingDay(L);
  o.finished=true}

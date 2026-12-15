@@ -82,32 +82,78 @@ function ratings(L,id){
  const u=lineup(L,id),o=x=>u[x].o;
  const off=o('QB')*.3+o('RB')*.12+avg(['WR1','WR2','SL'].map(o))*.25+o('TE')*.08+avg(['OL1','OL2','OL3','OL4','OL5'].map(o))*.25;
  const def=avg(['DE1','DT1','DT2','DE2'].map(o))*.3+avg(['LB1','LB2'].map(o))*.2+avg(['CB1','CB2','NB'].map(o))*.3+avg(['S1','S2'].map(o))*.2;
- const st=id===L.follow&&L.staff?staffBonus(L):{o:0,d:0};
- return {o:off+st.o,d:def+st.d,ovr:Math.round((off+def)/2)};
+ const st=id===L.follow&&L.staff?staffBonus(L):{o:0,d:0},ch=id===L.follow?chemBonus(L):0;
+ return {o:off+st.o+ch,d:def+st.d+ch,ovr:Math.round((off+def)/2)};
 }
 /* the names and numbers the on-field engine uses */
 const ENGINE_POS=['QB','RB','RB2','WR1','WR2','SL','TE','K','P','DE1','DT1','DT2','DE2','LB1','LB2','NB','CB1','CB2','S1','S2'];
 function engineRoster(L,id){const u=lineup(L,id),r={},used=new Set(Object.values(u).map(p=>p.id));
  for(const k of ENGINE_POS){const p=u[k],bk=L.ros[id].filter(q=>q.g===p.g&&!used.has(q.id)&&!q.inj).sort((a,b)=>b.o-a.o)[0];
-  r[k]={name:p.walk?'Walk-on Player':nm(p),num:p.n,o:p.o,a:p.walk?'':arch(p)[0],b:bk?{name:nm(bk),num:bk.n,o:bk.o,a:arch(bk)[0]}:null}}return r}
-/* ---------- simple injuries: a starter can go down for a week, a month or the year ---------- */
-/* injuries now happen during games (engine); here they become weeks missed */
-function injuries(L,g,G){const news=[];
- {const u=lineup(L,L.follow);if(g.a===L.follow||g.h===L.follow)for(const k in u){const p=u[k];if(!p.walk)p.gs=(p.gs||0)+1}}
+  r[k]={name:p.walk?'Walk-on Player':nm(p),num:p.n,o:p.o,a:p.walk?'':arch(p)[0],fr:prone(p)?1:0,b:bk?{name:nm(bk),num:bk.n,o:bk.o,a:arch(bk)[0]}:null}}return r}
+/* ---------- injuries: weeks missed, the kind of injury, rushing a player back, and backups who grow from the snaps ---------- */
+/* injuries happen during games (engine); here they become weeks missed. Offensive linemen aren't in the play engine, so they get their own roll. */
+const INJT={1:['Ankle sprain','Bruised shoulder','Tight hamstring','Concussion protocol','Hip pointer'],2:['High ankle sprain','Hamstring strain','Sprained knee','Shoulder sprain','Bruised ribs'],
+ 4:['Broken hand','MCL sprain','Turf toe','Broken collarbone','Sprained foot'],20:['Torn ACL','Broken leg','Torn Achilles','Torn labrum']};
+const injBand=w=>w>=20?20:w>=4?4:w>=2?2:1;
+const prone=p=>(p.ih||0)>=2;
+function hurt(L,p,tid,w,type){
+ p.inj=w;p.injT=type||INJT[injBand(w)][ri(INJT[injBand(w)].length)];p.ih=(p.ih||0)+1;p.rush=0;
+ /* a season-ending injury can cost a step */
+ if(w>=20){const lo=1+ri(3);p.o=Math.max(35,p.o-lo);p.p=Math.max(p.o,p.p-ri(3));p.lost=lo}
+ if(window.News)try{News.injury(L,p,tid,w)}catch(e){}
+ if(tid===L.follow){const n={id:p.id,nm:nm(p),g:p.g,w,t:p.injT,wk:L.s.week};(L.s.inj=L.s.inj||[]).push(n);return n}return null}
+function rollWeeks(p){const r=R()-(prone(p)?.12:0);return r<.45?1:r<.75?2+ri(2):r<.93?4+ri(3):20}
+function injuries(L,g,G){const news=[],me=L.follow,mine=g.a===me||g.h===me;
+ /* games started (yours), fill-in starts for backups (everyone): a backup who plays while a better player is hurt grows faster */
+ for(const tid of [g.a,g.h]){const u=lineup(L,tid),low={};for(const k in u){const p=u[k];low[p.g]=Math.min(low[p.g]??99,p.o)}
+  const hurtG=new Set((L.ros[tid]||[]).filter(p=>p.inj&&p.o>(low[p.g]??99)).map(p=>p.g));
+  for(const k in u){const p=u[k];if(p.walk)continue;if(tid===me)p.gs=(p.gs||0)+1;if(hurtG.has(p.g))p.fi=(p.fi||0)+1}
+  /* a player you rushed back can re-injure it */
+  if(tid===me)for(const k in u){const p=u[k];if(!p.rush)continue;p.rush--;if(R()<.25){const n=hurt(L,p,tid,3+ri(4),'Re-injured: '+(p.injT0||'same injury').toLowerCase());if(n)news.push(n)}}
+  /* offensive line (not modeled in the play engine) */
+  if(R()<.07){const ol=['OL1','OL2','OL3','OL4','OL5'].map(k=>u[k]).filter(p=>!p.walk&&!p.inj);if(ol.length){const p=ol[ri(ol.length)],n=hurt(L,p,tid,rollWeeks(p));if(n)news.push(n)}}}
  for(const x of (G&&G.inj)||[]){const tid=x.ti?g.h:g.a,p=(L.ros[tid]||[]).find(q=>nm(q)===x.name);if(!p||p.inj)continue;
-  const r=R(),w=r<.45?1:r<.75?2+ri(2):r<.93?4+ri(3):20;p.inj=w;if(window.News)try{News.injury(L,p,tid,w)}catch(e){}if(tid===L.follow)news.push({id:p.id,nm:nm(p),g:p.g,w})}
- if(news.length)(L.s.inj=L.s.inj||[]).push(...news.map(n=>({...n,wk:L.s.week})));
+  const n=hurt(L,p,tid,rollWeeks(p));if(n)news.push(n)}
+ if(mine&&L.mode==='dynasty')moraleGame(L,g);
  return news}
-function heal(L){for(const id in L.ros)for(const p of L.ros[id])if(p.inj)p.inj--}
-/* ---------- coordinators (light): an OC and a DC who help scheme, development or recruiting ---------- */
-const CTR={scheme:'Play caller',dev:'Developer',rec:'Recruiter'};
-function newCoord(side,lvl){const tr=['scheme','dev','rec'][ri(3)];return {n:coachName(),side,lvl:clamp(lvl,1,5),tr,y:0}}
-function staffBonus(L){const b={o:0,d:0},S=L.staff||{};if(S.oc&&S.oc.tr==='scheme')b.o=(S.oc.lvl-2)*.7;if(S.dc&&S.dc.tr==='scheme')b.d=(S.dc.lvl-2)*.7;return b}
-const recBonus=L=>{let h=0;const S=L.staff||{};for(const k of ['oc','dc'])if(S[k]&&S[k].tr==='rec')h+=S[k].lvl*4;return h};
-const devBonus=(L,g)=>{const S=L.staff||{},c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return c&&c.tr==='dev'?1+c.lvl*.06:1};
-function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(pr/30+norm(0,1),1,5))));return out}
-function hireCoord(L,side,c){L.staff[side]={...c,y:0}}
-
+function heal(L){for(const id in L.ros)for(const p of L.ros[id])if(p.inj){p.inj--;if(!p.inj){p.injT0=p.injT;p.injT=null}}}
+/* rush a player back: he plays now, but for the next two games he can re-injure it (and miss longer) */
+function canRush(p){return p.inj>0&&p.inj<=3&&!/^Re-injured/.test(p.injT||'')}
+function rushBack(L,pid){const p=L.ros[L.follow].find(x=>x.id===pid);if(!p||!canRush(p))return false;p.injT0=p.injT;p.inj=0;p.injT=null;p.rush=2;
+ const e=(L.s.inj||[]).find(x=>x.id===pid&&!x.back);if(e)e.back=1;return true}
+/* ---------- coordinators: play calling, development and recruiting ratings, a style, a contract and a salary ---------- */
+const CTR={call:'Play caller',dev:'Developer',rec:'Recruiter',scheme:'Play caller'};
+const OSTY={air:['Air raid',.1],spread:['Spread',.04],bal:['Balanced',0],power:['Power run',-.1]},DSTY={blitz:'Blitz heavy',bal:'Balanced',soft:"Bend don't break"};
+const pay=c=>Math.round((150+(c.call+c.dev+c.rec-3)*115)/10)*10;
+/* fills in the new fields on a coordinator from an older save */
+function fixC(c){if(!c||c.call!=null)return c;const b=c.lvl||3,sp=c.tr==='scheme'?'call':c.tr;
+ for(const k of ['call','dev','rec'])c[k]=k===sp?b:clamp(b-1,1,5);c.tr=sp;c.sty='bal';c.yrs=2;c.pay=pay(c);c.lvl=lvlOf(c);return c}
+function newCoord(side,lvl){const c={n:coachName(),side,y:0};for(const k of ['call','dev','rec'])c[k]=clamp(Math.round(lvl+norm(0,.9)),1,5);
+ const best=['call','dev','rec'].sort((a,b)=>c[b]-c[a])[0];c[best]=Math.max(c[best],clamp(lvl,1,5));c.tr=best;
+ c.lvl=Math.round((c.call+c.dev+c.rec)/3);c.sty=side==='oc'?['air','spread','spread','bal','bal','power'][ri(6)]:['blitz','bal','bal','soft'][ri(4)];
+ c.pay=pay(c);c.yrs=2+ri(3);return c}
+const lvlOf=c=>Math.round((c.call+c.dev+c.rec)/3);
+function staffOf(L){const S=L.staff||{};fixC(S.oc);fixC(S.dc);return S}
+/* the money your AD gives you for the two coordinators, in $K a year */
+const budget=L=>Math.round((600+P(L,L.follow)*25)/50)*50;
+const payroll=(L,skip)=>{const S=staffOf(L);return ['oc','dc'].reduce((a,k)=>a+(k!==skip&&S[k]?S[k].pay:0),0)};
+const canPay=(L,side,amt)=>payroll(L,side)+amt<=budget(L);
+function staffBonus(L){const b={o:0,d:0},S=staffOf(L);if(S.oc)b.o=(S.oc.call-3)*.5;if(S.dc)b.d=(S.dc.call-3)*.5;return b}
+const recBonus=L=>{const S=staffOf(L);let h=0;for(const k of ['oc','dc'])if(S[k])h+=(S[k].rec-2)*3;return h};
+const devBonus=(L,g)=>{const S=staffOf(L),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return c?1+(c.dev-2)*.05:1};
+/* how your coordinators call it: the offense leans run or pass, the defense blitzes or sits back */
+function lean(L){const S=staffOf(L);return {p:S.oc?OSTY[S.oc.sty][1]:0,d:S.dc?S.dc.sty:'bal'}}
+function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(pr/24+norm(0,1),1,5))));return out}
+function hireCoord(L,side,c){if(!canPay(L,side,c.pay))return false;L.staff[side]={...c,y:0};return true}
+/* the offseason staff questions: expiring contracts (re-sign at a raise) and other schools trying to hire yours away */
+function staffAsks(L){const o=L.off||{},S=staffOf(L);return (o.asks||[]).filter(a=>!a.done&&S[a.side]&&S[a.side].n===a.n)}
+function staffAnswer(L,i,yes){const o=L.off,a=(o.asks||[])[i];if(!a||a.done)return false;const c=L.staff[a.side];
+ if(yes){if(!canPay(L,a.side,a.pay))return false;c.pay=a.pay;c.yrs=a.yrs;a.done='kept'}else{L.staff[a.side]=null;a.done='gone'}return true}
+/* light mode and "sim the offseason": keep whoever fits the budget, fill any empty seat with the best you can afford */
+function staffAuto(L){const o=L.off||{};(o.asks||[]).forEach((a,i)=>{if(!a.done&&!staffAnswer(L,i,true))staffAnswer(L,i,false)});
+ const hired=[];for(const k of ['oc','dc'])if(!L.staff[k]){const cs=coordCands(L,k).filter(c=>canPay(L,k,c.pay)).sort((a,b)=>lvlOf(b)-lvlOf(a));
+  const c=cs[0]||{...newCoord(k,1),pay:Math.max(0,Math.min(150,budget(L)-payroll(L,k)))};L.staff[k]={...c,y:0};hired.push({k,n:c.n,lvl:lvlOf(c)})}
+ return hired}
 /* ---------- recruiting ---------- */
 function openSlots(L,id){const ros=L.ros[id];return Math.max(8,ros.filter(p=>p.y>=4||(L.elig==='classic'&&usedSeasons(L,p)>=3)).length+3)}
 function need(L,id,g){const ros=L.ros[id],left=ros.filter(p=>p.g===g&&!outOfElig(L,{...p,y:p.y+1})).length;return left<TEMPLATE[g]?1.25:left>TEMPLATE[g]?.85:1}
@@ -122,7 +168,9 @@ function newPool(L){
   /* each program leads for about one class worth of recruits (its open roster spots), so the blue bloods can't hoard 150 commits */
   const others=tw.filter(x=>x[0]!==L.follow&&(lead[x[0]]||0)<cap[x[0]]+2),best=roulette(others,x=>Math.exp((x[1]-70)/TEMP[st]))[0];lead[best]=(lead[best]||0)+1;
   const pb=P(L,best);
-  pool.push({id:'r'+L.pid++,f:ri(FIRST.length),l:ri(LAST.length),g,st,o:Math.round(o),p:Math.round(pt),hs:STATES[ri(STATES.length)],
+  /* hidden traits only scouting finds: a 2- or 3-star who plays above his stars, or a 4- or 5-star who doesn't */
+  let to=o,tp=pt,hid=null;if(st<=3&&R()<.1){hid='gem';to+=5+ri(4);tp+=4+ri(5)}else if(st>=4&&R()<.12){hid='bust';to-=5+ri(4);tp-=6+ri(5)}
+  pool.push({id:'r'+L.pid++,f:ri(FIRST.length),l:ri(LAST.length),g,st,o:Math.round(clamp(to,40,92)),p:Math.round(clamp(Math.max(tp,to),45,99)),ap:Math.round(o),hid,hs:STATES[ri(STATES.length)],
    ui:0,ai:Math.round(uni(0,22)),ait:best,dog:st===5&&R()<.035?1:0,db:DBS[roulette(DBW,x=>x)===DBW[0]?0:ri(DBS.length)],sp:ri(7)-3,aiR:+clamp(2.6+st*1.25+(pb-60)/14+norm(0,1.4),1.5,14).toFixed(2),cm:null,top:0});
  }
  pool.sort((a,b)=>b.st-a.st||b.o-a.o);
@@ -147,9 +195,17 @@ function fit(L,r){const pr=P(L,L.follow);
 function gain(L,r,h){return h*1.7*fit(L,r)/[1,1,1,1.5,2.1,3.3][r.st]}
 function commitsLeft(L){return L.rc.slots-L.rc.signed.length}
 const hoursMax=L=>100+recBonus(L)-(L.rc.spent||0);
-/* scouting reveals a recruit's true rating (and whether he's a gem or a bust) for 8 hours this week */
-function scout(L,id){const rc=L.rc,r=rc.pool.find(x=>x.id===id);if(!r||r.sc)return false;if(hoursMax(L)-hoursUsed(L)<8)return false;rc.spent=(rc.spent||0)+8;r.sc=1;return true}
-function shownOvr(r){return r.sc?String(r.o):`${r.o+r.sp-4}–${r.o+r.sp+4}`}
+/* scouting: a few scouting trips a week (more with a strong recruiter on staff). Each trip on a recruit narrows his rating;
+   the third shows his true rating, his potential and whether he's a hidden gem or a bust. */
+const slv=r=>r.sl??(r.sc?3:0);
+const scoutMax=L=>{const S=staffOf(L);return 3+['oc','dc'].filter(k=>S[k]&&S[k].rec>=4).length};
+const scoutLeft=L=>scoutMax(L)-((L.rc&&L.rc.spu)||0);
+function scout(L,id){const rc=L.rc,r=rc.pool.find(x=>x.id===id);if(!r||slv(r)>=3||scoutLeft(L)<=0)return false;rc.spu=(rc.spu||0)+1;r.sl=slv(r)+1;if(r.sl>=3)r.sc=1;return true}
+/* what you think he is: from his stars at first, closer to the truth with every trip */
+function seen(r){const a=r.ap??r.o,l=slv(r);return l>=3?r.o:Math.round(a+r.sp+(r.o-a-r.sp)*[0,.5,.85][l])}
+function shownOvr(r){const l=slv(r),w=[7,4,2,0][l],c=seen(r);return l>=3?String(r.o):`${c-w}–${c+w}`}
+function shownPot(r){const l=slv(r);return l>=3?'Pot '+r.p:l===2?`Pot ${r.p-4}–${r.p+4}`:'Pot ?'}
+function traitTxt(r){if(slv(r)<3)return '';return r.hid==='gem'?'Hidden gem: plays above his stars':r.hid==='bust'?'Bust risk: plays below his stars':'Rated right'}
 function board(L){return L.rc.board.map(id=>L.rc.pool.find(r=>r.id===id)).filter(Boolean)}
 function addBoard(L,id){const rc=L.rc;if(rc.board.length>=25||rc.board.includes(id))return false;const r=rc.pool.find(x=>x.id===id);if(!r||(r.cm&&!(r.soft&&r.cm!==L.follow)))return false;rc.board.push(id);return true}
 function dropBoard(L,id){const rc=L.rc;rc.board=rc.board.filter(x=>x!==id);delete rc.alloc[id];if(rc.sx)rc.sx=rc.sx.filter(x=>x!==id)}
@@ -166,7 +222,7 @@ function staffWeek(L){
  const cap=Math.max(2,Math.floor(hoursMax(L)/20)),live=board(L),act=live.filter(r=>rc.sx.includes(r.id)).length,want=Math.max(0,Math.min(commitsLeft(L),cap)-act);
  if(left>=10&&want>0){
   const lt=L.manage==='light',eff=lt?.95:STAFF_EFF,top=lt?0:STAFF_TOP;
-  const cand=rc.pool.filter(r=>!r.cm&&!rc.board.includes(r.id)&&(lt||r.st<5)&&r.rank>top&&dbOk(L,r)).map(r=>{const g=gain(L,r,20)*eff,U=(100-r.ui)/Math.max(g,.01),A=(100-r.ai)/r.aiR;return {r,ok:U<=A*.85&&U<=wl,v:r.o+r.st*2+(need(L,L.follow,r.g)>1?4:0)+uni(-6,6)}})
+  const cand=rc.pool.filter(r=>!r.cm&&!rc.board.includes(r.id)&&(lt||r.st<5)&&r.rank>top&&dbOk(L,r)).map(r=>{const g=gain(L,r,20)*eff,U=(100-r.ui)/Math.max(g,.01),A=(100-r.ai)/r.aiR;return {r,ok:U<=A*.85&&U<=wl,v:seen(r)+r.st*2+(need(L,L.follow,r.g)>1?4:0)+uni(-6,6)}})
    .filter(x=>x.ok).sort((a,b)=>b.v-a.v);
   for(const x of cand){if(rc.board.length>=25||left<10)break;if(live.length+rc.sx.length>=25)break;rc.board.push(x.r.id);rc.sx.push(x.r.id);rc.alloc[x.r.id]=0;if(rc.sx.filter(id=>rc.board.includes(id)).length>=want)break}
  }
@@ -178,7 +234,7 @@ function staffWeek(L){
 /* one recruiting week: AI interest grows, your hours turn into interest, recruits commit */
 /* national recruiting class rankings: the best 25 commits count, stars and ratings weighted */
 function classRanks(L){const rc=L.rc,by={};if(!rc)return [];for(const r of rc.pool){if(!r.cm)continue;(by[r.cm]=by[r.cm]||[]).push(r)}
- return F.teams.map(t=>{const cs=(by[t.id]||[]).sort((a,b)=>(b.o+b.st*4)-(a.o+a.st*4)).slice(0,25);let sc=0;cs.forEach((r,i)=>sc+=(r.st*20+r.o)*Math.pow(.93,i));
+ return F.teams.map(t=>{const A=r=>r.ap??r.o,cs=(by[t.id]||[]).sort((a,b)=>(A(b)+b.st*4)-(A(a)+a.st*4)).slice(0,25);let sc=0;cs.forEach((r,i)=>sc+=(r.st*20+A(r))*Math.pow(.93,i));
   return {id:t.id,sc:Math.round(sc),n:(by[t.id]||[]).length,five:cs.filter(r=>r.st===5).length,four:cs.filter(r=>r.st===4).length}}).sort((a,b)=>b.sc-a.sc)}
 const classRank=L=>classRanks(L).findIndex(x=>x.id===L.follow)+1;
 const softRoll=r=>R()<(r.st>=4?.38:r.st===3?.2:.05)?1:0;
@@ -201,7 +257,7 @@ function recruitWeek(L){
  for(const r of rc.pool){if(!r.cm||!r.soft)continue;
   if(r.cm===L.follow)r.ai=+(r.ai+r.aiR*.45*uni(.6,1.4)).toFixed(1);
   else if(rc.board.includes(r.id)){r.ui=+(r.ui+gain(L,r,rc.alloc[r.id]||0)*.8).toFixed(1)}}
- rc.spent=0;
+ rc.spent=0;rc.spu=0;
  rc.last=news.map(x=>({id:x.r.id,me:x.me}));
  return news;
 }
@@ -259,10 +315,11 @@ function statLine(c){const q=csObj(c),gr=q.att>=40?'QB':q.car>=20&&q.car>=q.rec*
  return gr==='QB'?`${q.cmp}/${q.att}, ${f(q.py)} yds, ${q.ptd} TD, ${q.int} INT`:gr==='RB'?`${q.car} car, ${f(q.ry)} yds, ${q.rtd} TD`:`${q.rec} rec, ${f(q.recy)} yds, ${q.rtd2} TD`}
 const awName=k=>AWN[k]||k;
 function afterSeason(L){
- careerLog(L);
+ careerLog(L);if(L.mode==='dynasty')askLapse(L,true);
  const s=L.s,N=F.teams.length,me=L.follow,c=L.coach,rec=s.rec[me];
  if(L.trust==null)L.trust=70;const gp=s.games.filter(g=>g.played&&(g.a===me||g.h===me)).length;
- for(const p of L.ros[me]){if(!p.prom)continue;if((p.gs||0)>=gp/2){L.trust=Math.min(100,L.trust+5);p.kept=1}else{L.trust=Math.max(0,L.trust-15);p.broken=1}p.prom=0}
+ for(const p of L.ros[me]){if(p.pm){const ok=(p.gs||0)-p.pm.g0>=p.pm.n/2;if(ok){L.trust=Math.min(100,L.trust+5);p.kept=1;p.mor=Math.min(100,mor(p)+10)}else{L.trust=Math.max(0,L.trust-15);p.broken=1;p.mor=Math.max(0,mor(p)-20)}p.pm=null}
+  if(!p.prom)continue;if((p.gs||0)>=gp/2){L.trust=Math.min(100,L.trust+5);p.kept=1}else{L.trust=Math.max(0,L.trust-15);p.broken=1}p.prom=0}
  const byP=F.teams.map(t=>t.id).sort((a,b)=>(s.startPres?s.startPres[b]:P(L,b))-(s.startPres?s.startPres[a]:P(L,a)));
  const byE=F.teams.map(t=>t.id).sort((a,b)=>s.rec[b].elo-s.rec[a].elo);
  const perf=id=>(byP.indexOf(id)-byE.indexOf(id))/N*100;
@@ -303,10 +360,15 @@ function afterSeason(L){
  if(fired&&offers.length<2){const pool=shuffle(F.teams.filter(t=>t.id!==me&&P(L,t.id)<P(L,me)-5).map(t=>t.id));for(const id of pool){if(offers.length>=2)break;if(!offers.includes(id)){offers.push(id);if(!openings.includes(id))openings.push(id)}}}
  if(L.mode!=='dynasty')offers=[];
  /* your coordinators can get poached after a big year */
- const poached=[];if(L.mode==='dynasty'&&L.staff){const rk=Season.rankOf(L,me)||99;for(const k of ['oc','dc']){const x=L.staff[k];if(!x)continue;x.y++;
-  if(rk<=12&&x.lvl>=4&&R()<.35&&openings.length){const to=openings[ri(openings.length)];poached.push({side:k,n:x.n,to});L.staff[k]=null}
-  else if(rk<=25&&R()<.3&&x.lvl<5)x.lvl++}}
- L.off={step:'awards',fired,offers,openings,poached,goals:s.ad?s.ad.goals:[],rep:Math.round(rep),portalOffers:8,portal:[],portalLog:[],grads:[],draft:[],left:[],signedIn:[]};
+ const poached=[],asks=[];if(L.mode==='dynasty'&&L.staff){const rk=Season.rankOf(L,me)||99;for(const k of ['oc','dc']){const x=L.staff[k];if(!x)continue;x.y++;
+  fixC(x);x.yrs=(x.yrs??2)-1;x.grew=null;
+  if(rk<=12&&lvlOf(x)>=4&&R()<.35&&openings.length){const to=openings[ri(openings.length)];poached.push({side:k,n:x.n,to});L.staff[k]=null;continue}
+  /* a good year makes him better at something, and more expensive */
+  if(rk<=25&&R()<.35){const ks=['call','dev','rec'].filter(q=>x[q]<5);if(ks.length){const q=ks[ri(ks.length)];x[q]++;x.lvl=lvlOf(x);x.grew=q}}
+  const bigger=F.teams.filter(t=>t.id!==me&&P(L,t.id)>P(L,me)+3);
+  if(rk<=30&&lvlOf(x)>=3&&bigger.length&&R()<.3)asks.push({side:k,n:x.n,kind:'bid',from:bigger[ri(bigger.length)].id,pay:Math.round(Math.max(x.pay,pay(x))*1.25/10)*10,yrs:3});
+  else if(x.yrs<=0)asks.push({side:k,n:x.n,kind:'contract',pay:Math.round(Math.max(x.pay,pay(x))*(rk<=25?1.15:1.05)/10)*10,yrs:3})}}
+ L.off={step:'awards',fired,offers,openings,poached,asks,goals:s.ad?s.ad.goals:[],rep:Math.round(rep),portalOffers:8,portal:[],portalLog:[],grads:[],draft:[],left:[],signedIn:[]};
 }
 function takeJob(L,id){
  const old=L.follow,c=L.coach;
@@ -345,6 +407,37 @@ function portalOdds(p,starter,contender,g6,wp){
  if(!starter)return p.o>=75?.16:.1;
  let x=.025;if(g6&&p.o>=76)x=.1;if(wp<.42)x*=1.6;if(contender)x*=.25;if(p.g==='QB'&&contender)x=.004;
  return x}
+/* ---------- player morale (your team): playing time, winning and promises move it, game after game ---------- */
+const mor=p=>p.mor??70;
+const MOODS=[[85,'Fired up'],[65,'Happy'],[45,'Content'],[25,'Frustrated'],[0,'Unhappy']];
+const mood=p=>MOODS.find(m=>mor(p)>=m[0])[1];
+function moraleGame(L,g){askLapse(L);const me=L.follow,ros=L.ros[me],st=new Set(Object.values(lineup(L,me)).map(p=>p.id)),won=Season.winner(g)===me;
+ const better={};for(const p of ros)if(st.has(p.id))better[p.g]=Math.min(better[p.g]??99,p.o);
+ for(const p of ros){let d=won?1:-2;
+  if(p.inj)d=won?1:-1;
+  else if(st.has(p.id))d+=1;
+  else if(p.o>=65&&p.o>=(better[p.g]??99)-4)d-=5;/* good enough to play and not playing */
+  else if(p.o>=65)d-=1;
+  if(p.pm&&!st.has(p.id))d-=4;/* you promised him snaps */
+  p.mor=Math.round(clamp(mor(p)+d+(70-mor(p))*.15,0,100))}
+ askCheck(L)}
+/* team chemistry: how your starters feel, worth a little on game day */
+function chem(L){const u=Object.values(lineup(L,L.follow)).filter(p=>!p.walk);return Math.round(avg(u.map(mor)))}
+const chemBonus=L=>L.mode==='dynasty'?clamp((chem(L)-75)/12,-1.5,1.5):0;
+/* an unhappy backup can ask to transfer during the season */
+function askCheck(L){const s=L.s;if(s.phase!=='reg'||s.week<3||s.week>s.regWeeks-2||(s.ask&&!s.ask.done))return;
+ const st=new Set(Object.values(lineup(L,L.follow)).map(p=>p.id));
+ const c=L.ros[L.follow].filter(p=>!st.has(p.id)&&!p.inj&&p.o>=65&&mor(p)<40&&!p.asked&&!outOfElig(L,{...p,y:p.y+1}));
+ if(!c.length||R()>.3)return;const p=c.sort((a,b)=>b.o-a.o)[0];p.asked=1;s.ask={pid:p.id,nm:nm(p),g:p.g,wk:s.week};
+ if(L.manage==='light'){p.mor=mor(p)+15;s.ask.done='staff'}}
+/* your answer: promise him playing time (start him in half the games left, or it's a broken promise), or let him go now */
+function askAnswer(L,kind){const s=L.s,a=s.ask;if(!a||a.done)return false;const ros=L.ros[L.follow],p=ros.find(x=>x.id===a.pid);if(!p){a.done='gone';return false}
+ if(kind==='promise'){const left=s.games.filter(g=>!g.played&&g.type==='reg'&&(g.a===L.follow||g.h===L.follow)).length;p.pm={g0:p.gs||0,n:left};p.mor=Math.min(100,mor(p)+25);a.done='promise'}
+ else{L.ros[L.follow]=ros.filter(x=>x.id!==p.id);for(const k in L.depth)if(L.depth[k]===p.id)delete L.depth[k];a.done='gone'}
+ return true}
+/* an unanswered request: he stays, sulks, and is likely gone after the season */
+function askLapse(L,force){const a=L.s.ask;if(!a||a.done||(!force&&L.s.week<=a.wk))return;const p=L.ros[L.follow].find(x=>x.id===a.pid);if(p){p.mor=Math.max(0,mor(p)-10);p.asked=2}a.done='ignored'}
+
 /* ---------- keeping your players: who might leave, why, and the meetings that can change his mind ---------- */
 function teamCtx(L,id){const s=L.s,r=s.rec[id],rk=Season.rankOf(L,id)||99;return {starters:new Set(Object.values(lineup(L,id)).map(p=>p.id)),contender:P(L,id)>=80||rk<=15,g6:F.G6.includes(F.byId[id].conf),wp:r.w/((r.w+r.l)||1)}}
 function morale(L,p,ctx){const why=[];let m=1;
@@ -352,17 +445,19 @@ function morale(L,p,ctx){const why=[];let m=1;
  if(ctx.wp<.5){m*=1.3;why.push('Team is losing')}
  if(p.broken){m*=3;why.push('You broke your promise')}
  if(p.kept){m*=.6;why.push('You kept your promise')}
+ if(p.asked===2){m*=2;why.push('Asked to transfer and you never answered')}
+ if(L.mode==='dynasty'){const v=mor(p);if(v<30){m*=1.6;why.push(`Morale: ${mood(p).toLowerCase()}`)}else if(v<45){m*=1.25;why.push('Morale: frustrated')}else if(v>=80){m*=.65;why.push('Loves it here')}}
  const tr=L.trust==null?70:L.trust;m*=1.4-tr/100*.8;
  return {m,why}}
 function riskOf(L,p,ctx){if(p.g==='K'||p.g==='P')return 0;const mo=morale(L,p,ctx);return clamp(portalOdds(p,ctx.starters.has(p.id),ctx.contender,ctx.g6,ctx.wp)*mo.m*(p.ret??1),0,.95)}
 function atRisk(L){const me=L.follow,ctx=teamCtx(L,me);
  return L.ros[me].filter(p=>!outOfElig(L,p)&&!(L.elig!=='classic'&&p.y===4)).map(p=>({p,risk:riskOf(L,p,ctx),why:morale(L,p,ctx).why})).filter(x=>x.risk>=.06).sort((a,b)=>b.p.o-a.p.o).slice(0,10)}
-const meetings=L=>4+(['oc','dc'].some(k=>L.staff&&L.staff[k]&&L.staff[k].tr==='dev')?1:0);
+const meetings=L=>4+(['oc','dc'].some(k=>{const c=staffOf(L)[k];return c&&c.dev>=4})?1:0);
 function meet(L,pid,kind){const o=L.off,me=L.follow;o.met=o.met||0;if(o.met>=meetings(L))return false;const p=L.ros[me].find(x=>x.id===pid);if(!p||p.ret!=null)return false;
  o.met++;const S=L.staff||{},side=['QB','RB','WR','TE','OL'].includes(p.g)?S.oc:S.dc,rec=L.s.rec[me],win=rec.w/((rec.w+rec.l)||1);
  if(kind==='promise'){p.ret=.25;p.prom=1;p.gs=0}
  else if(kind==='sell')p.ret=win>=.65||P(L,me)>=80?.45:.75;
- else if(kind==='coord')p.ret=side&&(side.tr==='dev'||side.lvl>=4)?.5:.8;
+ else if(kind==='coord')p.ret=side&&(fixC(side).dev>=4||lvlOf(side)>=4)?.5:.8;
  else if(kind==='go'){p.ret=99;o.met--}
  return true}
 function departures(L){
@@ -375,7 +470,7 @@ function departures(L){
   const tp=P(L,t.id),rec=L.s.rec[t.id],wp=rec.w/((rec.w+rec.l)||1),rk=Season.rankOf(L,t.id)||99,g6=F.G6.includes(F.byId[t.id].conf);
   const contender=tp>=80||rk<=15;
   for(const p of L.ros[t.id]){
-   p.inj=0;
+   p.inj=0;p.injT=null;p.rush=0;
    if(outOfElig(L,p)||(L.elig!=='classic'&&p.y===4&&R()<(p.o>=80?.7:.35))){pool.push([p,t.id]);if(t.id===me)o.grads.push(p);continue}
    if(usedSeasons(L,p)>=3&&R()<Math.max(p.o>=86?.75:p.o>=82?.45:p.o>=78?.15:0,star.has(t.id+'|'+nm(p))?.7:0)){pool.push([p,t.id]);if(t.id===me)o.draft.push(p);continue}
    const odds=t.id===me?riskOf(L,p,{starters,contender,g6,wp}):portalOdds(p,starters.has(p.id),contender,g6,wp);
@@ -384,7 +479,7 @@ function departures(L){
    keep.push(p)}
   /* development of everyone coming back */
   const before=t.id===me?new Map(keep.map(p=>[p.id,p.o])):null;
-  for(const p of keep){const rate=([0,.38,.32,.26,.2][p.y]||.15)*(t.id===me?devBonus(L,p.g):1);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));
+  for(const p of keep){const rate=(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));
    /* classic rule: freshmen who didn't start redshirt */
    if(L.elig==='classic'&&p.y===1&&!p.rs&&!starters.has(p.id)&&R()<.7)p.rs=1;p.y++}
   L.ros[t.id]=keep;
@@ -433,10 +528,10 @@ function signingDay(L){
  for(const e of o.portal){if(e.done==='yes')continue;const id=pickTeam(e.p.g,null,e.p.o>=80?7:e.p.o>=70?12:26);if(id){e.p.n=freeNum(L.ros[id],e.p.g);L.ros[id].push(e.p);open[id][e.p.g]--}}
  /* your commits */
  const rc=L.rc;
- for(const rid of rc.signed){const r=rc.pool.find(x=>x.id===rid);if(!r)continue;const p={id:L.pid++,f:r.f,l:r.l,g:r.g,y:1,o:r.o,p:r.p,n:0,st:r.st,ah:parseInt(r.id.slice(1))};p.n=freeNum(L.ros[me],p.g);L.ros[me].push(p);o.signedIn.push(p)}
+ o.reveal=[];for(const rid of rc.signed){const r=rc.pool.find(x=>x.id===rid);if(!r)continue;if(r.hid&&slv(r)<3)o.reveal.push({nm:nm(r),g:r.g,st:r.st,hid:r.hid,o:r.o});const p={id:L.pid++,f:r.f,l:r.l,g:r.g,y:1,o:r.o,p:r.p,n:0,st:r.st,ah:parseInt(r.id.slice(1))};p.n=freeNum(L.ros[me],p.g);L.ros[me].push(p);o.signedIn.push(p)}
  for(const r of rc.pool){if(r.cm===me)continue;const id=pickTeam(r.g,r.cm,TEMP[r.st],!r.cm);if(!id)continue;
   const p={id:L.pid++,f:r.f,l:r.l,g:r.g,y:1,o:r.o,p:r.p,n:0,st:r.st,ah:parseInt(r.id.slice(1))};p.n=freeNum(L.ros[id],p.g);L.ros[id].push(p);open[id][r.g]--;
-  if(id===me){r.cm=me;o.signedIn.push(p);p.late=1}}
+  if(id===me){r.cm=me;o.signedIn.push(p);p.late=1;if(r.hid&&slv(r)<3)(o.reveal=o.reveal||[]).push({nm:nm(r),g:r.g,st:r.st,hid:r.hid,o:r.o})}}
  /* walk-ons */
  for(const t of F.teams){const c=needOf(t.id);for(const g in c)for(let k=0;k<c[g];k++){const ros=L.ros[t.id];ros.push(mk(L,ros,g,uni(44,54),uni(55,70),1,1))}
   /* trim to 52, cutting the weakest players but never below the minimum at any position (kickers included) */
@@ -448,6 +543,6 @@ function signingDay(L){
 }
 function startSeasonHook(L){newPool(L);adGoals(L);L.s.startPres={};for(const t of F.teams)L.s.startPres[t.id]=P(L,t.id)}
 
-return {invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
+return {canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
  afterSeason,takeJob,stay,fillOpenings,departures,portalOffer,signingDay,startSeasonHook,nm,short,coachName};
 })();

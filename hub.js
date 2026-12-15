@@ -128,6 +128,7 @@ function week(){
   ${L.rtg?watchCard():''}
   ${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
+  ${isDyn()?injCard():''}
   ${seasonCard()}
   ${starsCard()}
   ${topStories()}
@@ -141,12 +142,15 @@ function todoCard(mg,played){
  if(rc&&s.phase==='reg'){
   const left=D.hoursMax(L)-D.hoursUsed(L),com=rc.signed.length;
   if(m==='light')it.push(row(true,'Recruiting',`Your staff is on it · ${com} of ${rc.slots} commit${(rc.slots)===1?'':'s'} so far`));
-  else it.push(row(left<=0,left>0?`Spend your recruiting hours`:'Recruiting hours spent',left>0?`${left} hours left this week${rc.auto?'. Your staff uses what you leave.':'. Unused hours are lost.'} · ${com} of ${rc.slots} commit${(rc.slots)===1?'':'s'}`:`${com} of ${rc.slots} commit${(rc.slots)===1?'':'s'} so far`,'Recruit','data-act="tab" data-v="recruit"'));
+  else it.push(row(left<=0,left>0?`Spend your recruiting hours`:'Recruiting hours spent',left>0?`${left} hour${left===1?"":"s"} left this week${rc.auto?'. Your staff uses what you leave.':'. Unused hours are lost.'} · ${com} of ${rc.slots} commit${(rc.slots)===1?'':'s'}`:`${com} of ${rc.slots} commit${(rc.slots)===1?'':'s'} so far`,'Recruit','data-act="tab" data-v="recruit"'));
  }
  try{const sec=L.coach&&L.coach.sec;if(sec!=null&&sec<35&&s.phase==='reg')it.push(row(false,'Hot seat',`Job security ${sec}/100. Your AD wants results this year.`))}catch(e){}
  const inj=(s.inj||[]).filter(x=>s.week-x.wk<=1);
  if(inj.length){if(m==='light')it.push(row(true,`${inj.length} player${inj.length>1?'s':''} hurt`,`Your staff moved the backups up: ${inj.map(x=>esc(x.nm)+' ('+x.g+')').join(', ')}`));
-  else it.push(row(false,`${inj.length} player${inj.length>1?'s':''} hurt`,inj.map(x=>`${esc(x.nm)} (${x.g}) out ${x.w>=20?'for the season':x.w+' wk'}`).join(' · '),'Check lineup','data-act="tab" data-v="depth"'))}
+  else it.push(row(false,`${inj.length} player${inj.length>1?'s':''} hurt`,inj.map(x=>`${esc(x.nm)} (${x.g}${x.t?', '+esc(x.t.toLowerCase()):''}) out ${x.w>=20?'for the season':x.w+' wk'}`).join(' · '),'Check lineup','data-act="tab" data-v="depth"'))}
+ const ask=s.ask;if(ask&&isDyn()&&ask.wk>=s.week-1){const p=L.ros[L.follow].find(x=>x.id===ask.pid);
+  if(!ask.done&&p)it.push(`<div class="todo tall"><span class="ck" aria-hidden="true"></span><div><b>${esc(ask.nm)} (${ask.g}) wants to transfer</b><small>${p.o} ovr backup, unhappy with his playing time. Promise him snaps and start him in half the games left, or let him go now. Ignore him and he's likely gone after the season.</small></div><div class="act2"><button class="sbtn go" data-act="ask" data-v="promise">Promise snaps</button><button class="sbtn x" data-act="ask" data-v="go">Let him go</button></div></div>`);
+  else if(ask.done)it.push(row(true,`${esc(ask.nm)} asked to transfer`,{promise:'You promised him playing time. Start him in half the games left.',gone:'He left the team.',staff:'Your staff talked him into staying.',ignored:'You never answered. He stayed, unhappy.'}[ask.done]||''))}
  it.push(row(!!played||(!mg&&s.phase==='reg'),mg?`Play or sim your game`:played?'Game played':'No game this week',mg?`${S.rankOf(L,mg.a===L.follow?mg.h:mg.a)?'Ranked opponent. ':''}${esc(T(mg.a===L.follow?mg.h:mg.a).n)} is ${recTxt(mg.a===L.follow?mg.h:mg.a)}`:''));
  const seg=`<div class="manseg">${Object.entries(MAN).map(([k,v])=>`<button data-act="man" data-v="${k}" aria-pressed="${m===k}">${v[0]}</button>`).join('')}</div>`;
  return `<div class="sheet"><div class="sh y">To do this week</div>${it.join('')}<div class="pad mfoot2"><small>You run:</small>${seg}</div></div>`;
@@ -293,6 +297,7 @@ function playerCard(pid){
  const cs=(p.cs||[]).slice().reverse();
  d.innerHTML=`<div class="sheet" role="dialog" aria-label="${esc(D.nm(p))}"><div class="sh">Player card<button data-x>Close</button></div>
   <div class="pcard" style="--pc:${T(tid).c}"><span>#${p.n} · ${p.g} · ${D.yr(L,p)} · ${esc(T(tid).n)}${p.tr?' · Transfer':''}${p.inj?' · Injured':''}</span><b>${esc(D.nm(p))}</b><small>${p.o} overall · ${p.p} potential${p.st>1?' · '+p.st+'-star recruit':''}</small></div>
+  ${tid===L.follow&&isDyn()||p.inj||p.ih?`<div class="pad note">${tid===L.follow&&isDyn()?`Mood: <b>${D.mood(p)}</b> (${D.mor(p)}/100)${p.pm?' · You promised him playing time':''}. `:''}${p.inj?`${esc(p.injT||'Injured')}, ${p.inj>=20?'out for the season':'out '+p.inj+' more week'+(p.inj>1?'s':'')}. `:p.rush?`Rushed back from ${esc((p.injT0||'an injury').toLowerCase())}: re-injury risk for ${p.rush} more game${p.rush>1?'s':''}. `:''}${p.ih?`${p.ih} injur${p.ih>1?'ies':'y'} in college${D.prone(p)?', injury prone':''}.`:''}${p.lost?` Lost ${p.lost} overall to his season-ending injury.`:''}</div>`:''}
   <div class="sh">${esc(D.attrs(p).arch)}</div><div class="attrs">${D.attrs(p).list.map(([k,n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>
   ${(p.rb||[]).length?`<div class="sh y">Records</div>${p.rb.map(r=>`<div class="tro"><i>${r[0]}</i><span>${esc(Awards.scName(r[1]))} ${Awards.RT[r[2]]} ${Awards.RKEYS[r[3]].toLowerCase()} record · ${r[4].toLocaleString('en-US')}</span></div>`).join('')}`:''}${(p.aw||[]).length?`<div class="sh y">Awards</div>${p.aw.slice().reverse().map(a=>`<div class="tro"><i>${a[0]}</i>${chip(a[2])}<span>${esc(D.awName(a[1]))}</span></div>`).join('')}`:''}
   <div class="sh y">Legacy score<span>${Awards.playerLegacy(p)}</span></div><div class="pad note">${legRankTxt(Awards.playerLegacy(p))}</div>
@@ -316,10 +321,10 @@ function recRow(r,onBoard){
  const bar=(lbl,v,c)=>`${lbl}<span class="tr"><i style="--bc2:${c};transform:scaleX(${Math.min(100,v)/100})"></i></span><em>${Math.min(100,Math.round(v))}</em>`;
  return `<div class="dq${onBoard?'':' prosp'}">
   <div class="who"><b>${esc(D.nm(r))}</b><span class="meta"><span class="pos">${r.g}</span>${spips(r.st)}<span>No. ${r.rank} · ${r.hs}</span><span class="fitl ${fc}">${fl}</span>${onBoard&&(rc.sx||[]).includes(r.id)?'<span class="stag">Staff pick</span>':''}${r.cm&&r.soft?`<span class="stag">Soft commit: ${esc(T(r.cm).ab)}</span>`:''}</span>
-   <span class="meta">Dealbreaker: <span class="${D.dbOk(L,r)?'okc':'noc'}">${esc(D.dbTxt(r))}${r.db!=='none'?(D.dbOk(L,r)?' ✓':' ✗'):''}</span>${r.sc?` · ${D.arch({id:parseInt(r.id.slice(1)),g:r.g})[0]}`:''}</span></div>
-  <div class="ovr">${D.shownOvr(r)}<small>${r.sc?'Pot '+r.p:'Scout to reveal'}</small></div>
+   <span class="meta">Dealbreaker: <span class="${D.dbOk(L,r)?'okc':'noc'}">${esc(D.dbTxt(r))}${r.db!=='none'?(D.dbOk(L,r)?' ✓':' ✗'):''}</span>${D.slv(r)>=2?` · ${D.arch({id:parseInt(r.id.slice(1)),g:r.g})[0]}`:''}</span>${D.slv(r)>=3?`<span class="meta"><span class="${r.hid==='gem'?'okc':r.hid==='bust'?'noc':''}">${D.traitTxt(r)}</span></span>`:''}</div>
+  <div class="ovr">${D.shownOvr(r)}<small>${D.shownPot(r)}</small><small class="scl" aria-label="Scouted ${D.slv(r)} of 3">${'●'.repeat(D.slv(r))}${'○'.repeat(3-D.slv(r))}</small></div>
   <div class="bars">${onBoard?bar('You',r.ui,T(L.follow).c):''}${bar(esc(lead.ab),r.ai,lead.c)}</div>
-  <div class="act">${r.sc?'':`<button class="sbtn" data-act="scout" data-id="${r.id}">Scout · 8 hrs</button>`}${onBoard?`<span class="pace ${pc}">${pace}</span>${wl?`<span class="hrs"><button data-act="hr" data-id="${r.id}" data-d="-5" aria-label="Fewer hours">−</button><b>${h} hrs</b><button data-act="hr" data-id="${r.id}" data-d="5" aria-label="More hours">+</button></span>`:''}${wl&&D.myHomeGame(L)?(((rc.vis||{})[L.s.week]||[]).includes(r.id)?'<span class="stag">Visiting this week</span>':`<button class="sbtn" data-act="visit" data-id="${r.id}">Host a visit</button>`):''}<button class="sbtn x" data-act="drop" data-id="${r.id}">Drop</button>`
+  <div class="act">${D.slv(r)>=3||!L.rc.pool.length||L.s.phase!=='reg'?'':`<button class="sbtn" data-act="scout" data-id="${r.id}"${D.scoutLeft(L)<=0?' disabled':''}>Scout${D.slv(r)?' again':''}</button>`}${onBoard?`<span class="pace ${pc}">${pace}</span>${wl?`<span class="hrs"><button data-act="hr" data-id="${r.id}" data-d="-5" aria-label="Fewer hours">−</button><b>${h} hrs</b><button data-act="hr" data-id="${r.id}" data-d="5" aria-label="More hours">+</button></span>`:''}${wl&&D.myHomeGame(L)?(((rc.vis||{})[L.s.week]||[]).includes(r.id)?'<span class="stag">Visiting this week</span>':`<button class="sbtn" data-act="visit" data-id="${r.id}">Host a visit</button>`):''}<button class="sbtn x" data-act="drop" data-id="${r.id}">Drop</button>`
    :`<span class="pace">Leader: ${esc(lead.n)}</span><button class="sbtn go" data-act="add" data-id="${r.id}"${L.rc.board.length>=25||!wl?' disabled':''}>Add to board</button>`}</div></div>`;
 }
 function recCard(){
@@ -333,18 +338,19 @@ function recruit(){
  const rc=L.rc;if(!rc)return `<div class="sheet"><div class="sh">Recruiting</div><div class="pad">No recruiting class this year.</div></div>`;
  const left=D.hoursMax(L)-D.hoursUsed(L),bd=D.board(L),wl=weeksLeft();
  const cr=D.classRanks(L),mine=cr.findIndex(x=>x.id===L.follow)+1;
- const head=`<div class="dsum"><div class="y"><b>${left}</b><small>Hours open this week</small></div><div><b>${rc.signed.length}/${rc.slots}</b><small>Commits</small></div><div><b>No. ${mine}</b><small>Class rank</small></div></div>`;
+ const head=`<div class="dsum"><div class="y"><b>${left}</b><small>Hours open this week</small></div><div><b>${D.scoutLeft(L)}/${D.scoutMax(L)}</b><small>Scouting trips left</small></div><div><b>${rc.signed.length}/${rc.slots}</b><small>Commits</small></div><div><b>No. ${mine}</b><small>Class rank</small></div></div>`;
  const crk=`<div class="sheet"><div class="sh">Class rankings</div>${cr.slice(0,10).map((x,i)=>`<div class="pr${x.id===L.follow?' me':''}"><i>${i+1}</i>${chip(x.id)}<b>${esc(T(x.id).n)}</b><small>${x.n} commit${(x.n)===1?'':'s'} · ${x.five} five-star · ${x.four} four-star</small></div>`).join('')}${mine>10?`<div class="pr me"><i>${mine}</i>${chip(L.follow)}<b>${esc(T(L.follow).n)}</b></div>`:''}</div>`;
  const signed=rc.signed.map(id=>rc.pool.find(r=>r.id===id)).filter(Boolean);
  const need=g=>D.need(L,L.follow,g)>1;
  let list=rc.pool.filter(r=>(!r.cm||(r.soft&&r.cm!==L.follow))&&!rc.board.includes(r.id)&&(rf.pos==='all'||r.g===rf.pos)&&(!rf.st||r.st===rf.st));
  const total=list.length;list=list.slice(0,rf.n);
  const staff=`<div class="sheet"><div class="sh">Auto recruiting</div><div class="opt"><h2 class="lbl">Your staff spends the hours you leave open</h2><div class="seg"><button data-act="staff" data-v="1" aria-pressed="${!!rc.auto}">On</button><button data-act="staff" data-v="0" aria-pressed="${!rc.auto}">Off</button></div></div><div class="pad note">Your staff isn't as good as you. They won't chase 5-stars or the top 100 prospects, and their pitch is weaker, so you'll sign a solid class but miss the elite players. To land those, work the board yourself.</div></div>`;
- return `${head}${wl?'':`<div class="sheet"><div class="pad note">Recruiting weeks are over. Anyone still uncommitted picks a school on signing day, after the season.</div></div>`}
+ const sn=wl?`<div class="sheet"><div class="pad note">Scouting: ${D.scoutMax(L)} trips a week${D.scoutMax(L)>3?' (your recruiters add more)':''}. Until you scout him, a recruit's rating is a guess from his stars. Each trip narrows it, and the third shows his true rating, his potential, and whether he's a hidden gem (plays above his stars) or a bust risk.</div></div>`:'';
+ return `${head}${sn}${wl?'':`<div class="sheet"><div class="pad note">Recruiting weeks are over. Anyone still uncommitted picks a school on signing day, after the season.</div></div>`}
  <div class="dcols"><div>
  <div class="sheet"><div class="sh y">Your board<span>${wl?`${wl} week${wl>1?'s':''} left`:''}</span></div>${bd.map(r=>recRow(r,true)).join('')||'<div class="pad note">Add prospects from the list. Each week your hours turn into interest; a recruit commits when your interest hits 100 before the leading school\'s does.</div>'}</div>
  ${staff}${crk}
- ${signed.length?`<div class="sheet"><div class="sh g">Committed to you<span>${signed.length}</span></div>${signed.map(r=>`<div class="news">${spips(r.st)}<b>${esc(D.nm(r))}</b><span>${r.g} · ${r.o} ovr</span></div>`).join('')}</div>`:''}
+ ${signed.length?`<div class="sheet"><div class="sh g">Committed to you<span>${signed.length}</span></div>${signed.map(r=>`<div class="news">${spips(r.st)}<b>${esc(D.nm(r))}</b><span>${r.g} · ${D.shownOvr(r)} ovr${D.slv(r)>=3&&r.hid?' · '+(r.hid==='gem'?'hidden gem':'bust risk'):''}</span></div>`).join('')}</div>`:''}
  </div><div>
  <div class="cchips">${['all',...POSG].map(g=>`<button data-act="rpos" data-v="${g}" aria-pressed="${rf.pos===g}">${g==='all'?'All':g}${g!=='all'&&need(g)?' ·Need':''}</button>`).join('')}</div>
  <div class="cchips">${[0,5,4,3,2].map(n=>`<button data-act="rst" data-v="${n}" aria-pressed="${rf.st===n}">${n?n+' star':'All stars'}</button>`).join('')}</div>
@@ -355,10 +361,12 @@ function recruit(){
 function leagueRank(id){const all=F.teams.map(t=>[t.id,D.ratings(L,t.id).ovr]).sort((a,b)=>b[1]-a[1]);return all.findIndex(x=>x[0]===id)+1}
 function roster(){
  const ros=L.ros[L.follow],u=D.lineup(L,L.follow),st=new Set(Object.values(u).map(p=>p.id)),rt=D.ratings(L,L.follow);
- const head=`<div class="dsum"><div class="y"><b>${rt.ovr}</b><small>Team overall · No. ${leagueRank(L.follow)}</small></div><div><b>${Math.round(rt.o)}</b><small>Offense</small></div><div><b>${Math.round(rt.d)}</b><small>Defense</small></div></div>`;
+ const dy=isDyn(),ch=dy?D.chem(L):0,chb=dy?D.chemBonus(L):0;
+ const head=`<div class="dsum"><div class="y"><b>${rt.ovr}</b><small>Team overall · No. ${leagueRank(L.follow)}</small></div><div><b>${Math.round(rt.o)}</b><small>Offense</small></div><div><b>${Math.round(rt.d)}</b><small>Defense</small></div>${dy?`<div><b>${ch}</b><small>Chemistry · ${chb>=.3?'helps on game day':chb<=-.3?'hurts on game day':'no effect'}</small></div>`:''}</div>`;
+ const mc=p=>{const v=D.mor(p);return v>=65?'okc':v<45?'noc':''};
  const grp=g=>{const ps=ros.filter(p=>p.g===g).sort((a,b)=>b.o-a.o);
-  return `<div class="sheet"><div class="sh">${esc(D.GROUP_N[g])}<span>${ps.length}</span></div><table class="rost"><thead><tr><th>#</th><th>Name</th><th>Yr</th><th>Ovr</th><th>Pot</th></tr></thead><tbody>${ps.map(p=>`<tr class="${st.has(p.id)?'s':''}"><td>${p.n}</td><td><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button>${p.tr?' <small>(transfer)</small>':''}${awTags(p)}</td><td>${D.yr(L,p)}${p.inj?` <span class="noc">INJ ${p.inj>=20?'season':p.inj+' wk'}</span>`:''}</td><td class="o">${p.o}</td><td>${p.p}</td></tr>`).join('')}</tbody></table></div>`};
- return `${head}<div class="pad note sheet" style="margin-bottom:12px">Highlighted rows are starters. Players grow toward their potential each offseason. Change starters in the depth chart.</div><div class="dcols"><div>${POSG.slice(0,6).map(grp).join('')}</div><div>${POSG.slice(6).map(grp).join('')}</div></div>`;
+  return `<div class="sheet"><div class="sh">${esc(D.GROUP_N[g])}<span>${ps.length}</span></div><table class="rost"><thead><tr><th>#</th><th>Name</th><th>Yr</th><th>Ovr</th><th>Pot</th>${dy?'<th>Mood</th>':''}</tr></thead><tbody>${ps.map(p=>`<tr class="${st.has(p.id)?'s':''}"><td>${p.n}</td><td><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button>${p.tr?' <small>(transfer)</small>':''}${awTags(p)}</td><td>${D.yr(L,p)}${p.inj?` <span class="noc">INJ ${p.inj>=20?'season':p.inj+' wk'}</span>`:''}</td><td class="o">${p.o}</td><td>${p.p}</td>${dy?`<td class="${mc(p)}">${D.mood(p)}</td>`:''}</tr>`).join('')}</tbody></table></div>`};
+ return `${head}<div class="pad note sheet" style="margin-bottom:12px">Highlighted rows are starters. Players grow toward their potential each offseason. Change starters in the depth chart.${dy?' Mood moves with playing time, winning and promises: happy players develop a little faster and stay; unhappy backups ask to transfer. Chemistry is how your starters feel.':''}</div><div class="dcols"><div>${POSG.slice(0,6).map(grp).join('')}</div><div>${POSG.slice(6).map(grp).join('')}</div></div>`;
 }
 function depth(){
  const ros=L.ros[L.follow],u=D.lineup(L,L.follow);
@@ -366,7 +374,7 @@ function depth(){
   return `<div class="dc"><i>${D.SLOT_N[slot]}</i><select data-slot="${slot}" class="${L.depth[slot]?'set':''}" aria-label="${D.SLOT_N[slot]} starter">${ps.map(p=>`<option value="${p.id}"${p.id===cur.id?' selected':''}>#${p.n} ${esc(D.short(p))} · ${D.yr(L,p)} · ${p.o}${p.inj?' · INJURED':''}</option>`).join('')}</select><b>${cur.o}</b></div>`};
  const sec=(t,ks)=>`<div class="sheet"><div class="sh">${t}</div>${D.SLOTS.filter(x=>ks.includes(x[0])).map(row).join('')}</div>`;
  const OFF=['QB','RB','RB2','WR1','WR2','SL','TE','OL1','OL2','OL3','OL4','OL5'],DEF=['DE1','DT1','DT2','DE2','LB1','LB2','CB1','CB2','NB','S1','S2'];
- return `<div class="dcols"><div>${sec('Offense',OFF)}${sec('Special teams',['K','P'])}</div><div>${sec('Defense',DEF)}
+ return `${isDyn()?injCard():''}<div class="dcols"><div>${sec('Offense',OFF)}${sec('Special teams',['K','P'])}</div><div>${sec('Defense',DEF)}
   <div class="sheet"><div class="pad note">Spots you set yourself are highlighted and stay until the offseason. Leave a spot alone and the best healthy player starts there.</div><div class="pad"><button class="sbtn dk" data-act="dreset"${Object.keys(L.depth).length?'':' disabled'}>Reset to best lineup</button></div></div></div></div>`;
 }
 const TK={natl:['#ffd21f','National titles'],cfp:['#4d8dff','Playoff trips'],conf:['#2fbf5a','Conference titles'],bowl:['#ff8a1f','Bowl wins'],coy:['#c084fc','Coach of the Year'],heisman:['#b8860b','Heisman winners'],award:['#aab3bb','Player awards'],perfect:['#ff4a3d','Perfect seasons']};
@@ -400,7 +408,7 @@ function career(){
 function autoSteps(){const o=L.off,m=man();if(m==='deep')return;let n=0;
  while(n++<6){const st=o.step||'awards';
   if(st==='carousel'&&!o.fired&&!(o.offers||[]).length){D.stay(L);D.fillOpenings(L);o.step='staff'}
-  else if(st==='staff'){for(const k of ['oc','dc'])if(!L.staff[k]){const c=D.coordCands(L,k).sort((a,b)=>b.lvl-a.lvl)[0];D.hireCoord(L,k,c);(o.autoHire=o.autoHire||[]).push({k,n:c.n,lvl:c.lvl})}o.step='retain'}
+  else if(st==='staff'){(o.autoHire=o.autoHire||[]).push(...D.staffAuto(L));o.step='retain'}
   else if(st==='retain'){if(!o.dep)D.departures(L);o.step='portal'}
   else if(st==='portal'&&m==='light'){autoPortal();D.signingDay(L);o.step='signing'}
   else break}}
@@ -476,6 +484,7 @@ function oSigning(){
  return `<div class="dsum"><div class="y"><b>${rt.ovr}</b><small>Team overall · No. ${leagueRank(L.follow)}</small></div><div><b>${o.ovr0??'–'}</b><small>Before the offseason</small></div><div><b>${cls.length}</b><small>New players</small></div></div>
  ${(o.devRep||[]).length?`<div class="sheet"><div class="sh">Offseason development<span>Biggest jumps</span></div>${o.devRep.map(x=>`<div class="news"><b><button class="pn" data-act="pcard" data-pid="${x.id}">${esc(x.nm)}</button></b><span>${x.g}</span><span class="${x.to>x.from?'ok':'no'}">${x.from} → ${x.to}</span></div>`).join('')}</div>`:''}
  <div class="sheet"><div class="sh g">Your ${L.year+1} class<span>${esc(T(L.follow).n)}</span></div>${cls.map(p=>`<div class="news">${p.tr?'<span class="fitl">Transfer</span>':spips(p.st||2)}<b>${esc(D.nm(p))}</b><span>${p.g} · ${p.o} ovr · pot ${p.p}</span>${awTags(p)}</div>`).join('')||'<div class="pad note">No new signees. Walk-ons fill the open spots.</div>'}</div>
+ ${(o.reveal||[]).length?`<div class="sheet"><div class="sh y">Surprises in your class<span>You never fully scouted them</span></div>${o.reveal.map(x=>`<div class="news">${spips(x.st)}<b>${esc(x.nm)}</b><span>${x.g} · ${x.o} ovr</span><span class="${x.hid==='gem'?'ok':'no'}">${x.hid==='gem'?'Hidden gem: better than his stars':'Bust: not as good as his stars'}</span></div>`).join('')}</div>`:''}
  ${(o.flips||[]).length?`<div class="sheet"><div class="sh r">Signing day flips</div>${o.flips.map(f=>`<div class="news">${spips(f.st)}<b>${esc(f.nm)}</b><span>${f.g}</span><span class="${f.to===L.follow?'ok':'no'}">${f.to===L.follow?'FLIPPED to you from '+esc(T(f.from).n):'Flipped to '+esc(T(f.to).n)}</span></div>`).join('')}</div>`:''}
  ${man()!=='deep'?staffDid():''}
  <button class="next" data-act="todraft">Next: NFL Draft</button>`;
@@ -495,20 +504,28 @@ function oRetain(){const o=L.off,list=D.atRisk(L),left=D.meetings(L)-(o.met||0),
  <div class="sheet"><div class="pad note">Promising playing time works best, but if he doesn't start at least half of next season's games he'll leave and your whole roster will trust you less. Selling the program works when you're winning or have prestige. A coordinator sit-down works when his coordinator is a developer or highly rated.</div></div>
  <div class="sheet"><div class="sh y">Players who might transfer</div>${list.map(row).join('')||'<div class="pad note">Nobody important is thinking about leaving.</div>'}</div>
  <button class="next" data-act="retainok">Open the transfer portal</button>`}
-function oStaff(){const o=L.off,S2=L.staff;o.cands=o.cands||{oc:D.coordCands(L,'oc'),dc:D.coordCands(L,'dc')};
- const cur=(k,lbl)=>{const c=S2[k];return `<div class="sheet"><div class="sh${c?'':' r'}">${lbl}</div>${c?`<div class="offer"><div><b>${esc(c.n)}</b><small>${esc(D.CTR[c.tr])} · level ${c.lvl}/5 · ${c.y} yr${c.y===1?'':'s'} on staff</small></div></div>`:'<div class="pad note">Open. You need to hire one.</div>'}
-  ${o.cands[k].map((x,i)=>`<div class="offer"><div><b>${esc(x.n)}</b><small>${esc(D.CTR[x.tr])} · level ${x.lvl}/5</small></div><button class="sbtn${c?'':' go'}" data-act="hire" data-side="${k}" data-i="${i}">${c?'Replace':'Hire'}</button></div>`).join('')}</div>`};
+const $k=v=>v>=1000?'$'+(v/1000).toFixed(v%1000?2:1).replace(/0$/,'')+'M':'$'+v+'K';
+function cLine(c){D.fixC(c);return `Calling ${c.call}/5 · Developing ${c.dev}/5 · Recruiting ${c.rec}/5`}
+function cSty(c){D.fixC(c);return c.side==='oc'?D.OSTY[c.sty][0]:D.DSTY[c.sty]}
+function oStaff(){const o=L.off,S2=D.staffOf(L);o.cands=o.cands||{oc:D.coordCands(L,'oc'),dc:D.coordCands(L,'dc')};
+ const bud=D.budget(L),asks=(o.asks||[]).map((a,i)=>({...a,i})).filter(a=>!a.done&&S2[a.side]&&S2[a.side].n===a.n);
+ const cur=(k,lbl)=>{const c=S2[k],ak=asks.find(a=>a.side===k);return `<div class="sheet"><div class="sh${c?'':' r'}">${lbl}</div>${c?`<div class="offer"><div><b>${esc(c.n)}</b><small>${cLine(c)}</small><small>${esc(cSty(c))} · ${$k(c.pay)} a year · ${c.yrs>0?c.yrs+' yr'+(c.yrs>1?'s':'')+' left on his deal':'contract up'} · ${c.y} yr${c.y===1?'':'s'} on staff${c.grew?' · got better at '+{call:'play calling',dev:'developing',rec:'recruiting'}[c.grew]:''}</small></div></div>`:'<div class="pad note">Open. You need to hire one.</div>'}
+  ${ak?`<div class="offer ask"><div><b>${ak.kind==='bid'?`${esc(T(ak.from).n)} wants to hire him`:'His contract is up'}</b><small>${ak.kind==='bid'?'Match their offer':'He wants'} ${$k(ak.pay)} a year for ${ak.yrs} years${D.canPay(L,k,ak.pay)?'':' · over your budget'}</small></div><div class="act2"><button class="sbtn go" data-act="sask" data-i="${ak.i}"${D.canPay(L,k,ak.pay)?'':' disabled'}>${ak.kind==='bid'?'Match':'Re-sign'}</button><button class="sbtn x" data-act="sno" data-i="${ak.i}">Let him go</button></div></div>`:''}
+  ${o.cands[k].map((x,i)=>{const ok=D.canPay(L,k,x.pay);return `<div class="offer"><div><b>${esc(x.n)}</b><small>${cLine(x)}</small><small>${esc(cSty(x))} · asks ${$k(x.pay)} a year${ok?'':' · over your budget'}</small></div><button class="sbtn${c?'':' go'}" data-act="hire" data-side="${k}" data-i="${i}"${ok?'':' disabled'}>${c?'Replace':'Hire'}</button></div>`}).join('')}</div>`};
  return `${(o.poached||[]).length?`<div class="sheet"><div class="sh r">Poached</div>${o.poached.map(x=>`<div class="news"><b>${esc(x.n)}</b><span>left to become head coach at ${esc(T(x.to).n)}</span></div>`).join('')}</div>`:''}
- <div class="sheet"><div class="pad note">Play caller: better offense or defense on game day. Developer: players on his side improve faster. Recruiter: more recruiting hours each week.</div></div>
+ <div class="dsum"><div class="y"><b>${$k(bud)}</b><small>Staff budget a year</small></div><div><b>${$k(D.payroll(L))}</b><small>Spent</small></div><div><b>${$k(Math.max(0,bud-D.payroll(L)))}</b><small>Left</small></div></div>
+ <div class="sheet"><div class="pad note">Each coordinator has three ratings. Calling: a better offense or defense on game day. Developing: his players improve faster each offseason. Recruiting: more recruiting hours each week (a 4 or 5 also adds a scouting trip). His style shapes how your team plays: the offense leans pass or run, and the defense blitzes (more sacks, more big plays allowed) or sits back. Better coaches cost more, and your AD's budget grows with your program's prestige.</div></div>
  <div class="dcols"><div>${cur('oc','Offensive coordinator')}</div><div>${cur('dc','Defensive coordinator')}</div></div>
  <button class="next" data-act="staffok">Next: keep your players</button>`}
 function adCard(){if(!isDyn())return '';const ad=D.adOf(L,L.follow),g=(L.s.ad&&L.s.ad.goals)||[],lt=L.coach.lt;
  return `<div class="sheet"><div class="sh y">Athletic director<span>${esc(ad.type)}</span></div>${g.map(x=>`<div class="news"><b>${esc(x.txt)}</b>${x.ok==null?'':`<span class="${x.ok?'ok':'no'}">${x.ok?'Met':'Missed'}</span>`}</div>`).join('')||'<div class="pad note">Goals are set at the start of each season.</div>'}
   ${lt&&lt.team===L.follow?`<div class="news"><span>Long-term:</span><b>${esc(lt.txt)}</b>${lt.done==null?'':`<span class="${lt.done?'ok':'no'}">${lt.done?'Done':'Missed'}</span>`}</div>`:''}</div>`}
-function staffCard(){if(!isDyn()||!L.staff)return '';const r=c=>c?`${esc(c.n)} · ${esc(D.CTR[c.tr])} · level ${c.lvl}/5`:'Open';
+function staffCard(){if(!isDyn()||!L.staff)return '';const r=c=>c?`${esc(c.n)} · ${esc(cSty(c))} · ${cLine(c)} · ${$k(c.pay)}, ${c.yrs>0?c.yrs+' yr'+(c.yrs>1?'s':'')+' left':'deal up'}`:'Open';
  return `<div class="sheet"><div class="sh">Coordinators</div><div class="news"><b>OC</b><span>${r(L.staff.oc)}</span></div><div class="news"><b>DC</b><span>${r(L.staff.dc)}</span></div></div>`}
-function injCard(){const inj=(L.s.inj||[]).filter(x=>L.s.week-x.wk<=2).slice(-4);if(!inj.length)return '';
- return `<div class="sheet"><div class="sh r">Injury report</div>${inj.map(x=>`<div class="news"><b>${esc(x.nm)}</b><span>${x.g}</span><span class="no">Out ${x.w>=20?'for the season':x.w+' week'+(x.w>1?'s':'')}</span></div>`).join('')}</div>`}
+function injCard(){const ros=L.ros[L.follow]||[],out=ros.filter(p=>p.inj||p.rush).sort((a,b)=>(b.inj||0)-(a.inj||0)||b.o-a.o);if(!out.length)return '';
+ const can=isDyn()&&man()!=='light'&&L.s.phase==='reg';
+ return `<div class="sheet"><div class="sh r">Injury report<span>${out.filter(p=>p.inj).length} out</span></div>${out.slice(0,8).map(p=>`<div class="news"><b><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button></b><span>${p.g} · ${p.o}</span>${p.inj?`<span class="no">${esc(p.injT||'Injured')} · ${p.inj>=20?'out for the season':'out '+p.inj+' week'+(p.inj>1?'s':'')}</span>${can&&D.canRush(p)?`<button class="sbtn" data-act="rush" data-pid="${p.id}" title="He plays this week, but he could re-injure it in his next two games">Rush back</button>`:''}`:`<span class="no">Back early · re-injury risk ${p.rush} more game${p.rush>1?'s':''}</span>`}</div>`).join('')}
+ ${can&&out.some(p=>p.inj&&D.canRush(p))?'<div class="pad note">Rushing a player back puts him on the field now, but for his next two games there\'s a 1-in-4 chance each game he re-injures it and misses 3 to 6 weeks.</div>':''}</div>`}
 function watchCard(){if(L.s.phase!=='reg'||L.s.week<3)return '';const w=Awards.watch(L,5);const meAv=x=>L.rtg&&x.nm===L.rtg.name?avatar(L.rtg.av,T(L.rtg.team).c,T(L.rtg.team).c2||'#fff',L.rtg.num,30):'';
  return `<div class="sheet"><div class="sh y">Heisman watch<span>Week ${L.s.week}</span></div>${w.map((x,i)=>`<div class="offer${x.tid===L.follow?' me':''}"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${meAv(x)||chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div><em class="${x.move==='new'||x.move>0?'okc':x.move<0?'noc':''}" style="font-style:normal">${x.move==='new'?'New':x.move>0?'▲'+x.move:x.move<0?'▼'+(-x.move):'–'}</em></div>`).join('')}</div>`}
 let awConf=null;
@@ -607,8 +624,12 @@ function dAct(a,b){
  else if(a==='retire'){if(!retireArm){retireArm=true}else{const m=coachLg();L.retired={y:L.year,...m,hof:m.lg>=230};if(L.retired.hof)Awards.hof(L,{t:'c',n:L.coach.name,tid:L.follow,lg:m.lg,y:L.year,w:m.w,l:m.l,natl:m.t,me:1});retireArm=false;tab='week'}}
  else if(a==='awy')awYear=+b.dataset.v;
  else if(a==='visit'){if(!D.invite(L,id))toast='You can host 3 recruits at a home game'}
- else if(a==='scout'){if(!D.scout(L,id))toast='Not enough hours left this week to scout him'}
- else if(a==='hire'){const c=L.off.cands[b.dataset.side][+b.dataset.i];D.hireCoord(L,b.dataset.side,c);toast=`${c.n} is your new ${b.dataset.side==='oc'?'offensive':'defensive'} coordinator`}
+ else if(a==='scout'){if(!D.scout(L,id))toast='No scouting trips left this week'}
+ else if(a==='hire'){const c=L.off.cands[b.dataset.side][+b.dataset.i];if(D.hireCoord(L,b.dataset.side,c)){L.off.cands[b.dataset.side].splice(+b.dataset.i,1);toast=`${c.n} is your new ${b.dataset.side==='oc'?'offensive':'defensive'} coordinator`}else toast='Over your staff budget'}
+ else if(a==='sask'){if(!D.staffAnswer(L,+b.dataset.i,true))toast='Over your staff budget'}
+ else if(a==='sno'){D.staffAnswer(L,+b.dataset.i,false)}
+ else if(a==='rush'){const p=L.ros[L.follow].find(x=>x.id===+b.dataset.pid);if(D.rushBack(L,+b.dataset.pid))toast=`${D.nm(p)} is back this week. Watch him the next two games.`}
+ else if(a==='ask'){const nm0=L.s.ask&&L.s.ask.nm;if(D.askAnswer(L,b.dataset.v))toast=b.dataset.v==='promise'?`You promised ${nm0} playing time`:`${nm0} has left the team`}
  else if(a==='awc'){awConf=b.dataset.v}
  else if(a==='rsc'){recSc=b.dataset.v}
  else if(a==='nf'){newsF=b.dataset.v}
@@ -629,7 +650,7 @@ function dAct(a,b){
  else if(a==='ostep')L.off.step=b.dataset.v;
  else if(a==='osim'){S.autoOffseason(L);L.off.finished=false;L.off.step='signing'}
  else if(a==='take'||a==='stay'){if(a==='take'){D.takeJob(L,id);toast=`You're the new head coach at ${T(id).n}`}else D.stay(L);D.fillOpenings(L);L.off.step='staff'}
- else if(a==='staffok'){if(!L.staff.oc||!L.staff.dc){toast='Hire both coordinators first';}else L.off.step='retain'}
+ else if(a==='staffok'){if(D.staffAsks(L).length)toast='Answer your coordinator first: re-sign him or let him go';else if(!L.staff.oc||!L.staff.dc){toast='Hire both coordinators first';}else L.off.step='retain'}
  else if(a==='meet'){if(!D.meet(L,+b.dataset.pid,b.dataset.k))toast='No meetings left this offseason'}
  else if(a==='retainok'){if(!L.off.dep)D.departures(L);L.off.step='portal'}
  else if(a==='poff'){const i=+b.dataset.i,e=L.off.portal[i],ok=D.portalOffer(L,i);if(ok!=null)toast=ok?`${D.nm(e.p)} is transferring to ${T(L.follow).n}`:`${D.nm(e.p)} picked another school`}
