@@ -86,7 +86,7 @@ function ratings(L,id){
  const u=lineup(L,id),o=x=>u[x].o;
  const off=o('QB')*.3+o('RB')*.12+avg(['WR1','WR2','SL'].map(o))*.25+o('TE')*.08+avg(['OL1','OL2','OL3','OL4','OL5'].map(o))*.25;
  const def=avg(['DE1','DT1','DT2','DE2'].map(o))*.3+avg(['LB1','LB2'].map(o))*.2+avg(['CB1','CB2','NB'].map(o))*.3+avg(['S1','S2'].map(o))*.2;
- const st=id===L.follow&&L.staff?staffBonus(L):{o:0,d:0},ch=id===L.follow?chemBonus(L):0;
+ const st=id===L.follow&&L.staff?staffBonus(L):aiOn(L,id)?aiBonus(L,id):{o:0,d:0},ch=id===L.follow?chemBonus(L):0;
  return {o:off+st.o+ch,d:def+st.d+ch,ovr:Math.round((off+def)/2)};
 }
 /* the names and numbers the on-field engine uses */
@@ -145,6 +145,34 @@ const canPay=(L,side,amt)=>amt<=150||payroll(L,side)+amt<=budget(L);/* a minimum
 function staffBonus(L){const b={o:0,d:0},S=staffOf(L);if(S.oc)b.o=(S.oc.call-2)*.25;if(S.dc)b.d=(S.dc.call-2)*.25;return b}
 const recBonus=L=>{const S=staffOf(L);let h=0;for(const k of ['oc','dc'])if(S[k])h+=Math.round((S[k].rec-1)*2.5);return h};
 const devBonus=(L,g)=>{const S=staffOf(L),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return c?1+(c.dev-1.5)*.04:1};
+/* ---------- the other schools' coordinators (Dynasty): same ratings and styles as yours ---------- */
+const aiOn=(L,id)=>L.mode==='dynasty'&&id!==L.follow;
+const aiLv=(L,id)=>Math.round(clamp(1.5+P(L,id)/30+norm(0,1),1,5));
+function aiStaff(L,id){L.ais=L.ais||{};let S=L.ais[id];if(!S)S=L.ais[id]={oc:newCoord('oc',aiLv(L,id)),dc:newCoord('dc',aiLv(L,id))};return S}
+const aiBonus=(L,id)=>{const S=aiStaff(L,id);return {o:(S.oc.call-2)*.25,d:(S.dc.call-2)*.25}};
+/* development and recruiting are measured against an average staff, so the league's ratings don't creep up */
+const aiDev=(L,id,g)=>{const S=aiStaff(L,id),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return 1+(c.dev-3.4)*.04};
+const aiRec=(L,id)=>{if(!id||!aiOn(L,id))return 1;const S=aiStaff(L,id);return 1+((S.oc.rec+S.dc.rec)/2-3.4)*.05};
+function aiLean(L,id){const S=aiStaff(L,id);return {p:OSTY[S.oc.sty][1],d:S.dc.sty}}
+/* each offseason: coordinators improve after good years, some leave when their deals run out, and bigger programs hire the best away */
+function aiStaffOff(L){if(L.mode!=='dynasty')return [];const moves=[],ids=F.teams.map(t=>t.id).filter(id=>id!==L.follow);
+ for(const id of ids){const S=aiStaff(L,id),rk=Season.rankOf(L,id)||99;
+  for(const k of ['oc','dc']){const x=S[k];x.y++;x.yrs=(x.yrs??2)-1;
+   if(rk<=25&&R()<.3){const ks=['call','dev','rec'].filter(q=>x[q]<5);if(ks.length){x[ks[ri(ks.length)]]++;x.lvl=lvlOf(x)}}
+   if(x.yrs<=0&&R()<.3){S[k]=newCoord(k,aiLv(L,id));moves.push({k,n:x.n,from:id,why:'left'});continue}
+   if(x.yrs<=0)x.yrs=2+ri(3)}}
+ for(let i=0;i<16;i++){const to=ids[ri(ids.length)],k=R()<.5?'oc':'dc',S2=aiStaff(L,to),pt=P(L,to);let best=null;
+  for(const id of ids){if(id===to||P(L,id)>=pt-5)continue;const c=aiStaff(L,id)[k];if(lvlOf(c)>lvlOf(S2[k])&&(!best||lvlOf(c)>lvlOf(best[1])))best=[id,c]}
+  if(best&&R()<.6){const [from,c]=best;aiStaff(L,from)[k]=newCoord(k,aiLv(L,from));c.y=0;c.yrs=3;S2[k]=c;moves.push({k,n:c.n,from,to,why:'hired'})}}
+ return moves}
+/* a school hiring a head coach can promote a coordinator from a smaller program */
+function promoteCoord(L,id,skip){const pp=P(L,id);let best=null,bs=-1;
+ for(const t of F.teams){const cid=t.id;if(cid===id||cid===L.follow||(skip&&skip.has(cid))||P(L,cid)>pp+5||L.mode!=='dynasty')continue;const S=aiStaff(L,cid);
+  for(const k of ['oc','dc']){const c=S[k],v=lvlOf(c)+R()*1.5;if(lvlOf(c)>=3&&v>bs){bs=v;best=[cid,k,c]}}}
+ if(!best)return null;const [cid,k,c]=best;aiStaff(L,cid)[k]=newCoord(k,aiLv(L,cid));return {n:c.n,cfrom:cid,ck:k}}
+/* other schools' players: playing time and winning decide who is happy. Starters on winners stay, good backups stuck behind someone look around */
+function aiMood(p,starter,wp,contender){return clamp(Math.round(70+(starter?12:p.y<=1?0:-12-(p.o>=75?8:0))+(wp-.5)*30+(contender?5:0)),5,100)}
+const aiMoodF=m=>clamp(1+(65-m)/35,.4,2.2);
 /* how your coordinators call it: the offense leans run or pass, the defense blitzes or sits back */
 function lean(L){const S=staffOf(L);return {p:S.oc?OSTY[S.oc.sty][1]:0,d:S.dc?S.dc.sty:'bal'}}
 function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(1.5+pr/30+norm(0,1),1,5))));
@@ -252,7 +280,7 @@ function visitsResolve(L){const rc=L.rc,w=L.s.week,list=(rc.vis||{})[w]||[],g=my
 function recruitWeek(L){
  const rc=L.rc;if(!rc)return [];const news=[];staffWeek(L);visitsResolve(L);
  for(const r of rc.pool){if(r.cm)continue;
-  r.ai=+(r.ai+r.aiR*uni(.7,1.3)).toFixed(1);
+  r.ai=+(r.ai+r.aiR*uni(.7,1.3)*aiRec(L,r.ait)).toFixed(1);
   if(rc.board.includes(r.id)){const h=rc.alloc[r.id]||0;r.ui=+(r.ui+gain(L,r,h)*(rc.sx&&rc.sx.includes(r.id)?(L.manage==='light'?.95:STAFF_EFF):1)).toFixed(1)}
   if(r.ui>=100&&r.ui>=r.ai&&commitsLeft(L)>0){r.cm=L.follow;r.soft=softRoll(r);rc.signed.push(r.id);news.push({r,me:true})}
   else if(r.ai>=100){r.cm=r.ait;r.soft=softRoll(r);if(rc.board.includes(r.id)&&!r.soft){rc.lost.push(r.id);news.push({r,me:false})}else if(rc.board.includes(r.id))news.push({r,me:false,soft:true})}
@@ -373,7 +401,8 @@ function afterSeason(L){
   const bigger=F.teams.filter(t=>t.id!==me&&P(L,t.id)>P(L,me)+3);
   if(rk<=30&&lvlOf(x)>=3&&bigger.length&&R()<.3)asks.push({side:k,n:x.n,kind:'bid',from:bigger[ri(bigger.length)].id,pay:Math.round(Math.max(x.pay,pay(x))*1.25/10)*10,yrs:3});
   else if(x.yrs<=0)asks.push({side:k,n:x.n,kind:'contract',pay:Math.round(Math.max(x.pay,pay(x))*(rk<=25?1.15:1.05)/10)*10,yrs:3})}}
- L.off={step:'awards',fired,offers,openings,poached,asks,goals:s.ad?s.ad.goals:[],rep:Math.round(rep),portalOffers:8,portal:[],portalLog:[],grads:[],draft:[],left:[],signedIn:[]};
+ const cmoves=aiStaffOff(L);
+ L.off={step:'awards',cmoves,fired,offers,openings,poached,asks,goals:s.ad?s.ad.goals:[],rep:Math.round(rep),portalOffers:8,portal:[],portalLog:[],grads:[],draft:[],left:[],signedIn:[]};
 }
 function takeJob(L,id){
  const old=L.follow,c=L.coach;
@@ -399,8 +428,8 @@ function fillOpenings(L){
   if(best&&log.length<40){const ac=L.coaches[best],r=ac.r[ac.r.length-1];L.coaches[id]={n:ac.n,y:0,r:[],t:ac.t||0,cw:ac.cw||0,cl:ac.cl||0};
    log.push({to:id,from:best,n:ac.n,line:`${r[0]}-${r[1]}`});L.coaches[best]={n:coachName(),y:0};L.aisec[best]=60;done.add(best);
    /* the school that lost its coach hires a coordinator */
-   log.push({to:best,n:L.coaches[best].n,coord:true})}
-  else{L.coaches[id]={n:coachName(),y:0};log.push({to:id,n:L.coaches[id].n,coord:true})}
+   {const pc=promoteCoord(L,best,done);if(pc)L.coaches[best].n=pc.n;log.push({to:best,n:L.coaches[best].n,coord:true,...(pc||{})})}}
+  else{const pc=promoteCoord(L,id,done);L.coaches[id]={n:pc?pc.n:coachName(),y:0};log.push({to:id,n:L.coaches[id].n,coord:true,...(pc||{})})}
   L.aisec[id]=65}
  if(window.News)try{News.carousel(L,log)}catch(e){}
 }
@@ -480,13 +509,13 @@ function departures(L){
    p.inj=0;p.injT=null;p.rush=0;p.se=0;
    if(outOfElig(L,p)||(L.elig!=='classic'&&p.y===4&&R()<(p.o>=80?.7:.35))){pool.push([p,t.id]);if(t.id===me)o.grads.push(p);continue}
    if(usedSeasons(L,p)>=3&&R()<Math.max(p.o>=86?.75:p.o>=82?.45:p.o>=78?.15:0,star.has(t.id+'|'+nm(p))?.7:0)){pool.push([p,t.id]);if(t.id===me)o.draft.push(p);continue}
-   const odds=t.id===me?riskOf(L,p,{starters,contender,g6,wp}):portalOdds(p,starters.has(p.id),contender,g6,wp);
+   const odds=t.id===me?riskOf(L,p,{starters,contender,g6,wp}):portalOdds(p,starters.has(p.id),contender,g6,wp)*(aiOn(L,t.id)?aiMoodF(p.am=aiMood(p,starters.has(p.id),wp,contender)):1);
    if(p.g!=='K'&&p.g!=='P'&&R()<odds){if(p.db==null)p.db=DBS[R()<.3?0:ri(DBS.length)];p.hs=p.hs||World.ST[t.id];portal.push({p,from:t.id});if(t.id===me)o.left.push(p);p.ret=undefined;continue}
    if(t.id===me){p.ret=undefined;p.broken=0;p.kept=0}
    keep.push(p)}
   /* development of everyone coming back */
   const before=t.id===me?new Map(keep.map(p=>[p.id,p.o])):null;
-  for(const p of keep){const rate=(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));
+  for(const p of keep){const rate=(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):aiOn(L,t.id)?aiDev(L,t.id,p.g):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));
    /* classic rule: freshmen who didn't start redshirt */
    if(L.elig==='classic'&&p.y===1&&!p.rs&&!starters.has(p.id)&&R()<.7)p.rs=1;p.y++}
   L.ros[t.id]=keep;
@@ -550,6 +579,6 @@ function signingDay(L){
 }
 function startSeasonHook(L){newPool(L);adGoals(L);L.s.startPres={};for(const t of F.teams)L.s.startPres[t.id]=P(L,t.id)}
 
-return {uniqNames,canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
+return {aiStaff,aiLean,aiMood,uniqNames,canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
  afterSeason,takeJob,stay,fillOpenings,departures,portalOffer,signingDay,startSeasonHook,nm,short,coachName};
 })();

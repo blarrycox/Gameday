@@ -142,13 +142,13 @@ function next(){
   const rd=F.setup(info());chosen=null;callSheet(rd);return;
  }
  /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
- if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;F.setup(inf);
-  acts(`<div class="hint">Pick your defense to snap the ball${F.ctlOn()?` · You're the ${CTLN[PREF.dctl]} (blue ring): drag to move him, let go and he plays his assignment`:''}</div><button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip('dctl'),300);
-  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}};dWait=go;return}
+ if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;inf.dform=g.dform;inf.pers=E.persNow();wdInf=inf;F.setup(inf);
+  acts(`<div class="hint">Pick a formation, then your call to snap the ball${F.ctlOn()?` · You're the ${CTLN[PREF.dctl]} (blue ring): drag to move him, let go and he plays his assignment`:''}</div><button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip('dctl'),300);
+  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall||inf.dform!==g.dform){inf.dcall=g.dcall;inf.dform=g.dform;F.setup(inf)}wdInf=null;F.cpuRun()}};dWait=go;return}
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
  const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:g.rtg?380:750),wait=!fast&&!g.rtg&&E.cpuScrimmage();
- acts((wait?'<div class="hint">Pick your defense to snap the ball</div>':'')+(g.user===null?`<button id="aSkip">${fast?'Simming…':'Sim to the end'}</button>`:`<button id="aSkip">${fast?'Simming…':'Skip to my ball'}</button>`)+toBtn());
+ acts((wait?'<div class="hint">Pick a formation, then your call to snap the ball</div>':'')+(g.user===null?`<button id="aSkip">${fast?'Simming…':'Sim to the end'}</button>`:`<button id="aSkip">${fast?'Simming…':'Skip to my ball'}</button>`)+toBtn());
  $('aSkip').onclick=()=>{watchFast=true;next()};bindTO();
  if(wait){dWait=()=>{if(E.g===g&&E.cpuScrimmage())E.step();next()};return}
  timer=setTimeout(()=>{
@@ -203,16 +203,22 @@ function callSheet(rd){
  if(window.matchMedia('(max-width:599px)').matches)$('side').scrollTop=0;
 }
 const CTLN={LB:'linebacker',S:'safety',CB:'corner',DE:'edge rusher'};
+/* their personnel and how your formation matches it */
+let wdInf=null;
+function persLine(){const g=E.g,p=E.persNow(),P=E.PERS[p],mu=E.matchup(g.dform,p);
+ const t=mu.gap>1?'Mismatch: linebackers are covering their receivers':mu.gap>0?'A linebacker is on one of their receivers':mu.gap<-1?'Light box: they can run all over you':mu.gap<0?'Light box: watch the run':'Good match';
+ return `They're in <b>${P.n}</b> (${P.d}) · <span class="${mu.gap>0||mu.gap<-1?'bad':mu.gap<0?'meh':'ok'}">${t}</span>`}
 const DDESC={zone:'Keep it in front',man:'Tight, but risky',blitz:'Get home or get burned',run:'Load the box',prevent:'No deep shots'};
 function defSheet(){
  document.body.classList.remove('inplay');$('call').classList.remove('flipd');
- if(E.g&&E.g.rtg){const g=E.g;g.dcall=['zone','zone','man','blitz','run'][Math.floor(Math.random()*5)];$('call').innerHTML=`<p class="cpu">Your defense is on the field. You're up when you get the ball back.</p>`;return}
+ if(E.g&&E.g.rtg){const g=E.g;g.dcall=['zone','zone','man','blitz','run'][Math.floor(Math.random()*5)];g.dform={heavy:'f43',base:'f43',spread:'nickel',empty:'dime'}[E.persNow()]||'nickel';$('call').innerHTML=`<p class="cpu">Your defense is on the field. You're up when you get the ball back.</p>`;return}
  if(E.g&&E.g.user!==null)setTimeout(()=>{if(dWait)tip('def')},300);
  const g=E.g,hd=$('call').querySelector('#defHd');
- if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;return}
- $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button>${PREF.wd?`<button data-c="1" aria-pressed="${PREF.dctl!=='off'}">Control: ${PREF.dctl==='off'?'off':CTLN[PREF.dctl]}</button>`:''}</div>`:''}</div>`;
+ if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;const pl=$('defPers');if(pl)pl.innerHTML=persLine();return}
+ $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pers" id="defPers">${persLine()}</div><div class="pb df">${Object.entries(E.DF).map(([k,v])=>`<button data-f="${k}" class="${g.dform===k?'on':''}"><span>${v.n}</span><small>${v.d}</small></button>`).join('')}</div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button>${PREF.wd?`<button data-c="1" aria-pressed="${PREF.dctl!=='off'}">Control: ${PREF.dctl==='off'?'off':CTLN[PREF.dctl]}</button>`:''}</div>`:''}</div>`;
  $('call').onclick=e=>{const pb=e.target.closest('button[data-p]');if(pb){PREF[pb.dataset.p]=!PREF[pb.dataset.p];savePref();E.setRetPlay(PREF.pr&&g.user!==null);$('call').innerHTML='';return defSheet()}
   if(e.target.closest('button[data-c]')){const o=['off','LB','S','CB','DE'];PREF.dctl=o[(o.indexOf(PREF.dctl)+1)%o.length];savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';return defSheet()}
+  const fb=e.target.closest('button[data-f]');if(fb){g.dform=fb.dataset.f;for(const x of $('call').querySelectorAll('[data-f]'))x.classList.toggle('on',x===fb);$('defPers').innerHTML=persLine();if(wdInf&&F.state&&F.state.phase==='pre'){wdInf.dform=g.dform;F.setup(wdInf)}return}
   const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt);
   if(dWait){const f=dWait;dWait=null;f()}};
 }
@@ -419,7 +425,7 @@ const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],
  pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. Flick as you let go for a bullet, or hold still until it says TOUCH to float it over defenders. The ring under your QB is the pocket clock.'],
  run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. They each need a second to recharge.'],
- def:['Your defense','Pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. The ball is snapped when you pick (Enter keeps the same call). Your players run it.'],
+ def:['Your defense','Match their personnel with a formation (more receivers, more DBs; heavy sets, more big guys up front). Then pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. The ball is snapped when you pick (Enter keeps the same call). Your players run it.'],
  dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
 function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};PREF.tips[k]=1;savePref();

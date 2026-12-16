@@ -33,7 +33,7 @@ function newGame(a,h,opt={}){
  for(const t of [a,h]){const base=t.rosterSrc||t.roster||roster(t);t.rosterSrc=base;t.roster=Object.assign({},base)}
  const T=[a,h].map(t=>({t,ro:roster(t),dq:dq(t),pts:0,qs:[0,0,0,0,0],fd:0,py:0,cmp:0,att:0,ry:0,car:0,to:0,sk:0,pl:{}}));
  const first=R()<.5?0:1,qlen=opt.qlen||900;
- g={mo:0,moT:-1,neutral:!!opt.neutral,inj:[],hurry:false,dcall:'zone',diff:opt.diff??2,wx:opt.wx||'clear',cold:!!opt.cold,tos:[3,3],lastRun:0,T,poss:first,ball:25,down:1,togo:10,q:1,clock:qlen,qlen,ot:0,otPoss:0,otFirst:0,over:false,log:[],kick:true,kickTo:first,first,user:opt.user??null};
+ g={mo:0,moT:-1,neutral:!!opt.neutral,inj:[],hurry:false,dcall:'zone',dform:'nickel',diff:opt.diff??2,wx:opt.wx||'clear',cold:!!opt.cold,tos:[3,3],lastRun:0,T,poss:first,ball:25,down:1,togo:10,q:1,clock:qlen,qlen,ot:0,otPoss:0,otFirst:0,over:false,log:[],kick:true,kickTo:first,first,user:opt.user??null};
  add(`${a.n} at ${h.n}. ${T[first].t.n} receives the opening kickoff.`,'info');
  return g;
 }
@@ -58,7 +58,7 @@ const P=(team,name,pos)=>{let q=team.pl[name];if(!q){q=team.pl[name]={pos};for(c
 /* defense: who makes the tackle, sack or pick. Better players get credited (and matter) more */
 const DPOS={DE1:'DE',DE2:'DE',DT1:'DT',DT2:'DT',LB1:'LB',LB2:'LB',CB1:'CB',CB2:'CB',NB:'CB',S1:'S',S2:'S'};
 const TK_RUN={LB1:16,LB2:14,S1:10,S2:10,DT1:8,DT2:8,DE1:7,DE2:7,CB1:3,CB2:3,NB:2},TK_PASS={CB1:14,CB2:14,NB:10,S1:16,S2:16,LB1:13,LB2:10},
- SKW={DE1:21,DE2:21,DT1:16,DT2:16,LB1:13,LB2:13,S1:4,NB:4},INTW={CB1:21,CB2:21,NB:12,S1:17,S2:17,LB1:7,LB2:5};
+ SKW={DE1:22,DE2:22,DT1:12,DT2:12,LB1:13,LB2:13,S1:4,NB:4},INTW={CB1:21,CB2:21,NB:12,S1:17,S2:17,LB1:7,LB2:5};
 const ovr=(t,p)=>{const r=roster(t)[p];return r&&r.o?r.o:72};
 function credit(team,W,dv=22){const ws=[];let tot=0;for(const [p,w] of Object.entries(W)){const v=w*Math.exp((ovr(team.t,p)-72)/dv);ws.push([p,v]);tot+=v}
  let x=R()*tot;for(const [p,v] of ws){x-=v;if(x<=0)return p}return ws[ws.length-1][0]}
@@ -152,7 +152,7 @@ function fieldGoal(dist,pre,made){
 }
 function punt(pre,d0){
  if(g.drive&&g.drive.team===g.poss&&g.drive.plays<=3)swing(1-g.poss,10);/* three and out */
- const o=off(),dist=d0!=null?Math.round(d0):Math.round(clamp(norm(45+(ovr(o.t,'P')-75)*.25+(wx().punt||0),6),25,64)),land=g.ball+dist;let nb,t;
+ const o=off(),dist=d0!=null?Math.round(d0):Math.round(clamp(norm(44.5+(ovr(o.t,'P')-75)*.25+(wx().punt||0),6),25,64)),land=g.ball+dist;let nb,t;
  const pq=P(o,nm(o.t,'P'),'P');pq.pnt++;pq.pyd+=dist;
  if(land>=100){nb=20;t=`${sh(nm(o.t,'P'))} punts into the end zone. Touchback.`}
  else if(retPlay&&g.user===1-g.poss){g.pendRet={kind:'punt',catchY:100-land,kr:nm(def().t,'SL'),pre,dist,pn:nm(o.t,'P')};return}
@@ -177,6 +177,25 @@ function advance(y,secs){
 /* Defensive calls the user can make while the CPU has the ball */
 const DC={zone:{n:'Zone',cmp:.04,big:-.04,sack:0,run:0,int:0},man:{n:'Man',cmp:-.05,big:.03,sack:.005,run:.2,int:.004},blitz:{n:'Blitz',cmp:-.04,big:.06,sack:.06,run:-.6,int:.008},
  run:{n:'Stop the run',cmp:.03,big:.03,sack:0,run:-1.7,int:0},prevent:{n:'Prevent',cmp:.08,big:-.08,sack:-.02,run:.9,int:.004}};
+/* Defensive formations: who you put on the field. They stack on top of the call (zone, man, blitz...).
+   box = run defenders, cov = cover men beyond the two safeties */
+const DF={f43:{n:'4-3',d:'Seven in the box',box:7,cov:2,run:-.35,cmp:.005,big:0,sack:0,int:0},
+ f34:{n:'3-4',d:'Linebackers can rush',box:7,cov:2,run:-.2,cmp:0,big:.008,sack:.008,int:0},
+ nickel:{n:'Nickel',d:'Five DBs, the usual',box:6,cov:3,run:0,cmp:0,big:0,sack:0,int:0},
+ dime:{n:'Dime',d:'Six DBs vs the pass',box:5,cov:4,run:.8,cmp:-.01,big:-.012,sack:-.004,int:.002},
+ gl:{n:'Goal line',d:'Everyone up front',box:9,cov:1,run:-1.4,cmp:.06,big:.05,sack:.004,int:0}};
+/* the other team's personnel for this snap: how many receivers they put out, and how often they throw from it */
+const PERS={heavy:{n:'Heavy',d:'2 TE, 2 backs',wide:1,pass:-.2},base:{n:'Base',d:'2 TE, 1 back',wide:2,pass:-.07},
+ spread:{n:'Spread',d:'3 WR, 1 TE',wide:3,pass:.03},empty:{n:'Empty',d:'5 wide, no back',wide:5,pass:.22}};
+/* picked once per snap (the key changes every play) so the sheet and the snap agree */
+function persNow(){const k=[g.poss,g.ball,g.down,g.togo,g.q,Math.round(g.clock)].join('|');if(g.persK===k&&g.pers)return g.pers;
+ const w=g.ball>=97||g.togo<=1?{heavy:.5,base:.3,spread:.2}:g.togo<=2?{heavy:.3,base:.35,spread:.35}:g.down===3&&g.togo>=7?{spread:.55,empty:.4,base:.05}:{spread:.6,base:.22,heavy:.08,empty:.1};
+ /* their offensive coordinator's style: an air raid lives in 4 and 5 wide, a power team in heavy sets */
+ const ln=off().t.lean||0;if(ln>=.08){w.empty=(w.empty||0)+.12;if(w.heavy)w.heavy*=.4}else if(ln<=-.08){w.heavy=(w.heavy||0)+.12;w.base=(w.base||0)+.1;if(w.empty)w.empty*=.3}
+ const tot=Object.values(w).reduce((a,b)=>a+b,0);let x=R()*tot,c='spread';for(const [k2,v] of Object.entries(w)){x-=v;if(x<=0){c=k2;break}}g.pers=c;g.persK=k;return c}
+/* formation vs personnel: more receivers than cover men and a linebacker is on a receiver; more cover men than receivers and the box is light */
+function matchup(f,p){const F=DF[f],P=PERS[p];if(!F||!P)return {cmp:0,big:0,run:0,gap:0};const gap=P.wide-F.cov;
+ return gap>0?{cmp:.03*gap,big:.015*gap,run:0,gap}:gap<0?{cmp:-.012*-gap,big:-.006*-gap,run:.45*-gap,gap}:{cmp:0,big:0,run:0,gap}}
 /* fourth down: the head coach's call (go for it, kick, punt, or a rare fake). The CPU uses it every time,
    and in Road to Glory it makes the call for your offense too */
 function fourthCall(){const o=off(),d=def(),diff=o.pts-d.pts,fg=117-g.ball;
@@ -193,7 +212,9 @@ function subQB(ti,p){const ro=g.T[ti].t.roster;if(!ro||!ro.QB||ro.QB.name===p.na
 /* CPU-simmed snap */
 function play(opt){
  const o=off(),d=def(),e=edge(),pre=ddText(),diff=o.pts-d.pts,QB=nm(o.t,'QB');
- const m0=g.user!==null&&g.poss!==g.user&&DC[g.dcall]?DC[g.dcall]:{cmp:0,big:0,sack:0,run:0,int:0},W=wx(),bias=(opt&&opt.bias)||{};
+ const uD=g.user!==null&&g.poss!==g.user&&!!DC[g.dcall],m0=uD?{...DC[g.dcall]}:{cmp:0,big:0,sack:0,run:0,int:0},W=wx(),bias=(opt&&opt.bias)||{};
+ /* your formation and how it matches their personnel */
+ const pp=uD?persNow():null;if(uD&&DF[g.dform]){const F=DF[g.dform],mu=matchup(g.dform,pp);for(const k of ['cmp','big','sack','run','int'])m0[k]+=(F[k]||0)+(mu[k]||0)}
  /* defense call, weather, the defense's best players and (coach mode) the play you called */
  const m={cmp:m0.cmp+(W.cmp||0)-(d.dq.cov-74)*.002+(bias.cmp||0),big:m0.big+(W.big||0)+(bias.big||0),sack:m0.sack+(d.dq.pr-75)*.0012+(bias.sack||0),run:m0.run+(W.run||0)+(bias.run||0),int:m0.int+(d.dq.cov-74)*.0005};
  /* the defensive coordinator's style: blitzing gets more sacks and gives up more big plays */
@@ -210,6 +231,7 @@ function play(opt){
  let pass=.43;const force=opt&&opt.force;
  if(g.togo<=2)pass=.28;else if(g.down===3&&g.togo>=6)pass=.76;
  if(!g.ot&&g.q===4&&g.clock<480){if(diff<0)pass=.72;else if(diff>0)pass=.28}
+ if(pp)pass=Math.min(.95,Math.max(.08,pass+PERS[pp].pass));
  const hurry=!g.ot&&(g.q===2||g.q===4)&&g.clock<120;
  let y=0,txt,secs=rand(22,33.5)*(hurry?.45:1);
  if(force)pass=force==='pass'?1:0;
@@ -228,7 +250,7 @@ function play(opt){
    const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
    if(R()<.635+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
     const rn=nm(o.t,tg);
-    y=Math.round(Math.max(1,norm(8.4+1.3*e+.3*qd,6.5)));if(R()<.095+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
+    y=Math.round(Math.max(1,norm(8.5+1.3*e+.3*qd,6.5)));if(R()<.095+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
     if(rz&&R()<.27+.03*e)y=100-g.ball;
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;
@@ -308,6 +330,6 @@ function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)ret
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}
 
-return {momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();

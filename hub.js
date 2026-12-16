@@ -169,6 +169,8 @@ function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===
  const keys=[];
  try{if(L.ros&&L.ros[op]){const u=D.lineup(L,op);const best=Object.values(u).filter(p=>p&&!p.walk&&!/^(OL|OT|OG|C|K|P|LS)$/.test(p.g)).sort((a,b)=>b.o-a.o)[0];if(best)keys.push(`Watch ${esc(D.nm(best))}, their ${best.g} (${best.o} ovr).`)}}catch(e){}
  keys.push(tM.o>=tO.d+4?'Your offense should move the ball. Stay aggressive.':tM.o<=tO.d-4?'Their defense is better than your offense. Be patient and take the short stuff.':'Even matchup when you have the ball.');
+ /* their coordinators (Dynasty): what to expect and how to line up */
+ try{if(isDyn()&&op!==me){const S=D.aiStaff(L,op),ot={air:`Their OC (${esc(S.oc.n)}) runs the air raid: lots of 4 and 5 wide. Nickel and Dime.`,power:`Their OC (${esc(S.oc.n)}) runs power: heavy sets. Line up in the 4-3 or goal line.`}[S.oc.sty],dt={blitz:`Their DC (${esc(S.dc.n)}) blitzes a lot. Get the ball out quick.`,soft:`Their DC (${esc(S.dc.n)}) plays bend-don't-break. Take the short stuff.`}[S.dc.sty];if(ot||dt)keys.push(ot||dt)}}catch(e){}
  keys.push(tO.o>=tM.d+4?'Their offense can hurt you. Mix up your coverages.':tO.o<=tM.d-4?'Your defense has the edge. Bring pressure.':'Even matchup when they have the ball.');
  return `<div class="sheet pg" style="--tc:${tO.c}"><div class="sh y">${kind}${home?'<span>Home</span>':mg.neutral?'<span>Neutral site</span>':'<span>Away</span>'}</div>
   ${(()=>{try{const v=App.venueFor({site:mg.neutral?(mg.site||mg.name||'Neutral site'):null,H:T(mg.h)});return `<div class="pgv">${esc(v.n)}${v.nick?` · “${esc(v.nick)}”`:''}${v.sub?` · ${esc(v.sub)}`:''}${v.cap?` · ${v.cap.toLocaleString('en-US')} seats`:''}</div>`}catch(e){return ''}})()}
@@ -478,6 +480,8 @@ function oPortal(){
    ${o.left.map(p=>`<div class="news"><b>${esc(D.nm(p))}</b><span>${p.g} · ${p.o} ovr</span><span class="no">Entered the portal</span></div>`).join('')}
    <div class="pad note">${o.grads.length} senior${o.grads.length===1?'':'s'} graduated${o.grads.length?`, led by ${o.grads.slice().sort((a,b)=>b.o-a.o).slice(0,3).map(p=>esc(D.nm(p))+' ('+p.g+')').join(', ')}`:''}.</div></div>
   ${moves.length||o.took?`<div class="sheet"><div class="sh">Coaching carousel</div>${o.took?`<div class="news"><b>${esc(L.coach.name)}</b><span>takes over at ${esc(T(o.took).n)}</span></div>`:''}${moves.map(e=>`<div class="news">${chip(e.to)}<span>hires <b>${esc(e.n)}</b> from ${esc(T(e.from).n)} (${e.line})</span></div>`).join('')}</div>`:''}
+  ${(()=>{const KN={oc:'OC',dc:'DC'},pro=(o.carousel||[]).filter(e=>e.cfrom).slice(0,6),hi=(o.cmoves||[]).filter(e=>e.why==='hired').slice(0,8);
+   return pro.length||hi.length?`<div class="sheet"><div class="sh">Coordinator moves</div>${pro.map(e=>`<div class="news">${chip(e.to)}<span>promotes <b>${esc(e.n)}</b>, ${esc(T(e.cfrom).n)}'s ${KN[e.ck]}, to head coach</span></div>`).join('')}${hi.map(e=>`<div class="news">${chip(e.to)}<span>hires ${KN[e.k]} <b>${esc(e.n)}</b> away from ${esc(T(e.from).n)}</span></div>`).join('')}</div>`:''})()}
   <button class="next" data-act="sign">Next: signing day</button>
  </div></div>`;
 }

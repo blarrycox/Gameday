@@ -102,7 +102,9 @@ function setup(info){if(rp)rp.done();
  if(disguised)shell=shell==='one'?'two':'one';
  st={phase:'pre',t:0,los:L,togo:info.togo,info,cov,shell,disguised,O:[],D:[],ball:null,carrier:null,play:null,banner:null,steer:null,juke:0,jukeCd:0,slow:0,res:null,deadT:0,hand:null,flip:false,hot:{},motion:null,mread:null};
  const SPD={QB:6.6,RB:7.5,WR1:7.7,WR2:7.7,SL:7.6,TE:6.8};
- for(const [pos,x,y] of OFF){
+ /* their personnel (your defense's snaps): tight ends come in for receivers, or the back splits out */
+ const PX={base:{SL:[MID+6.4,-1]},heavy:{SL:[MID+6.4,-1],WR2:[MID+8.3,-1.7]},empty:{RB:[MID-11.5,-1.4]}}[info.pers]||{};
+ for(const [pos,x0,y0] of OFF){const x=PX[pos]?PX[pos][0]:x0,y=PX[pos]?PX[pos][1]:y0;
   const p=mk('O',pos,x,L+y);
   if(SPD[pos]){p.spd=SPD[pos]+oe*.035+(info.dcall?.25+(info.dcall==='man'?.2:0)+[-.3,-.1,0,.25][diffK]:0);p.name=oR[pos].name;p.num=oR[pos].num;p.o=oR[pos].o||0;if(p.o)p.spd+=(p.o-82)*.03;if(pos==='QB'&&/Dual|Elusive/.test(oR[pos].a||''))p.spd+=.7}else{p.spd=4;p.num=OLNUM[pos];p.ol=1}
   st.O.push(p);
@@ -113,9 +115,18 @@ function setup(info){if(rp)rp.done();
  if(shell==='two')DA.push(['S1',MID-9.5,12],['S2',MID+9.5,12]);
  else if(shell==='one')DA.push(['S1',MID-6.5,7.5],['S2',MID,14]);
  else DA.push(['S1',MID-6,5],['S2',MID+6.5,4.5]);
+ /* your formation moves people around the same eleven spots */
+ const FX={f43:{NB:[MID,5.8],LB1:[MID-4.6,5.2],LB2:[MID+4.6,5.2]},
+  f34:{DE1:[MID-3.6,1],DT1:[MID,1],DE2:[MID+3.6,1],DT2:[MID+7.2,1.6],LB1:[MID-2.4,5],LB2:[MID+2.4,5],NB:[MID-7.4,2.6]},
+  dime:{LB1:[MID,6.2],LB2:[MID-11.5,5]},
+  gl:{NB:[MID+8,2],LB1:[MID-2.6,3.2],LB2:[MID+2.6,3.2],S1:[MID-5.5,4],S2:[MID+5.5,4],CB1:[4.5,1],CB2:[W-4.5,1]}}[info.dform];
+ if(FX)for(const a of DA)if(FX[a[0]]){a[1]=FX[a[0]][0];a[2]=FX[a[0]][1]}
+ /* and changes who is standing there: a linebacker in the nickel spot is slower in coverage, a dime back faster than a linebacker */
+ const SPF={f43:{NB:6.8},f34:{NB:6.8,DT2:6.4},dime:{LB2:7.3},gl:{NB:6.6,S1:6.9,S2:6.9,CB1:7.05,CB2:7.05}}[info.dform]||{};
  for(const [pos,x,y] of DA){
   const dl=pos[0]==='D',lb=pos[0]==='L';
-  const d=mk('D',pos,x,L+y,{spd:(dl?5.7:lb?6.8:7.35)+de*.035+(info.dcall?0:[-.45,-.15,0,.3][diffK]),name:dR[pos].name,num:dR[pos].num,dl,o:dR[pos].o||0});if(d.o)d.spd+=(d.o-82)*.025;
+  const sp0=(SPF[pos]!=null?SPF[pos]:dl?5.7:lb?6.8:7.35);
+  const d=mk('D',pos,x,L+y,{spd:sp0+de*.035+(info.dcall?0:[-.45,-.15,0,.3][diffK]),name:dR[pos].name,num:dR[pos].num,dl,o:dR[pos].o||0});if(d.o)d.spd+=(d.o-82)*.025;
   st.D.push(d);
  }
  st.ball={state:'held',by:st.O.find(p=>p.pos==='C')};
@@ -403,7 +414,9 @@ function tackles(){
    if(R()<p){
     if(R()<.01)return end({kind:'fumble',newBall:100-c.y,ret:st.mode==='ret'?1:0,y:Math.round(c.y),text:`${sh(c.name)} FUMBLES! Forced by ${sh(d.name)}, recovered by ${dT.ab}.`},'FUMBLE','bad');
     burst(c.x,c.y,14,1);bump(.3+hyp(c.vx,c.vy)*.05);sfx('hit',1);
-    {const a=hyp(c.vx,c.vy)>1?Math.atan2(-c.vy,c.vx):Math.atan2(-(c.y-d.y),c.x-d.x);c.fall={t:0,a};d.dive={t:0,a:Math.atan2(-(c.y-d.y),c.x-d.x)};d.vx=d.vy=0;c.vx*=.2;c.vy*=.2}
+    {const a=hyp(c.vx,c.vy)>1?Math.atan2(-c.vy,c.vx):Math.atan2(-(c.y-d.y),c.x-d.x);c.fall={t:0,a};d.dive={t:0,a:Math.atan2(-(c.y-d.y),c.x-d.x)};d.vx=d.vy=0;c.vx*=.2;c.vy*=.2;
+     /* a pile: whoever is right on top of the tackle goes down with it */
+     for(const q of st.O.concat(st.D)){if(q===c||q===d||q.fall||q.dive)continue;const dd=hyp(q.x-c.x,q.y-c.y);if(dd<1.5&&R()<.6){q.fall={t:0,a:Math.atan2(-(q.y-c.y),q.x-c.x)+rand(-.6,.6)};q.vx=q.vy=0}}}
     return finishRun(c,'tackle',d);
    }
    d.stun=.9;d.dive={t:0,a:Math.atan2(-(c.y-d.y),c.x-d.x)};st.slow=.3;burst(d.x,d.y,8,.7);sfx('hit',.5);st.banner={txt:st.stiff>0?'STIFF ARM':'BROKEN TACKLE',t:.8,T:.8,k:'good',team:oT,mini:1};if(st.stiff>0){d.stun=1.3;st.stiff=0}say('brk');
@@ -519,6 +532,8 @@ function juke(){
  const c=st.carrier,[d]=nearestD(c.x,c.y);
  st.jukeDir=d&&d.x>c.x?-1:1;if(c.x<3)st.jukeDir=1;if(c.x>W-3)st.jukeDir=-1;
  st.juke=.38;st.jukeCd=1.3;sfx('whoosh',.5);
+ /* a good juke up close can put the defender on the ground */
+ if(d&&!d.stun&&hyp(d.x-c.x,d.y-c.y)<1.9&&R()<.3){d.stun=.55;d.dive={t:0,a:Math.atan2(-(d.y-c.y),(d.x-c.x)+st.jukeDir*2)};d.vx=d.vy=0}
 }
 function spin(){if(!st||!st.carrier||st.phase!=='live'||st.spinCd>0)return;st.spin=.5;st.spinCd=1.6;sfx('whoosh',.6)}
 /* stiff arm: for a moment the next tackler is more likely to bounce off, and gets shoved to the ground if he does */
@@ -957,7 +972,7 @@ function standsShot(info,sec){setup(info);st.phase='idle';st.O=[];st.D=[];st.emp
 function clear(){st=null;cancelHold();draw()}
 
 function cpuRun(){if(rp)rp.done();if(!st||st.phase!=='pre')return;const tg=st.togo,dn=st.info.down||1;
- const pass=R()<(tg<=2?.3:dn===3&&tg>=6?.82:.52),pool=PLAYS.filter(p=>pass?p.k==='pass':p.k==='run'&&!p.qb);
+ const pb={heavy:-.2,base:-.07,spread:.03,empty:.22}[st.info.pers]||0,pass=st.info.pers==='empty'||R()<Math.min(.95,Math.max(.08,(tg<=2?.3:dn===3&&tg>=6?.82:.52)+pb)),pool=PLAYS.filter(p=>pass?p.k==='pass':p.k==='run'&&!p.qb);
  if(!st.info.dcall&&R()<.5)setFlip(true);setPlay(pool[Math.floor(R()*pool.length)]);st.ai=true;st.ctl=ctlPos?st.D.find(d=>d.pos===CTL[ctlPos])||null:null;ctlK.x=ctlK.y=0;snap();st.qbT=st.cov==='C0'?1.3+R()*.65:st.cov==='C1'?1.5+R()*.5:1.9+R()*.7}
 function isCpu(){return !!(st&&st.ai)}
 /* optional: take over one defender on the other team's snaps. Off unless you pick a position in Settings */

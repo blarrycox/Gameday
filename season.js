@@ -65,7 +65,7 @@ function team(L,id){const t=F.byId[id],r=L.s.R[id],me=L.rtg,mine=me&&!me.done&&m
   if(mine){if(rtgStarts(L)){/* road to glory: you're the quarterback in every game your team plays, simmed or played */
     o+=(me.ovr-ro.QB.o)*.3;ro.QB={...meQB(me),b:qbOf(ro.QB)}}
    else ro.QB={...ro.QB,b:meQB(me)}}
-  const ln=id===L.follow&&L.mode==='dynasty'&&L.staff?Dyn.lean(L):null;
+  const ln=L.mode==='dynasty'?(id===L.follow?(L.staff?Dyn.lean(L):null):Dyn.aiLean(L,id)):null;
   return {...t,o:Math.round(o),d:Math.round(q.d+r.nd),roster:ro,...(ln?{lean:ln.p,dsty:ln.d}:{})}}
  return {...t,o:r.o,d:r.d}}
 function startSeason(L){
