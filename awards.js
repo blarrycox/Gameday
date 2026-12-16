@@ -62,11 +62,25 @@ function season(L){L0=L;const all=pool(L),gp=all.filter(x=>n0(x.q.gp)>=6||['OL']
   A('groza','Lou Groza Award','Best kicker',top(by('K'),kk,.05)),
   A('guy','Ray Guy Award','Best punter',top(by('P'),pp,.05)),
   A('burlsworth','Burlsworth Trophy','Best player who started as a walk-on',top(gp.filter(x=>x.p.st===1),score))];
- L.s.aa=team(gp);L.s.aconf={};for(const c of F.order)if(c!=='IND')L.s.aconf[c]=team(gp.filter(x=>x.conf===c));
+ /* first team, second team and freshman team, nationally and for every conference */
+ const AA=teams(gp,true);L.s.aa=AA[0];L.s.aa2=AA[1];L.s.aaf=AA[2];L.s.aconf={};L.s.aconf2={};L.s.aconff={};
+ for(const c of F.order)if(c!=='IND'){const T3=teams(gp.filter(x=>x.conf===c));L.s.aconf[c]=T3[0];L.s.aconf2[c]=T3[1];L.s.aconff[c]=T3[2]}
  return out.filter(a=>a.win)}
 /* All-American / All-Conference first team */
-const AAPOS=[['QB','QB',1],['RB','RB',2],['WR','WR',3],['TE','TE',1],['OL','OL',5],['DL','DL',4],['LB','LB',3],['CB','CB',2],['S','S',2],['K','K',1],['P','P',1]];
-function team(xs){const out=[];for(const [lbl,g,n] of AAPOS){for(const x of top(xs.filter(y=>y.p.g===g),score).slice(0,n))out.push({...fmt(x),slot:lbl})}return out}
+/* two ends and two tackles on the defensive line, like the real teams */
+const AAPOS=[['QB','QB',1],['RB','RB',2],['WR','WR',3],['TE','TE',1],['OL','OL',5],['DE','DE',2],['DT','DT',2],['LB','LB',3],['CB','CB',2],['S','S',2],['K','K',1],['P','P',1]];
+const pg=x=>x.p.g==='DL'?grp(x):x.p.g;
+/* redshirt freshmen count, as on the real freshman teams */
+const fresh=x=>x.p.y===1||(x.p.y===2&&!!x.p.rs);
+/* national voters rarely pick Group of 5 players: they need a clearly better season to make it */
+const g5=x=>F.P4.includes(x.conf)||x.tid==='nd'?1:.86;
+const tdl=x=>x.slot.startsWith('DT')?dsc(x)*1.25:dsc(x);/* tackles are judged against tackles, so fewer sacks still count */
+function teams(xs,nat){const t1=[],t2=[],tf=[],sc=x=>(pg(x)==='DT'?tdl(x):score(x))*(nat?g5(x):1);
+ for(const [lbl,g,n] of AAPOS){const r=top(xs.filter(y=>pg(y)===g),sc);
+  r.slice(0,n).forEach(x=>t1.push({...fmt(x),slot:lbl}));r.slice(n,2*n).forEach(x=>t2.push({...fmt(x),slot:lbl}));
+  r.filter(fresh).slice(0,n).forEach(x=>tf.push({...fmt(x),slot:lbl}))}
+ return [t1,t2,tf]}
+function team(xs){return teams(xs)[0]}
 /* weekly Heisman watch */
 /* fast: reads season stats directly instead of building every lineup */
 function watch(L,n=5){L0=L;const s=L.s,all=[];
@@ -134,7 +148,7 @@ function careerBook(L,p,tid){if(!p.cs)return;recClose(L,p,p.cs[0][0]+'–'+p.cs[
 function draftBook(L,picks){if(!L.ros)return;const B=book(L);for(const p of picks){const e=tm(B,p.tid);e.picks++;if(p.rd===1)e.r1++}
  B.first=B.first||[];if(picks[0])B.first.push({y:L.year,...picks[0]})}
 /* ---------- legacy scores, legends and the Hall of Fame ---------- */
-const AWV={heisman:100,heisf:20,aa:15,aconf:5,maxwell:25,camp:25,obrien:20,unitas:15,walker:20,bilet:20,mackey:15,outland:20,rimington:12,bednarik:25,nagurski:22,butkus:20,thorpe:20,hendricks:15,groza:10,guy:8,burlsworth:10};
+const AWV={heisman:100,heisf:20,aa:15,aa2:8,aaf:4,aconf:5,aconf2:2,aconff:1,maxwell:25,camp:25,obrien:20,unitas:15,walker:20,bilet:20,mackey:15,outland:20,rimington:12,bednarik:25,nagurski:22,butkus:20,thorpe:20,hendricks:15,groza:10,guy:8,burlsworth:10};
 /* legacy: one formula for everyone, real or made up. Every honor counts in full, plus national titles and career production */
 const prodC=q=>n0(q.py)/300+n0(q.ptd)*.7+n0(q.ry)/150+n0(q.rtd)+n0(q.recy)/100+n0(q.rtd2)+n0(q.td)+n0(q.tk)/12+n0(q.sk)*2+n0(q.dint)*3;
 function legacyOf(h,nt,tot){let v=0;for(const [k,c] of Object.entries(h))v+=(AWV[k]||0)*c;return Math.round(v+nt*20+prodC(tot))}

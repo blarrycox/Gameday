@@ -32,7 +32,11 @@ const YR=['','FR','SO','JR','SR'];
 /* ---------- players + rosters ---------- */
 function freeNum(ros,g){const used=new Set(ros.map(p=>p.n)),[a,b]=NUMR[g];for(let k=0;k<40;k++){const n=a+ri(b-a+1);if(!used.has(n))return n}for(let n=0;n<100;n++)if(!used.has(n))return n;return 0}
 function mk(L,ros,g,o,pt,y,st){const p={id:L.pid++,f:ri(FIRST.length),l:ri(LAST.length),g,y,o:Math.round(clamp(o,35,99)),p:0,n:0,st:st||0};
- p.p=Math.round(clamp(Math.max(pt,p.o),p.o,99));p.n=freeNum(ros,g);return p}
+ p.p=Math.round(clamp(Math.max(pt,p.o),p.o,99));p.n=freeNum(ros,g);
+ for(let k=0;k<40&&ros.some(q=>nm(q)===nm(p));k++)p.l=ri(LAST.length);/* teammates never share a name: stats are kept by name */
+ return p}
+/* transfers and signees can bring a name the team already has: the newer player gets another last name */
+function uniqNames(L){for(const id in L.ros){const seen=new Set();for(const p of L.ros[id].slice().sort((a,b)=>a.id-b.id)){for(let k=0;k<60&&seen.has(nm(p));k++)p.l=(p.l+7)%LAST.length;seen.add(nm(p))}}}
 function genRoster(L,pr){
  const ros=[],base=50+pr*.36,adj=[0,-7,-3,0,2];
  for(const [g,c] of Object.entries(TEMPLATE))for(let i=0;i<c;i++){const y=1+((i+ri(4))%4),o=base+adj[y]+norm(0,6)-(c>2&&i>=c-2?3:0);ros.push(mk(L,ros,g,o,o+norm(9-y*2,5),y))}
@@ -299,14 +303,14 @@ function judgeGoals(L){const s=L.s,me=L.follow,ad=s.ad;if(!ad)return 0;const r=s
 /* every player keeps his college stats and awards, wherever he goes next */
 const AWN={heisman:'Heisman Trophy',heisf:'Heisman finalist',maxwell:'Maxwell Award',camp:'Walter Camp Award',obrien:"Davey O'Brien Award",unitas:'Johnny Unitas Golden Arm',walker:'Doak Walker Award',bilet:'Biletnikoff Award',mackey:'John Mackey Award',
  outland:'Outland Trophy',rimington:'Rimington Trophy',bednarik:'Chuck Bednarik Award',nagurski:'Bronko Nagurski Trophy',butkus:'Butkus Award',thorpe:'Jim Thorpe Award',hendricks:'Ted Hendricks Award',
- groza:'Lou Groza Award',guy:'Ray Guy Award',burlsworth:'Burlsworth Trophy',aa:'All-American',aconf:'All-Conference'};
+ groza:'Lou Groza Award',guy:'Ray Guy Award',burlsworth:'Burlsworth Trophy',aa:'All-American',aa2:'2nd-team All-American',aaf:'Freshman All-American',aconf:'All-Conference',aconf2:'2nd-team All-Conference',aconff:'Freshman All-Conference'};
 const SK=['gp','cmp','att','py','ptd','int','car','ry','rtd','rec','recy','rtd2','tk','sk','dint','fgm','fga'];
 function careerLog(L){
  const s=L.s;
  for(const [tid,st] of Object.entries(s.stats||{})){const ros=L.ros[tid];if(!ros)continue;const by={};for(const p of ros)by[nm(p)]=p;
   for(const [n,q] of Object.entries(st)){const p=by[n];if(!p||(q.att<10&&q.car<10&&q.rec<3&&q.tk<8&&q.fga<3))continue;(p.cs=p.cs||[]).push([s.year,tid,...SK.map(k=>q[k]||0)])}}
  const find=(w)=>w&&L.ros[w.tid]&&L.ros[w.tid].find(p=>nm(p)===w.nm),findId=w=>L.ros[w.tid]&&L.ros[w.tid].find(p=>p.id===w.pid);
- for(const [team,list] of [['aa',s.aa||[]]].concat(Object.entries(s.aconf||{}).map(([c,l])=>['aconf',l])))for(const x of list){const p=findId(x);if(p)(p.aw=p.aw||[]).push([s.year,team,x.tid])}
+ for(const [team,list] of [['aa',s.aa||[]],['aa2',s.aa2||[]],['aaf',s.aaf||[]]].concat(...['aconf','aconf2','aconff'].map(k=>Object.values(s[k]||{}).map(l=>[k,l]))))for(const x of list){const p=findId(x);if(p)(p.aw=p.aw||[]).push([s.year,team,x.tid])}
  for(const a of s.awards||[]){if(!AWN[a.k])continue;const p=a.win&&a.win.pid?findId(a.win):find(a.win);if(p)(p.aw=p.aw||[]).push([s.year,a.k,a.win.tid]);
   if(a.k==='heisman')for(const f of a.fin||[]){if(!f||(a.win&&f.nm===a.win.nm))continue;const q=find(f);if(q)(q.aw=q.aw||[]).push([s.year,'heisf',f.tid])}}
 }
@@ -546,6 +550,6 @@ function signingDay(L){
 }
 function startSeasonHook(L){newPool(L);adGoals(L);L.s.startPres={};for(const t of F.teams)L.s.startPres[t.id]=P(L,t.id)}
 
-return {canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
+return {uniqNames,canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
  afterSeason,takeJob,stay,fillOpenings,departures,portalOffer,signingDay,startSeasonHook,nm,short,coachName};
 })();

@@ -296,6 +296,7 @@ function endSeason(L){
 function nextSeason(L){if(window.News)try{News.archive(L)}catch(e){}
  if(L.ros&&L.off&&!L.off.finished)autoOffseason(L);
  if(L.off)L.off={finished:true,carousel:L.off.carousel||[],took:L.off.took||null};
+ if(L.ros)Dyn.uniqNames(L);
  L.year++;startSeason(L)}
 /* dynasty offseason without the player making choices (used by tests and "sim the offseason") */
 function autoOffseason(L){const o=L.off;

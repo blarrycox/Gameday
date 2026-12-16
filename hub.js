@@ -530,15 +530,16 @@ function injCard(){const ros=L.ros[L.follow]||[],out=ros.filter(p=>p.inj||p.rush
  ${can&&out.some(p=>p.inj&&D.canRush(p))?'<div class="pad note">Rushing a player back puts him on the field now, but for his next two games there\'s a 1-in-4 chance each game he re-injures it and misses 3 to 6 weeks.</div>':''}</div>`}
 function watchCard(){if(L.s.phase!=='reg'||L.s.week<3)return '';const w=Awards.watch(L,5);const meAv=x=>L.rtg&&x.nm===L.rtg.name?avatar(L.rtg.av,T(L.rtg.team).c,T(L.rtg.team).c2||'#fff',L.rtg.num,30):'';
  return `<div class="sheet"><div class="sh y">Heisman watch<span>Week ${L.s.week}</span></div>${w.map((x,i)=>`<div class="offer${x.tid===L.follow?' me':''}"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${meAv(x)||chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div><em class="${x.move==='new'||x.move>0?'okc':x.move<0?'noc':''}" style="font-style:normal">${x.move==='new'?'New':x.move>0?'▲'+x.move:x.move<0?'▼'+(-x.move):'–'}</em></div>`).join('')}</div>`}
-let awConf=null;
+let awConf=null,awTm='1';
 function awardsTab(){const s=L.s;if(!L.ros)return `<div class="sheet"><div class="pad note">Start a new season to get the full awards slate.</div></div>`;
  if(!s.aa){const w=s.week>=2?Awards.watch(L,10):[];return `<div class="sheet"><div class="sh y">Heisman watch</div>${w.map((x,i)=>`<div class="offer"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div></div>`).join('')||'<div class="pad note">The watch list starts after week 1.</div>'}</div>`}
- const c=T(L.follow).conf==='IND'?'SEC':T(L.follow).conf,ac=(s.aconf||{})[awConf||c]||[];
+ const c=T(L.follow).conf==='IND'?'SEC':T(L.follow).conf,K=awTm==='2'?'2':awTm==='f'?'f':'',cc=awConf||c,ac=(s['aconf'+K]||{})[cc]||[],na=s['aa'+K]||[];
+ const TN={'':'first team','2':'second team',f:'freshman team'},tchips=`<div class="cchips">${[['1','1st team'],['2','2nd team'],['f','Freshman']].map(([v,n])=>`<button data-act="awt" data-v="${v}" aria-pressed="${(awTm||'1')===v}">${n}</button>`).join('')}</div>`;
  const tm=(list)=>list.map(x=>`<div class="offer${x.tid===L.follow?' me':''}"><b class="pg" style="font:italic 800 14px var(--bc);min-width:3ch">${x.slot}</b>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${esc(x.line||'')}</small></div></div>`).join('');
  return `<div class="dcols"><div>${awardsBlock()}</div><div>
-  <div class="sheet"><div class="sh y">All-American first team</div>${tm(s.aa)}</div>
+  ${s.aa2?tchips:''}<div class="sheet"><div class="sh y">All-American ${TN[K]}</div>${tm(na)||'<div class="pad note">Not picked in this save.</div>'}</div>
   <div class="cchips">${F.order.filter(k=>k!=='IND').map(k=>`<button data-act="awc" data-v="${k}" aria-pressed="${k===(awConf||c)}">${esc(F.confs[k].n)}</button>`).join('')}</div>
-  <div class="sheet"><div class="sh">All-${esc(F.confs[awConf||c].n)} first team</div>${tm(ac)}</div></div></div>`}
+  <div class="sheet"><div class="sh">All-${esc(F.confs[cc].n)} ${TN[K]}</div>${tm(ac)||'<div class="pad note">Not picked in this save.</div>'}</div></div></div>`}
 let awYear=null;
 function hofBlock(B){const hf=(B.hof||[]).slice().reverse(),cb=isDyn()?coachBoard():Awards.LEG_C.concat(Object.values(B.coach||{}).map(c=>({n:c.n,s:T(c.tid).n,lg:Awards.coachLegacy(c.w,c.l,c.natl),w:c.w,l:c.l,natl:c.natl}))).sort((a,b)=>b.lg-a.lg);
  const pb=Awards.legendsP().map(x=>({n:x.n,s:`${x.s} ${x.p} · ${x.yrs}`,lg:x.lg,legend:1})).concat((B.pleg||[]).map(x=>({n:x.n,s:`${T(x.tid).n} ${x.pos} · ${x.y}`,lg:x.v}))).sort((a,b)=>b.lg-a.lg).slice(0,20);
@@ -633,6 +634,7 @@ function dAct(a,b){
  else if(a==='rush'){const p=L.ros[L.follow].find(x=>x.id===+b.dataset.pid);if(D.rushBack(L,+b.dataset.pid))toast=`${D.nm(p)} is back this week. Watch him the next two games.`}
  else if(a==='ask'){const nm0=L.s.ask&&L.s.ask.nm;if(D.askAnswer(L,b.dataset.v))toast=b.dataset.v==='promise'?`You promised ${nm0} playing time`:`${nm0} has left the team`}
  else if(a==='awc'){awConf=b.dataset.v}
+ else if(a==='awt'){awTm=b.dataset.v}
  else if(a==='rsc'){recSc=b.dataset.v}
  else if(a==='nf'){newsF=b.dataset.v}
  else if(a==='nyr'){newsYr=b.dataset.v===''?null:+b.dataset.v}

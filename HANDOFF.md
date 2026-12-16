@@ -399,6 +399,15 @@ Built in field.js / app.js / engine.js:
 - Heisman retuned for vote-time stats: running back score is now rush yds/12 (+ rec yds/12), was /13. Tuned on 24 simulated seasons' candidates: QB 82%, RB 10%, WR 8% (real since 2000 ≈ 81/12/8). A separate check of 36 full seasons gave 32 QB, 3 RB, 1 WR; the sample is small and swings a lot from run to run. Winning QB lines are now about 3,600–4,300 yards (real winners at voting time ≈ 3,800–4,800).
 - Tests: new `tests/browser/voteqa.py` (every screen size: no awards before championship week, Heisman card in bowl week, envelope opens, full Awards tab, same winner at season end). `b4qa.py` and `rtgqa.py` now press Next on a bye week (they failed whenever the random schedule gave a bye; not caused by this change).
 
+### All-American and All-Conference: first, second and freshman teams, tuned (Dec 16)
+- Owner asked whether these were tuned (they weren't: same scoring as the awards) and asked for second teams and freshman teams, nationally and per conference.
+- `Awards.teams(xs,nat)` returns `[first, second, freshman]`: `s.aa / s.aa2 / s.aaf` and `s.aconf / s.aconf2 / s.aconff` (by conference). Freshman = true freshmen and redshirt freshmen (`p.y===1`, or `p.y===2` with `p.rs`). The line is now 2 DE + 2 DT (tackles judged against tackles, `tdl`), not 4 pass rushers. On the national teams a Group of 5 player's score is ×0.86 (`g5`): about 0.5 G5 players on the first team, 0.8 on the second, 1.8 on the freshman team (was ~4.5 of 25 on the first team).
+- Player history tags (`p.aw`): `aa2` 2nd-team All-American, `aaf` Freshman All-American, `aconf2`, `aconff`. Legacy points (`AWV`): first team 15, second 8, freshman 4; all-conference 5 / 2 / 1.
+- Awards tab: "1st team / 2nd team / Freshman" buttons switch both the All-American and the All-Conference list (`awTm`).
+- Engine (realistic defensive lines): tackle shares moved from corners to linebackers and safeties (`TK_PASS` CB 20→14, LB 10/8→13/10, S 15→16; `TK_RUN` CB 4→3), and tackle and interception credit spreads a little wider by rating (`credit` dv 28 tackles, 34 picks; was 22) so one star doesn't hoard them. `INTW` CB 25→21, LB2 added. Per season now: corners top ~73 tackles (10th ~57, typical starter ~38; was 137 / 75 / 50), linebackers ~156 / 118 / 75, safeties ~130 / 93 / 63; interceptions top 8–9. Punts: `45+(P-75)*.25` (was 43+…*.15): league median ~42.5, best punters 47–50.
+- Bug fixed: teammates could share a name, and stats are kept by name, so two players' numbers were added together (that's where 155–177-tackle defenders came from). `mk` re-rolls a clashing last name, and `Dyn.uniqNames` runs every new season (transfers and signees), renaming the newer player.
+- Balance: about 27.4 points per team (was 27.9; longer punts), season-sim and dynasty-sim issues 0.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

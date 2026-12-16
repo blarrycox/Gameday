@@ -22,11 +22,15 @@ async def run(b,name,w,h):
     res['opened']=await pg.evaluate("!!document.querySelector('.wk .heis .hf.win')&&!document.querySelector('.wk .heis .env')")
     await pg.evaluate("Hub.go('awards')");await pg.wait_for_timeout(300)
     res['slate']=await pg.evaluate("/All-American/i.test(document.body.innerText)&&/Biletnikoff/i.test(document.body.innerText)")
+    for v,lab in [('2','second team'),('f','freshman team')]:
+        await pg.click(f'[data-act="awt"][data-v="{v}"]');await pg.wait_for_timeout(250)
+        res['t'+v]=await pg.evaluate(f"(()=>{{const t=document.body.innerText.toLowerCase();return t.includes('all-american {lab}')&&(t.match(/{lab}/g)||[]).length>=2&&document.querySelectorAll('.offer').length>40}})()")
+    await pg.screenshot(path=f'{OUT}/vote_{name}_fresh.png')
     res['overflow']=await pg.evaluate("document.documentElement.scrollWidth>window.innerWidth+1")
     await pg.screenshot(path=f'{OUT}/vote_{name}_awards.png',full_page=True)
     res['end']=await pg.evaluate("(()=>{const L=Hub.L,w=L.s.awards.find(a=>a.k==='heisman').win.nm;let n=0;while(L.s.phase!=='done'&&n++<10)Season.advance(L);Hub.go('week');return L.s.awards.find(a=>a.k==='heisman').win.nm===w})()")
     await pg.wait_for_timeout(300)
-    ok=res['before']==False and res['phase']=='post1' and res['card'] and res['opened'] and res['slate'] and not res['overflow'] and res['end'] and not errs
+    ok=res['before']==False and res['phase']=='post1' and res['card'] and res['opened'] and res['slate'] and res['t2'] and res['tf'] and not res['overflow'] and res['end'] and not errs
     print(name,'OK' if ok else 'FAIL',res,errs[:3]);await pg.close();return ok
 async def main():
     async with async_playwright() as p:

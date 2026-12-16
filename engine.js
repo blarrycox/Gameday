@@ -57,12 +57,12 @@ const KEYS=['cmp','att','py','ptd','int','car','ry','rtd','rec','recy','rtd2','t
 const P=(team,name,pos)=>{let q=team.pl[name];if(!q){q=team.pl[name]={pos};for(const k of KEYS)q[k]=0}return q};
 /* defense: who makes the tackle, sack or pick. Better players get credited (and matter) more */
 const DPOS={DE1:'DE',DE2:'DE',DT1:'DT',DT2:'DT',LB1:'LB',LB2:'LB',CB1:'CB',CB2:'CB',NB:'CB',S1:'S',S2:'S'};
-const TK_RUN={LB1:16,LB2:14,S1:10,S2:10,DT1:8,DT2:8,DE1:7,DE2:7,CB1:4,CB2:4,NB:2},TK_PASS={CB1:20,CB2:20,NB:12,S1:15,S2:15,LB1:10,LB2:8},
- SKW={DE1:21,DE2:21,DT1:16,DT2:16,LB1:13,LB2:13,S1:4,NB:4},INTW={CB1:25,CB2:25,NB:12,S1:16,S2:16,LB1:6};
+const TK_RUN={LB1:16,LB2:14,S1:10,S2:10,DT1:8,DT2:8,DE1:7,DE2:7,CB1:3,CB2:3,NB:2},TK_PASS={CB1:14,CB2:14,NB:10,S1:16,S2:16,LB1:13,LB2:10},
+ SKW={DE1:21,DE2:21,DT1:16,DT2:16,LB1:13,LB2:13,S1:4,NB:4},INTW={CB1:21,CB2:21,NB:12,S1:17,S2:17,LB1:7,LB2:5};
 const ovr=(t,p)=>{const r=roster(t)[p];return r&&r.o?r.o:72};
 function credit(team,W,dv=22){const ws=[];let tot=0;for(const [p,w] of Object.entries(W)){const v=w*Math.exp((ovr(team.t,p)-72)/dv);ws.push([p,v]);tot+=v}
  let x=R()*tot;for(const [p,v] of ws){x-=v;if(x<=0)return p}return ws[ws.length-1][0]}
-function dstat(W,k){if(k==='tk'&&R()<.3)return null;const d=def(),p=credit(d,W,k==='sk'?40:22),q=P(d,nm(d.t,p),DPOS[p]);q[k]++;return p}
+function dstat(W,k){if(k==='tk'&&R()<.3)return null;const d=def(),p=credit(d,W,k==='sk'?40:k==='dint'?34:28)/* a wider spread for tackles and picks keeps the best player from hoarding them */,q=P(d,nm(d.t,p),DPOS[p]);q[k]++;return p}
 /* mid-game injuries: a starter goes down, his backup comes in, and he misses time after the game */
 function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],ro=T.t.roster,ks=Object.keys(ro).filter(k=>!['K','P'].includes(k)&&ro[k].name!=='Walk-on Player'&&!ro[k].out&&!ro[k].nohurt);if(!ks.length)return;
  const IW={RB:1.5,RB2:.8,LB1:1.4,LB2:1.4,S1:1.2,S2:1.2,TE:1.2,QB:.8},wt=k=>(IW[k]||1)*(ro[k].fr?1.6:1);let x=R()*ks.reduce((a,k)=>a+wt(k),0),k=ks[ks.length-1];for(const q of ks){x-=wt(q);if(x<=0){k=q;break}}const p=ro[k],b=p.b||{name:'Walk-on Player',num:0,o:60};g.inj.push({ti,name:p.name,pos:k});ro[k]={...b,out:1};
@@ -152,7 +152,7 @@ function fieldGoal(dist,pre,made){
 }
 function punt(pre,d0){
  if(g.drive&&g.drive.team===g.poss&&g.drive.plays<=3)swing(1-g.poss,10);/* three and out */
- const o=off(),dist=d0!=null?Math.round(d0):Math.round(clamp(norm(43+(ovr(o.t,'P')-75)*.15+(wx().punt||0),6),25,64)),land=g.ball+dist;let nb,t;
+ const o=off(),dist=d0!=null?Math.round(d0):Math.round(clamp(norm(45+(ovr(o.t,'P')-75)*.25+(wx().punt||0),6),25,64)),land=g.ball+dist;let nb,t;
  const pq=P(o,nm(o.t,'P'),'P');pq.pnt++;pq.pyd+=dist;
  if(land>=100){nb=20;t=`${sh(nm(o.t,'P'))} punts into the end zone. Touchback.`}
  else if(retPlay&&g.user===1-g.poss){g.pendRet={kind:'punt',catchY:100-land,kr:nm(def().t,'SL'),pre,dist,pn:nm(o.t,'P')};return}
