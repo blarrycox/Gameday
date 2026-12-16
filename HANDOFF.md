@@ -12,7 +12,7 @@ Last updated: Dec 15, 2026 (deeper football and presentation). Live version `179
 
 North star: **EA College Football 27's world and presentation, with arcade-style play on the field** (Retro Bowl / Dimes). Three modes that must feel fundamentally different: **Exhibition**, **Road to Glory** (high school QB → college → Heisman) and **Dynasty** (head coach).
 
-- Live game (public link): https://claude.ai/artifact/UALdcZ31cVY23adwXNPTav
+- Live game: https://blarrycox.github.io/Gameday/ (GitHub Pages, serves `main`). The old Claude artifact link no longer gets updates.
 - It's a claude.ai **artifact** (a hosted web page). Artifact slug: `dbf48933-8519-445d-b3ab-7250a6243457`. Its sharing is set to **public** (anyone with the link).
 - If you're a Claude session with the artifact tools, republish with `publish_files` (mode `patch`, `shared_live: "public"`, `artifact_title: "Gameday"`). Only the owner's account can publish to that artifact. If you can't, host the folder anywhere static (Vercel, Netlify, GitHub Pages). The owner already uses Vercel.
 
@@ -466,15 +466,15 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - He likes ambitious, "badass" depth (trophy cases, ceremonies, rankings), but realism matters.
 
 ## 7. Known limitations / honest notes
-- **Two links:** the Claude artifact (https://claude.ai/artifact/UALdcZ31cVY23adwXNPTav) and GitHub Pages. Since the move to Claude Code, only GitHub Pages gets updates. Saves sync between devices only on the Claude artifact (its `db` capability); on GitHub Pages, saves stay in each browser.
+- **Two links:** the old Claude artifact (https://claude.ai/artifact/UALdcZ31cVY23adwXNPTav) no longer gets updates; GitHub Pages (https://blarrycox.github.io/Gameday/) is the live game. Saves sync between devices there through optional Google sign-in (Firebase project gameday-f3aa4); without signing in, saves stay in that browser. The owner hasn't yet tested sign-in on his phone and laptop.
 
 - 2D top-down graphics, not EA-level 3D. The owner accepted this.
 - Ratings, players and coverage behavior are simplified and made up.
 - You play offense. On defense you call the play; optionally you can steer one defender (Settings: Control a defender, off by default).
-- Saves exist (8 slots, compressed, synced through the Claude account when signed in). Signed-out friends' saves stay in their own browser.
+- Saves exist (8 slots, compressed). Signed in with Google, they sync between devices through Firebase; signed out, they stay in that browser.
 - Dynasty has injuries (named, rush-back, injury-prone players), coordinators (three ratings, a style, contracts and a staff budget), player morale (all season, chemistry, transfer requests) and scouting (trips, hidden gems and busts). No NIL (the owner doesn't want it). Morale and coordinators only exist for your team; other programs don't have them.
 - Phone landscape works, but the field is small. Portrait is the intended phone experience.
-- Simmed games match real college football per game (28 pts, 62% completions, 4.5 YPC; tuned Dec 16). Heisman winners split about 80% QB / 12% RB / 8% WR like the modern era. Award stat lines include playoff games, so Heisman QBs show a few hundred more yards than real winners had at voting time.
+- Simmed games match real college football per game (about 27–28 pts, 62% completions, 4.5 YPC; tuned Dec 16). Awards are voted after championship week (stats through the conference title games, like the real vote). Heisman winners split about 80% QB / 10–12% RB / 8% WR. All-American and All-Conference have first, second and freshman teams.
 
 ## 8. How to verify after any change
 
