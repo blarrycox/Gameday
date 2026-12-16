@@ -16,8 +16,10 @@ function pool(L){
 const grp=x=>x.p.g==='DL'?(x.slot.startsWith('DE')?'DE':'DT'):x.p.g;
 function heis(x){const q=x.q,g=x.p.g;let v;
  if(g==='QB')v=n0(q.py)/25+n0(q.ptd)*4.5-n0(q.int)*3+n0(q.ry)/16+n0(q.rtd)*4;
- else if(g==='RB')v=n0(q.ry)/18+n0(q.rtd)*4+n0(q.recy)/22+n0(q.rtd2)*4;
- else if(g==='WR'||g==='TE')v=n0(q.recy)/15+n0(q.rtd2)*5+(g==='TE'?40:0);
+ /* tuned so winners split like the modern Heisman (2000-2025: about 80% QB, 12% RB, 8% WR): a back needs a
+    2,000-yard, 25-touchdown kind of year on a top team, a receiver a historic one */
+ else if(g==='RB')v=n0(q.ry)/13+n0(q.rtd)*6+n0(q.recy)/13+n0(q.rtd2)*6;
+ else if(g==='WR'||g==='TE')v=n0(q.recy)/5.8+n0(q.rtd2)*6.5+(g==='TE'?40:0);
  else return 0;return v*x.tf}
 /* best-at-his-position awards: the player's numbers lead, team success counts about a third as much as for the Heisman */
 const posv=x=>heis(x)/x.tf*(1+(x.tf-1)*.35);
@@ -40,7 +42,7 @@ const top=(xs,fn,noise=0)=>xs.map(x=>[x,fn(x)*(1+(noise?(R()-.5)*noise:0))]).sor
 /* the whole awards slate */
 function season(L){L0=L;const all=pool(L),gp=all.filter(x=>n0(x.q.gp)>=6||['OL'].includes(x.p.g)),by=g=>gp.filter(x=>x.p.g===g);
  const off=gp.filter(x=>['QB','RB','WR','TE'].includes(x.p.g)),def=gp.filter(x=>['DL','LB','CB','S'].includes(x.p.g));
- const H=top(off,heis),sr=x=>L.elig==='classic'?D().outOfElig(L,{...x.p,y:x.p.y+1}):x.p.y>=4;
+ const H=top(off,heis,.12),/* voters aren't a formula: a little noise between close candidates */sr=x=>L.elig==='classic'?D().outOfElig(L,{...x.p,y:x.p.y+1}):x.p.y>=4;
  const A=(k,n,d,list)=>({k,n,d,win:fmt(list[0])});
  const out=[{k:'heisman',n:'Heisman Trophy',d:'Most outstanding player',win:fmt(H[0]),fin:H.slice(0,4).map(fmt)},
   A('maxwell','Maxwell Award','Best all-around player',top(off.slice().sort((a,b)=>heis(b)-heis(a)).slice(0,6),heis,.35)),

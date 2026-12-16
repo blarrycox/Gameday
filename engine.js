@@ -58,7 +58,7 @@ const P=(team,name,pos)=>{let q=team.pl[name];if(!q){q=team.pl[name]={pos};for(c
 /* defense: who makes the tackle, sack or pick. Better players get credited (and matter) more */
 const DPOS={DE1:'DE',DE2:'DE',DT1:'DT',DT2:'DT',LB1:'LB',LB2:'LB',CB1:'CB',CB2:'CB',NB:'CB',S1:'S',S2:'S'};
 const TK_RUN={LB1:16,LB2:14,S1:10,S2:10,DT1:8,DT2:8,DE1:7,DE2:7,CB1:4,CB2:4,NB:2},TK_PASS={CB1:20,CB2:20,NB:12,S1:15,S2:15,LB1:10,LB2:8},
- SKW={DE1:24,DE2:24,DT1:16,DT2:16,LB1:11,LB2:11,S1:3,NB:3},INTW={CB1:25,CB2:25,NB:12,S1:16,S2:16,LB1:6};
+ SKW={DE1:21,DE2:21,DT1:16,DT2:16,LB1:13,LB2:13,S1:4,NB:4},INTW={CB1:25,CB2:25,NB:12,S1:16,S2:16,LB1:6};
 const ovr=(t,p)=>{const r=roster(t)[p];return r&&r.o?r.o:72};
 function credit(team,W,dv=22){const ws=[];let tot=0;for(const [p,w] of Object.entries(W)){const v=w*Math.exp((ovr(team.t,p)-72)/dv);ws.push([p,v]);tot+=v}
  let x=R()*tot;for(const [p,v] of ws){x-=v;if(x<=0)return p}return ws[ws.length-1][0]}
@@ -207,29 +207,29 @@ function play(opt){
  if(g.down===4&&!(opt&&opt.go)){const c=fourthCall();if(c!=='go')return doFourth(c,pre)}
  if(!g.ot&&R()<.055)return flag();
  if(cpuKneel()&&g.poss!==g.user)return kneel();
- let pass=.52;const force=opt&&opt.force;
- if(g.togo<=2)pass=.3;else if(g.down===3&&g.togo>=6)pass=.82;
+ let pass=.43;const force=opt&&opt.force;
+ if(g.togo<=2)pass=.28;else if(g.down===3&&g.togo>=6)pass=.76;
  if(!g.ot&&g.q===4&&g.clock<480){if(diff<0)pass=.72;else if(diff>0)pass=.28}
  const hurry=!g.ot&&(g.q===2||g.q===4)&&g.clock<120;
- let y=0,txt,secs=rand(21,33)*(hurry?.45:1);
+ let y=0,txt,secs=rand(22,33.5)*(hurry?.45:1);
  if(force)pass=force==='pass'?1:0;
  const rz=g.ball>=80;
  if(!force&&o.t.lean)pass=Math.max(.1,Math.min(.92,pass+o.t.lean));
  if(R()<pass){
   const qb=P(o,QB,'QB');
-  if(R()<.05-.01*e-.003*qd+m.sack*.8){y=-Math.round(rand(3,10));o.sk++;swing(1-g.poss,5);const sp=dstat(SKW,'sk');txt=`${sh(QB)} sacked by ${sh(nm(d.t,sp))} for a loss of ${-y}.`}
+  if(R()<.056-.01*e-.003*qd+m.sack*.8){y=-Math.round(rand(3,10));o.sk++;swing(1-g.poss,5);const sp=dstat(SKW,'sk');txt=`${sh(QB)} sacked by ${sh(nm(d.t,sp))} for a loss of ${-y}.`}
   else{
    o.att++;qb.att++;
-   if(R()<Math.max(.006,.024-.005*e-.0025*qd+m.int)){
+   if(R()<Math.max(.005,.021-.004*e-.002*qd+m.int)){
     qb.int++;o.to++;swing(1-g.poss,22);const ry=Math.round(rand(0,25)),ip=dstat(INTW,'dint');
     add(`${pre} · ${sh(QB)} pass INTERCEPTED by ${sh(nm(d.t,ip))}, returned ${ry} yards.`,'to');
     change(100-(g.ball+Math.round(rand(8,22)))+ry);useClock(secs);return;
    }
    const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
-   if(R()<.655+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
+   if(R()<.635+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
     const rn=nm(o.t,tg);
-    y=Math.round(Math.max(1,norm(7.3+1.3*e+.3*qd,6)));if(R()<.09+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
-    if(rz&&R()<.33+.03*e)y=100-g.ball;
+    y=Math.round(Math.max(1,norm(8.4+1.3*e+.3*qd,6.5)));if(R()<.095+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
+    if(rz&&R()<.27+.03*e)y=100-g.ball;
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;
     txt=`${sh(QB)} pass complete to ${sh(rn)} for ${yds(y)}.`;
@@ -238,12 +238,12 @@ function play(opt){
   }
  }else{
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
-  const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.44&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB');
+  const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB');
   if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}!`,'to');change(100-(g.ball+Math.round(rand(0,4))));useClock(secs);return}
-  y=Math.round(norm(3.55+.55*e+m.run,3.6));if(R()<.05+.008*e+m.big*.6)y+=Math.round(rand(8,45));
+  y=Math.round(norm(3.2+.55*e+m.run,3.6));if(R()<.05+.008*e+m.big*.6)y+=Math.round(rand(8,45));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
   if(ra==='Elusive back'&&R()<.03)y+=Math.round(rand(8,30));
-  if(rz&&g.ball>=93&&R()<.5+.04*e+(ra==='Power back'?.14:0))y=100-g.ball;
+  if(rz&&g.ball>=90&&R()<.56+.04*e+(ra==='Power back'?.14:0))y=100-g.ball;
   y=clamp(y,-6,100-g.ball);if(g.ball+y<100)dstat(TK_RUN,'tk');rp.car++;rp.ry+=y;o.car++;o.ry+=y;
   txt=`${sh(rn)} ${R()<.5?'runs':'carries'} for ${yds(y)}.`;
   if(g.ball+y>=100)rp.rtd++;

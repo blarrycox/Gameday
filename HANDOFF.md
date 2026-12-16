@@ -384,6 +384,14 @@ Built in field.js / app.js / engine.js:
 - Owner: "Defense runs before I can pick a formation." The other team's snaps used to go after 0.75 s (0.9 s with Watch your defense), barely time to tap. Now their normal scrimmage snaps (`E.cpuScrimmage()`) wait: picking a call (Zone, Man, Blitz, …) snaps the ball, tapping the highlighted call keeps it, Enter/Space on a keyboard snaps with the current call (`dWait` in app.js). Kicks, punts, field goals, the Road to Glory sideline and "Skip to my ball" still run on their own. The first-time defense tip only shows while the game is waiting for your pick. A hint above the buttons says "Pick your defense to snap the ball".
 - Tests: `wdqa.py` and `tipqa.py` now pick a defense; `rpqa.py` no longer mistakes the defense sheet (its setting buttons) for the play sheet.
 
+### Stats leveled to real college football, and modern Heisman splits (Dec 16)
+- Owner: "Level out stats to real life. Also look at Heisman positional splits in the modern era." Before: teams threw 39.5 times and ran 34.5 times a game (real ≈31/38), so Heisman QBs had 5,000–5,900 yards and up to 66 TD, and every simmed Heisman went to a QB.
+- engine.js `play()`: base pass rate .52 → .43 (3rd-and-long .82 → .76, short yardage .30 → .28); completion .655 → .635, completion yards 7.3 → 8.4 mean (YPA ~7.3); INT .024 → .021; sacks .05 → .056; runs 3.55 → 3.2 mean (YPC ~4.5); red-zone pass TD .33 → .27, goal-line run TD from the 10 (was the 7) at .56; play length 22–33.5 s; backup RB share up a little (.48); sacks credited across more defenders (`SKW`).
+- Season mode now (`node tests/sim/realstats.js 8`), per team per game: 27.9 pts, 20.8/33.3 passing (62.4%), 245 pass yds, 7.35 YPA, 1.7 pass TD, 0.73 INT, 38 carries, 173 rush yds, 4.5 YPC, 1.5 rush TD, 2.1 sacks. Season leaders (top / 10th): pass yds ~4,800 / 3,950, pass TD ~45 / 33, rush yds ~1,950 / 1,500, rush TD 25 / 17, rec yds ~1,600 / 1,300, sacks 15 / 11, INT 9 / 6. Real targets from memory of recent FBS seasons (Sports-Reference couldn't be reached from the session): ~28 pts, ~62% completions, ~7.2 YPA, ~0.7 INT, ~4.4 YPC; leaders ~4,600 pass yds, ~1,900 rush, ~1,550 rec, ~15 sacks, ~8 INT.
+- Heisman (awards.js `heis`): real 2000–2025 winners were 21 QBs, 3 RBs (Bush, Ingram, Henry), 2 WRs (DeVonta Smith, Travis Hunter; 2025 winner Fernando Mendoza, QB). RB score now ry/13 + rush TD×6 + rec yds/13 + rec TD×6; WR/TE rec yds/5.8 + rec TD×6.5 (QB unchanged), and the vote has ±6% noise between close candidates. Calibrated on 24 simmed seasons of candidates with noise: QB 79%, RB 13%, WR 8%. A 12-season check gave 9 QB, 2 RB, 1 WR. Winning backs look like 1,850–2,200 yds and 24–34 TD; a winning receiver ~1,500 yds, 15 TD.
+- Note: award lines include playoff games (up to 16), but the real vote happens before the playoff, so simmed Heisman QBs still show ~4,500–5,200 yards (real winners at voting time ≈ 3,800–4,800).
+- Your own played snaps (field.js) are unchanged. Balance: season-sim and dynasty-sim issues 0; Road to Glory Heisman odds about the same as before (`tests/sim/heis.js`).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
@@ -450,7 +458,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Saves exist (8 slots, compressed, synced through the Claude account when signed in). Signed-out friends' saves stay in their own browser.
 - Dynasty has injuries (named, rush-back, injury-prone players), coordinators (three ratings, a style, contracts and a staff budget), player morale (all season, chemistry, transfer requests) and scouting (trips, hidden gems and busts). No NIL (the owner doesn't want it). Morale and coordinators only exist for your team; other programs don't have them.
 - Phone landscape works, but the field is small. Portrait is the intended phone experience.
-- Simmed games average about 28 points per team at 15-minute quarters (tuned Dec 16 to match real college football). Heisman-winning QBs land around 5,000–5,500 yards, on the high side; they were already ~5,100 before the tune.
+- Simmed games match real college football per game (28 pts, 62% completions, 4.5 YPC; tuned Dec 16). Heisman winners split about 80% QB / 12% RB / 8% WR like the modern era. Award stat lines include playoff games, so Heisman QBs show a few hundred more yards than real winners had at voting time.
 
 ## 8. How to verify after any change
 

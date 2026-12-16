@@ -2,7 +2,7 @@
 
 ## Simulation tests (Node, no browser)
 Run from the repo root:
-- `node tests/engine-stress.js` — scoring balance of the sim engine (about 28 points per team at 15-minute quarters).
+- `node tests/engine-stress.js` — scoring balance of the sim engine (about 27 points per team at 15-minute quarters with the generic teams; full seasons with rosters average ~28).
 - `node tests/season-sim.js` — 30 seasons: schedules, standings, playoff, issues list (should end with `issues 0`).
 - `node tests/dynasty-sim.js [years] [team] [staff]` — dynasty years: rosters, recruiting, coach, issues list.
 
@@ -11,6 +11,7 @@ Run from the repo root:
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
 - `node tests/sim/ret.js 400` — kickoff and punt returns on the real field code (avg gain, TDs, blocks). `WALL=1` makes the returner follow the wall.
 - `node tests/sim/heis.js` — Heisman odds for a Road to Glory QB.  `aw.js` — rating vs stats and awards.  `hw.js` — Heisman winners over 12 seasons.  `sweep.js` — how many awards one school wins.
+- `node tests/sim/realstats.js 8` — per-game team stats, season leaders (top and 10th) and Heisman winners by position, to compare with real college football (numbers in HANDOFF.md).
 - `bench.js`, `fill.js` — Road to Glory backup snaps and spot starts.  `staff3.js` — staff recruiting class rank by school.  `qbdist.js`, `qbgrow.js` — QB rating spread and offseason growth.
 
 ## Browser tests (`tests/browser/`, Python + Playwright)
