@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
 const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
-let timer=null,chosen=null,watchFast=false;
+let timer=null,chosen=null,watchFast=false,dWait=null;/* dWait: the other team's snap, waiting for your defensive call */
 /* your setting for playable kick and punt returns */
 const PREF=Object.assign({pr:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
@@ -120,7 +120,7 @@ function sideline(){const g=E.g,b=cur.bench;let n=0;
  el.innerHTML=`<div class="mbox"><small>${qn} quarter · ${mm}:${ss}</small><b>You're in</b><p>${g.rtgIn==='inj'?`${esc(me.t.ab)}'s starter is hurt. Coach points at you.`:"It's garbage time. Coach gives you the rest of the game."}</p><p>${esc(me.t.ab)} ${me.pts} · ${esc(op.t.ab)} ${op.pts}</p><button>Take the field</button></div>`;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(1)}catch(e){}}
 function next(){
- clearTimeout(timer);
+ clearTimeout(timer);dWait=null;
  const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx)}
  if(g.over)return final();
  if(cur&&cur.bench&&!g.rtgIn)return sideline();
@@ -143,13 +143,14 @@ function next(){
  }
  /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
  if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;F.setup(inf);
-  acts((F.ctlOn()?`<div class="hint">You're the ${CTLN[PREF.dctl]} (blue ring). Drag to move him · let go and he plays his assignment</div>`:'')+`<button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip('dctl'),300);
-  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}};timer=setTimeout(go,900);return}
+  acts(`<div class="hint">Pick your defense to snap the ball${F.ctlOn()?` · You're the ${CTLN[PREF.dctl]} (blue ring): drag to move him, let go and he plays his assignment`:''}</div><button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip('dctl'),300);
+  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall){inf.dcall=g.dcall;F.setup(inf)}F.cpuRun()}};dWait=go;return}
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
- const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:g.rtg?380:750);
- acts((g.user===null?`<button id="aSkip">${fast?'Simming…':'Sim to the end'}</button>`:`<button id="aSkip">${fast?'Simming…':'Skip to my ball'}</button>`)+toBtn());
+ const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:g.rtg?380:750),wait=!fast&&!g.rtg&&E.cpuScrimmage();
+ acts((wait?'<div class="hint">Pick your defense to snap the ball</div>':'')+(g.user===null?`<button id="aSkip">${fast?'Simming…':'Sim to the end'}</button>`:`<button id="aSkip">${fast?'Simming…':'Skip to my ball'}</button>`)+toBtn());
  $('aSkip').onclick=()=>{watchFast=true;next()};bindTO();
+ if(wait){dWait=()=>{if(E.g===g&&E.cpuScrimmage())E.step();next()};return}
  timer=setTimeout(()=>{
   if(watchFast){let n=0;while(!E.g.over&&!E.userTurn()&&n++<3000)E.step();watchFast=false}else E.step();
   next();
@@ -206,13 +207,14 @@ const DDESC={zone:'Keep it in front',man:'Tight, but risky',blitz:'Get home or g
 function defSheet(){
  document.body.classList.remove('inplay');$('call').classList.remove('flipd');
  if(E.g&&E.g.rtg){const g=E.g;g.dcall=['zone','zone','man','blitz','run'][Math.floor(Math.random()*5)];$('call').innerHTML=`<p class="cpu">Your defense is on the field. You're up when you get the ball back.</p>`;return}
- if(E.g&&E.g.user!==null)setTimeout(()=>tip('def'),300);
+ if(E.g&&E.g.user!==null)setTimeout(()=>{if(dWait)tip('def')},300);
  const g=E.g,hd=$('call').querySelector('#defHd');
  if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;return}
  $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button>${PREF.wd?`<button data-c="1" aria-pressed="${PREF.dctl!=='off'}">Control: ${PREF.dctl==='off'?'off':CTLN[PREF.dctl]}</button>`:''}</div>`:''}</div>`;
  $('call').onclick=e=>{const pb=e.target.closest('button[data-p]');if(pb){PREF[pb.dataset.p]=!PREF[pb.dataset.p];savePref();E.setRetPlay(PREF.pr&&g.user!==null);$('call').innerHTML='';return defSheet()}
   if(e.target.closest('button[data-c]')){const o=['off','LB','S','CB','DE'];PREF.dctl=o[(o.indexOf(PREF.dctl)+1)%o.length];savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';return defSheet()}
-  const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt)};
+  const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt);
+  if(dWait){const f=dWait;dWait=null;f()}};
 }
 
 /* ---------- playable returns ---------- */
@@ -245,7 +247,8 @@ function pick(pl,rd){
  $('aSnap').onclick=()=>F.snap();$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
  $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;E.coachPlay(pl);F.clear();next()};bindTO();
 }
-window.addEventListener('keydown',e=>{if(!chosen||F.phase!=='pre'||F.isCpu()||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'')||document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue'))return;
+window.addEventListener('keydown',e=>{if(dWait&&(e.key==='Enter'||e.key===' ')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target&&e.target.tagName)||'')&&!document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue')){const f=dWait;dWait=null;e.preventDefault();f();return}
+ if(!chosen||F.phase!=='pre'||F.isCpu()||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'')||document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue'))return;
  if(e.key==='Enter'){F.snap();e.preventDefault()}
  else if((e.key==='f'||e.key==='F')&&$('pFlip')){$('pFlip').click();e.preventDefault()}
  else if((e.key==='m'||e.key==='M')&&$('pMot')){$('pMot').click();e.preventDefault()}});
@@ -416,7 +419,7 @@ const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],
  pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. Flick as you let go for a bullet, or hold still until it says TOUCH to float it over defenders. The ring under your QB is the pocket clock.'],
  run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. They each need a second to recharge.'],
- def:['Your defense','Pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. Your players run it; you watch.'],
+ def:['Your defense','Pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. The ball is snapped when you pick (Enter keeps the same call). Your players run it.'],
  dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
 function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};PREF.tips[k]=1;savePref();

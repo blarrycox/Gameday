@@ -380,6 +380,10 @@ Built in field.js / app.js / engine.js:
 - Light and medium mode: "Your staff handled" lists the coordinator contracts the staff re-signed or lost.
 - Checked and fine: old saves load (coordinators get ratings from their old level, old scouted recruits count as fully scouted) and play into the next season; a game you play yourself runs injuries and morale like a simmed one; light, medium and full-control offseasons all finish; every screen size has no sideways scrolling.
 
+### Defense waits for your call (Dec 16)
+- Owner: "Defense runs before I can pick a formation." The other team's snaps used to go after 0.75 s (0.9 s with Watch your defense), barely time to tap. Now their normal scrimmage snaps (`E.cpuScrimmage()`) wait: picking a call (Zone, Man, Blitz, …) snaps the ball, tapping the highlighted call keeps it, Enter/Space on a keyboard snaps with the current call (`dWait` in app.js). Kicks, punts, field goals, the Road to Glory sideline and "Skip to my ball" still run on their own. The first-time defense tip only shows while the game is waiting for your pick. A hint above the buttons says "Pick your defense to snap the ball".
+- Tests: `wdqa.py` and `tipqa.py` now pick a defense; `rpqa.py` no longer mistakes the defense sheet (its setting buttons) for the play sheet.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

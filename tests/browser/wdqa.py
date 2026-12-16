@@ -22,6 +22,12 @@ async def main():
         s=await pg.query_selector('#aSnap')
         if s: await s.click()
         continue
+      # the other team's snap waits for your defensive call
+      d=await pg.query_selector('#call button[data-d]')
+      if d and await pg.evaluate("Field.phase!=='live'"):
+        try: await d.click(timeout=1000)
+        except Exception: pass
+        continue
       for sel in ['#aPunt','#aFG','#kickGo']:
         el=await pg.query_selector(sel)
         if el and await el.is_visible():
