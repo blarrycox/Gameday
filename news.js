@@ -84,14 +84,19 @@ function week(L,wk,prev){
  if(s.phase==='ccg'||Object.keys(s.champs||{}).length&&!s.champNews){if(Object.keys(s.champs||{}).length){s.champNews=1;
   const p4=F.P4.map(c=>s.champs[c]).filter(Boolean);
   push(L,{type:'head',t:'Conference champions crowned',b:F.order.filter(c=>s.champs[c]).map(c=>`${F.confs[c].n}: ${nm(s.champs[c])}`).join(' · ')+'.',tm:p4,pri:2})}}
+  if(s.vote&&!s.awNews)awardsNews(L);
  if(s.cfp&&s.cfp.seeds&&!s.cfpNews){s.cfpNews=1;const sd=s.cfp.seeds;
   push(L,{type:'head',t:`Playoff field set: ${nm(sd[0])} is the No. 1 seed`,b:`The 12-team bracket: ${sd.map((id,i)=>`${i+1}. ${nm(id)}`).join(', ')}.${sd.includes(L.follow)?` ${nm(L.follow)} is in as the No. ${sd.indexOf(L.follow)+1} seed.`:''}`,tm:sd.slice(0,4),pri:3})}
 }
 /* ---------- end of the season ---------- */
 function season(L){const s=L.s;
+ if(!s.awNews)awardsNews(L);
+ if(s.champ)push(L,{type:'social',h:'@CFBTicker',b:`${nm(s.champ)} is your ${s.year} national champion. 🏆`,tm:[s.champ],pri:2});
+}
+/* the awards are handed out after championship week, before the bowls */
+function awardsNews(L){const s=L.s;s.awNews=1;
  const h=(s.awards||[]).find(a=>a.k==='heisman');if(h&&h.win)push(L,{type:'head',t:`${h.win.nm} wins the Heisman Trophy`,b:`${h.win.nm}, ${nm(h.win.tid)}'s ${h.win.pos}, won the ${s.year} Heisman Trophy: ${h.win.line}.`,tm:[h.win.tid],pri:3});
  const oth=(s.awards||[]).filter(a=>a.k!=='heisman'&&a.win).slice(0,8);if(oth.length)push(L,{type:'head',t:'Awards night',b:oth.map(a=>`${a.n}: ${a.win.nm} (${ab(a.win.tid)})`).join(' · ')+'.',tm:[],pri:2});
- if(s.champ)push(L,{type:'social',h:'@CFBTicker',b:`${nm(s.champ)} is your ${s.year} national champion. 🏆`,tm:[s.champ],pri:2});
 }
 
 /* ---------- recruiting: big commitments and every commit to your school ---------- */

@@ -129,6 +129,7 @@ function week(){
   ${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
   ${isDyn()?injCard():''}
+  ${s.vote&&s.phase!=='done'?awardsBlock(1):''}
   ${seasonCard()}
   ${starsCard()}
   ${topStories()}
@@ -423,12 +424,13 @@ function offseason(){
  return bar+({awards:oAwards,carousel:oCarousel,staff:oStaff,retain:oRetain,portal:oPortal,signing:oSigning,draft:oDraft}[step]||oAwards)();
 }
 /* Heisman ceremony (finalists, then open the envelope) and the other season awards; Season and Dynasty */
-function awardsBlock(){
+function awardsBlock(heisOnly){
  const s=L.s,aw=s.awards||[],hz=aw.find(a=>a.k==='heisman'),me=L.follow,open=!!s.heis;
  const fin=hz&&hz.fin?hz.fin.filter(Boolean):[];
  const heis=hz&&hz.win?`<div class="heis"><div class="hh"><b>${s.year} Heisman Trophy</b><small>${open?'Winner':'Finalists in New York'}</small></div>
   ${fin.map(p=>{const w=open&&p.nm===hz.win.nm&&p.tid===hz.win.tid;return `<div class="hf${w?' win':open?' dim':''}" style="--hw:${T(p.tid).c}">${chip(p.tid)}<b>${esc(p.nm)}</b><small>${esc(T(p.tid).n)} ${p.pos} · ${esc(p.line)}</small></div>`}).join('')}
   ${open?'':'<button class="env" data-act="heis">Open the envelope</button>'}</div>`:'';
+ if(heisOnly)return heis;
  const others=aw.filter(a=>a.k!=='heisman'&&a.win);
  return `${heis}<div class="sheet"><div class="sh">Season awards</div>${others.map(a=>`<div class="offer${a.win.tid===me?' me':''}">${chip(a.win.tid)}<div><b>${esc(a.win.nm)}</b><small>${esc(a.n)}${a.win.line?' · '+esc(a.win.line):''}</small></div></div>`).join('')}</div>`;
 }
@@ -530,7 +532,7 @@ function watchCard(){if(L.s.phase!=='reg'||L.s.week<3)return '';const w=Awards.w
  return `<div class="sheet"><div class="sh y">Heisman watch<span>Week ${L.s.week}</span></div>${w.map((x,i)=>`<div class="offer${x.tid===L.follow?' me':''}"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${meAv(x)||chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div><em class="${x.move==='new'||x.move>0?'okc':x.move<0?'noc':''}" style="font-style:normal">${x.move==='new'?'New':x.move>0?'▲'+x.move:x.move<0?'▼'+(-x.move):'–'}</em></div>`).join('')}</div>`}
 let awConf=null;
 function awardsTab(){const s=L.s;if(!L.ros)return `<div class="sheet"><div class="pad note">Start a new season to get the full awards slate.</div></div>`;
- if(s.phase!=='done'||!s.aa){const w=s.week>=2?Awards.watch(L,10):[];return `<div class="sheet"><div class="sh y">Heisman watch</div>${w.map((x,i)=>`<div class="offer"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div></div>`).join('')||'<div class="pad note">The watch list starts after week 1.</div>'}</div>`}
+ if(!s.aa){const w=s.week>=2?Awards.watch(L,10):[];return `<div class="sheet"><div class="sh y">Heisman watch</div>${w.map((x,i)=>`<div class="offer"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div></div>`).join('')||'<div class="pad note">The watch list starts after week 1.</div>'}</div>`}
  const c=T(L.follow).conf==='IND'?'SEC':T(L.follow).conf,ac=(s.aconf||{})[awConf||c]||[];
  const tm=(list)=>list.map(x=>`<div class="offer${x.tid===L.follow?' me':''}"><b class="pg" style="font:italic 800 14px var(--bc);min-width:3ch">${x.slot}</b>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${esc(x.line||'')}</small></div></div>`).join('');
  return `<div class="dcols"><div>${awardsBlock()}</div><div>
@@ -842,7 +844,9 @@ const hsh=s=>[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 /* other players get a face too (for the Heisman stage): made from their name, so it never changes */
 function avFor(nm){const h=hsh(nm);return {skin:h%6,hair:(h>>>3)%8,hairC:(h>>>6)%5,beard:(h>>>9)%5,eb:((h>>>12)&3)===0,band:false}}
 function rtgMoments(){const r=L.rtg,s=L.s,y=L.year;if(!r)return;L.seen=L.seen||{};
- if(s.phase==='done'){rtgSeasonEnd();const h=(s.awards||[]).find(a=>a.k==='heisman');if(h&&!L.seen['rhc'+y]){const fin=(h.fin||[]).filter(Boolean);if(h.win&&h.win.nm===r.name&&!fin.some(f=>f.nm===r.name))fin.splice(0,1,h.win);if(fin.some(f=>f.nm===r.name))return ceremony({fin})}}
+ if(s.phase==='done')rtgSeasonEnd();
+ /* the Heisman is handed out after championship week, before the playoff */
+ if(s.phase==='done'||s.vote){const h=(s.awards||[]).find(a=>a.k==='heisman');if(h&&!L.seen['rhc'+y]){const fin=(h.fin||[]).filter(Boolean);if(h.win&&h.win.nm===r.name&&!fin.some(f=>f.nm===r.name))fin.splice(0,1,h.win);if(fin.some(f=>f.nm===r.name))return ceremony({fin})}}
  if(r.done)return;const t=T(r.team);
  const la=r.last;if(la&&la.y===y&&!L.seen['rtgl'+y+'-'+la.w]){const k='rtgl'+y+'-'+la.w;
   const ti=la.job?"You won the job":la.why==='garbage'?'Garbage time':la.why==='inj'?'Off the bench':'Spot start';

@@ -208,7 +208,10 @@ function adv0(L){
  }
  if(s.phase==='ccg'){for(const g of weekGames(L,done))s.champs[g.conf]=g.as>g.hs?g.a:g.h;
   for(const c of F.order)if(!s.champs[c]&&c!=='IND')s.champs[c]=confStand(L,c)[0];
-  s.polls.push(poll(L,true));return startPost(L)}
+  s.polls.push(poll(L,true));
+  /* awards are voted on before the bowls and the playoff, like the real ones: stats through championship week */
+  s.awards=Awards.season(L);s.vote=1;
+  return startPost(L)}
  if(L.ros)Dyn.heal(L);
  if(s.phase==='post1')return startQF(L);
  if(s.phase==='qf')return startSF(L);
@@ -281,7 +284,7 @@ function startF(L){
 function endSeason(L){
  const s=L.s,f=s.games.find(g=>g.id==='f');s.champ=winner(f);s.phase='done';
  s.polls.push([s.champ].concat(rankAll(L,true).filter(id=>id!==s.champ)).slice(0,25));
- s.awards=Awards.season(L);
+ if(!s.vote)s.awards=Awards.season(L);/* a save from before the vote moved keeps working */
  if(window.News)try{News.season(L)}catch(e){console.error(e)}
  const pres=updatePrestige(L);
  if(L.ros){Dyn.afterSeason(L);Awards.season2(L)}
