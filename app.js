@@ -5,7 +5,7 @@ const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
 const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
 let timer=null,chosen=null,watchFast=false,dWait=null;/* dWait: the other team's snap, waiting for your defensive call */
 /* your setting for playable kick and punt returns */
-const PREF=Object.assign({pr:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
+const PREF=Object.assign({cam:'3d',pr:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
 /* ---------- screens ---------- */
@@ -54,7 +54,7 @@ function startGame(opt){
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
  const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];paPrev=null;E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
@@ -417,6 +417,7 @@ function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b
   row('Sound','Crowd, hits and whistles','snd',[[true,'On'],[false,'Off']])+
   row('Voices','Play-by-play and the stadium announcer (needs Sound on)','voice',[[true,'On'],[false,'Off']])+
   (()=>{const L=SFX.voiceList(),rec=SFX.vmode==='rec',cur=rec?'':SFX.vname;return `<div class="setr"><div><b>Announcer voice</b><small>${rec?'Broadcast is a recorded announcer, the same on every device. Or pick one of your device\'s own voices.':L.some(v=>v.good)?'Voices marked ★ are the natural-sounding ones.':'Your device only has basic voices. On iPhone, add a better one in Settings → Accessibility → Spoken Content → Voices → English (pick an "Enhanced" or "Premium" voice), then choose it here.'}</small></div><div><select id="vSel" class="vsel"><option value="@rec"${rec?' selected':''}>★ Broadcast (recorded)</option>${L.slice(0,40).map(v=>`<option value="${v.n.replace(/"/g,'&quot;')}"${v.n===cur?' selected':''}>${v.good?'★ ':''}${v.n.replace(/^Microsoft /,'').replace(/ - English.*$/,'').replace(/</g,'&lt;')}</option>`).join('')}</select></div></div>`})()+
+  row('Camera','TV: tilted like a broadcast. Top-down: the classic straight-down view','cam',[['3d','TV'],['flat','Top-down']])+
   row('Passing','Aim it yourself, or tap a receiver and the throw leads him for you','aim',[[true,'Aim'],[false,'Tap']])+
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
@@ -427,8 +428,8 @@ document.getElementById('mSet').addEventListener('click',()=>{paintSet();documen
 document.getElementById('setList').addEventListener('change',e=>{if(e.target.id==='vSel'){SFX.setVoice(e.target.value);SFX.voice=true;SFX.speak('Touchdown!','pbp','pbp/td0');paintSet()}});
 document.getElementById('setClose').addEventListener('click',()=>{document.getElementById('setDlg').hidden=true});
 document.getElementById('setList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
- if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='voice'){SFX.voice=v==='true';if(SFX.voice)SFX.speak('Voices on.','pbp')}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl'){PREF[k]=v;if(v!=='off')PREF.wd=true}else PREF[k]=v==='true';
- savePref();F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);paintSet()});
+ if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='voice'){SFX.voice=v==='true';if(SFX.voice)SFX.speak('Voices on.','pbp')}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl'){PREF[k]=v;if(v!=='off')PREF.wd=true}else if(k==='cam')PREF[k]=v;else PREF[k]=v==='true';
+ savePref();F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setCam(PREF.cam);paintSet()});
 /* ---------- first-time tips: shown once each, the first time you need them ---------- */
 const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],

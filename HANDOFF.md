@@ -470,6 +470,14 @@ Built in field.js / app.js / engine.js:
 - **Moves are reliable** (`moveMark`): juke, spin and stiff arm are aimed at the closest unblocked defender in front within about 3 yards. Timed right, that defender always misses; too early, the move is wasted. Juke goes the way you're steering. No dice for your moves; the CPU's own jukes keep the old odds.
 - Balance: off5 cmp ~54-57%, INT ~7.5-9%; drive.js mix 2.48 pts/drive (was 2.30, within noise); returns unchanged (ko 21, punt 9.8). Scratch test: 187 of 187 timed jukes beat their man.
 
+### Graphics 5: TV camera, bigger players, lighting, running bounce (Dec 17)
+- **Broadcast (TV) camera** (field.js `proj`/`unproj`, `draw`): the ground (field, stands, lines, play art, aim marks, rings, dust) is drawn flat onto its own canvas (`gcv`, 24% wider than the screen each side, at most 1.5x resolution), then copied onto the screen in 4 px rows, each shrunk by its distance (tilt `pk`=.55, zoom `PG`=1+.4*pk keeps mid-screen the same size). Players, the ball and the TD ball are drawn after, standing up at their projected spot and scaled by distance. Touch input goes back through `unproj`, so aiming, steering and tapping all land where you touch.
+- **Settings → Camera**: TV (default) or Top-down (the old view, `PREF.cam`, `Field.setCam`). Top-down is also the fallback if an old phone feels slow: in the headless test browser at 4x CPU slowdown the TV camera draws in about 75-85 ms a frame vs 45-55 top-down; real phones do this on the graphics chip.
+- **Bigger players**: about 18% larger (`u = s*1.5`). Laptop camera margin 9 yds (was 12) so the field fills more of the screen.
+- **Lighting** (`lightFx`, cached per size and day/night): haze toward the far end, soft light pools from the towers at night, darker corners.
+- **Animation**: runners bounce in time with their stride; receivers leap for the ball (`p.leap`).
+- Checked: screenshots on phone and laptop; formqa ALL OK, devqa no errors, voiceqa ALL OK, rpqa OK, feelqa OK (the dagger step is still occasionally slow to appear; passes on re-run).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
