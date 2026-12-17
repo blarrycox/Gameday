@@ -251,7 +251,7 @@ function play(opt){
    if(R()<.635+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
     const rn=nm(o.t,tg);
     y=Math.round(Math.max(1,norm(8.5+1.3*e+.3*qd,6.5)));if(R()<.095+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
-    if(rz&&R()<.27+.03*e)y=100-g.ball;
+    if(rz&&R()<.27+.03*e-.03*Math.max(0,qd-1))y=100-g.ball;/* star QBs still score a lot, just not 50 a year every year */
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;
     txt=`${sh(QB)} pass complete to ${sh(rn)} for ${yds(y)}.`;

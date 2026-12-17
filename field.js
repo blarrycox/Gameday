@@ -63,6 +63,7 @@ const OFF=[['QB',MID,-5],['RB',MID-2.3,-5],['C',MID,-.6],['LG',MID-2.1,-.8],['RG
 const OLNUM={C:55,LG:64,RG:68,LT:72,RT:77};
 const ELIG=['WR1','SL','WR2','TE','RB'];
 
+let qS=1,qAcc=0,qN=0;try{qS=Math.min(1,Math.max(.5,+localStorage.getItem('gd-q')||1))}catch(e){}
 let uiCover=0,pan=0,cv,cx,dpr=1,Wp=0,Hp=0,s=8,ox=0,camY=0,viewH=60,zf=1,zfx=0,zfy=0,dayT='night';
 let st=null,raf=0,lastTs=0,hooks={phase(){},done(){}};
 let hold=null;
@@ -77,10 +78,10 @@ function init(canvas,h){
 }
 function resize(){
  const r=cv.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;
- try{sprC.clear()}catch(e){}Wp=r.width;Hp=r.height;dpr=Math.min(window.devicePixelRatio||1,Math.min(Wp,Hp)<600?2:2.5);
+ try{sprC.clear()}catch(e){}Wp=r.width;Hp=r.height;dpr=Math.max(.75,Math.min(window.devicePixelRatio||1,Math.min(Wp,Hp)<600?2:2.5)*qS);
  cv.width=Math.round(Wp*dpr);cv.height=Math.round(Hp*dpr);
  /* wider screens pull back to show the sidelines and both benches; phones stay tight so players stay big */
- const mg=Wp>=700?9:Wp>=560?5:2;s=Math.min(Wp/(W+mg),Hp/40);ox=(Wp-W*s)/2;viewH=Hp/s;
+ const mg=Wp>=700?(Hp/Wp<1.25?6:9):Wp>=560?5:2;s=Math.min(Wp/(W+mg),Hp/40);ox=(Wp-W*s)/2;viewH=Hp/s;
  if(st)camY=camTarget();
 }
 const X=x=>ox+x*s, Y=y=>Hp-(y-camY)*s;
@@ -738,8 +739,13 @@ function camTarget(){
  /* near the goal lines the camera keeps going a few yards so the stands and the band behind the end zone show */
  return clamp(want,-17,117-viewH);
 }
+/* automatic detail: if frames keep running long during play (an older phone), draw at a lower resolution; if they're quick again, step back up.
+   Remembered on this device (gd-q) so the next game starts at the right level */
+function quality(raw){if(!st||document.hidden||!(st.phase==='live'||st.phase==='pre')||raw<=0||raw>400)return;qAcc+=raw;if(++qN<120)return;
+ const avg=qAcc/qN;qAcc=qN=0;let n=qS;if(avg>38&&qS>.5)n=Math.max(.5,qS*.8);else if(avg<19&&qS<1)n=Math.min(1,qS*1.15);
+ if(n!==qS){qS=n;try{localStorage.setItem('gd-q',String(qS))}catch(e){}resize()}}
 function loop(ts){
- raf=requestAnimationFrame(loop);
+ raf=requestAnimationFrame(loop);quality(ts-lastTs);
  const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;fdt=dt;
  if(paused){}
  else if(rp&&st){rp.i+=dt*30*.5;const k=Math.floor(rp.i);/* hold the last frame a beat so the tackle lands */if(k>=st.rec.length+14)rp.done();else applyF(st.rec[Math.min(k,st.rec.length-1)])}
@@ -1205,5 +1211,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {_spr:()=>sprC.size,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

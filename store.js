@@ -70,10 +70,17 @@ function signOut(){if(fb)window.firebase.auth().signOut()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&fb&&db&&uid)pull()});
 function save(slot,L){
  const j=JSON.stringify(L),rec={label:meta(L),at:Date.now(),mode:L.rtg?'rtg':(L.mode||'season'),json:pack(j)};all[slot]=rec;
- const ok=writeLocal();
+ const ok=writeLocal();if(!ok)saveWarn(db&&uid);
  if(db&&uid){if(fb)put(slot);else db.doc(P(slot)).set({...rec,json:toCloud(rec.json)}).catch(()=>{})}
  changed();return ok;
 }
+/* a save that didn't fit: say so plainly (once a minute at most), instead of failing silently */
+let warnAt=0;
+function saveWarn(cloud){if(Date.now()-warnAt<60000||!document.body)return;warnAt=Date.now();
+ let el=document.getElementById('saveWarn');if(!el){el=document.createElement('div');el.id='saveWarn';el.setAttribute('role','alert');
+  el.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);z-index:9999;width:min(92vw,440px);padding:12px 14px;background:#b3261e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;border-radius:4px;box-shadow:0 10px 28px rgba(0,0,0,.45)';document.body.appendChild(el)}
+ el.innerHTML='<b style="display:block;font-size:16px;margin-bottom:4px">Couldn\'t save on this device</b>This browser\'s storage is full. '+(cloud?'Your online save is still updating, but ':'')+'Delete an old save (the Saves button at the top of your season) to free up room. <button style="display:block;margin-top:8px;padding:6px 12px;border:0;border-radius:3px;background:#fff;color:#b3261e;font:700 14px system-ui">OK</button>';
+ el.querySelector('button').onclick=()=>el.remove()}
 function load(slot){const r=all[slot];if(!r)return null;try{return JSON.parse(unpack(r.json))}catch(e){return null}}
 function remove(slot){delete all[slot];writeLocal();if(db&&uid){if(fb)db.doc(P(slot)).set({deleted:true,at:Date.now()}).catch(()=>{});else db.doc(P(slot)).delete().catch(()=>{})}changed()}
 function list(){return SLOTS.map(k=>({k,name:NAMES[k],...(all[k]?{label:all[k].label,at:all[k].at,mode:all[k].mode||'season'}:{})}))}
