@@ -20,6 +20,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `python3 tests/browser/devqa.py` — every screen size (phone, iPhone Duo folded/open, iPad, laptop, phone landscape): menu, call sheet, live play, hub.
 - `dynqa.py` — dynasty flows.  `dyn2qa.py [sizes]` — deeper dynasty: injury report and rush back, transfer request, mood and chemistry, scouting trips, coordinator budget and contracts.  `formqa.py [sizes]` — defensive formations: personnel line, five formations, matchup text, field alignment, the call snaps.  `voteqa.py [sizes]` — awards voted after championship week: Heisman card during the bowls, envelope, full Awards tab (1st, 2nd and freshman teams) before the title game.  `rtgqa.py`, `rtg2.py`, `avqa.py`, `keepqa.py`, `s2qa.py`, `s2b.py` — Road to Glory (setup, high school, visits, suit up, 4th down, ceremony, portal, draft, save protection).
 - `deepqa.py` — flip, motion, hot routes, return wall, defender control.
+- `voiceqa.py [sizes]` — recorded announcer: every clip exists, a game plays clips (not the device voice), Settings voice picker.
 - `syncqa.py` — synced saves with a stand-in Firebase (two devices share a pretend database).
 - `presqa.py [sizes] [teams]` — stadium welcome card, stadium looks, animated players, voices (spoken lines are listed).
 - `b1qa.py`, `b3qa.py`, `b4qa.py`, `rpqa.py`, `wdqa.py`, `tipqa.py`, `halfqa.py`, `feelqa.py` — game screens: grades, settings, pregame/moments, replay, watch-your-defense, tips + frame time, halftime, bullet/touch throws.

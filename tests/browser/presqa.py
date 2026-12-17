@@ -7,7 +7,7 @@ from common import *
 SIZES_ALL={'ph':(375,812),'phL':(844,390),'duoC':(390,844),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 HOMES=(sys.argv[2].split(',') if len(sys.argv)>2 else ['tenn','bsu','ccu','lsu','emu','ku'])
-SPY="""(()=>{window.__said=[];if(window.speechSynthesis){const o=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{if(u&&u.text.trim())__said.push(u.text);try{o(u)}catch(e){}}}})()"""
+SPY="""(()=>{window.__said=[];const os=SFX.speak;SFX.speak=(t,w,id)=>{if(SFX.vmode==='rec'&&id)__said.push('[clip '+id+'] '+t);return os(t,w,id)};if(window.speechSynthesis){const o=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{if(u&&u.text.trim())__said.push(u.text);try{o(u)}catch(e){}}}})()"""
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])

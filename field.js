@@ -516,7 +516,7 @@ const CALLS={snap:["Here's the snap","Takes the snap","Snap, and we're off"],dee
  catch:['Caught!','Hauls it in!','Makes the grab!','Reels it in!'],juke:['Makes a man miss!','What a cut!','Sends him the wrong way!'],brk:['Breaks a tackle!','Shakes him off!','Spins free!'],
  sack:['Sacked!','Brought down in the backfield!','Got him!'],int:['Picked off!','Intercepted!','Turnover!'],td:['Touchdown!',"He's in!",'Six points!','Into the end zone!'],
  room:["He's got room!",'Daylight!','Off to the races!','Nobody in front of him!'],inc:['Incomplete.','Falls incomplete.','No good.'],fum:['Fumble!','Ball is out!'],first:['First down.','Moves the chains.','That will move the sticks.']};
-function say(k,extra){const a=CALLS[k];if(!a||!st||rp)return;st.call={txt:a[Math.floor(R()*a.length)]+(extra?' '+extra:''),t:1.8};try{hooks.call&&hooks.call(k,st.call.txt)}catch(e){}}
+function say(k,extra){const a=CALLS[k];if(!a||!st||rp)return;const i=Math.floor(R()*a.length);st.call={txt:a[i]+(extra?' '+extra:''),t:1.8};try{hooks.call&&hooks.call(k,st.call.txt,extra?null:'pbp/'+k+i)}catch(e){}}
 function scramble(){
  if(!st||st.phase!=='live'||st.play.k!=='pass'||st.ball.by!==st.qb||st.ball.state!=='held'||st.carrier)return;
  st.carrier=st.qb;st.steer=null;st.steerDefault=null;yacBlocks(st.qb);
@@ -981,5 +981,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

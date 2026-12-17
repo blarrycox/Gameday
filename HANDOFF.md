@@ -32,7 +32,8 @@ North star: **EA College Football 27's world and presentation, with arcade-style
 | `engine.js` | `window.CFB`: teams, generated rosters, game state, CPU-simulated plays, scoring, clock, overtime, drive tracker, defensive-call effects, and `userPlay()` which applies the result of a snap the player played. |
 | `field.js` | `window.Field`: the playable top-down canvas field. Formations, routes, man/zone coverages (with disguises), pass rush and sacks, bullet/lob throws, catches, run blocking, YAC blocking, juke/spin, tackles, TD celebrations, particles, confetti, broadcast lower-third banners, the cached stadium field drawing. |
 | `app.js` | Screen flow and UI: menu, tale-of-the-tape setup, play-calling sheet, defense calls, kick meters, scorebug, play-by-play, box score, game-notes panel, school-color wipes, final screen, sound toggle. |
-| `sfx.js` | `window.SFX`: sounds made on the fly with Web Audio (whistle, crowd, hits, whoosh, kick, catch). No audio files. |
+| `sfx.js` | `window.SFX`: sounds made on the fly with Web Audio (whistle, crowd, hits, whoosh, kick, catch), plus the recorded announcer clips in `voice/`. |
+| `voice/` | Recorded announcer MP3s (play-by-play and each school's stadium PA lines). See "Recorded broadcast announcer". |
 | `PRODUCT.md` | Product truth: who it's for, purpose, constraints. |
 | `DESIGN.md` + `.impeccable/design.json` | The visual system (broadcast look): colors, type, shapes, components, rules. **Follow it for every new screen.** |
 | `.impeccable/surfaces/index-html.md` | The design direction contract. |
@@ -420,7 +421,16 @@ Built in field.js / app.js / engine.js:
 ### Announcer voice less robotic (Dec 17)
 - Owner: "The voice is way too robotic." The voices are the device's built-in speech. The old picker preferred Fred and Ralph (Apple's old robot voices) and pitch-shifted them (.72), which made it worse. `sfx.js` now ranks voices (`vscore`): natural/neural/online/Enhanced/Premium voices first (Edge's "Microsoft … Online (Natural)", Android's network voices, iPhone/Mac downloaded Enhanced/Premium), then Google's; novelty and robot voices (Fred, Ralph, Zarvox, the Eloquence set…) are never picked; men's voices slightly preferred. Pitch stays near 1 (pbp 1.0, PA .96), rate 1.06 / .94.
 - Settings → **Announcer voice**: a list of the device's English voices (★ = natural-sounding), saved in `gd-vname`; picking one plays a sample. If the device has no good voice, it explains how to add one on iPhone (Settings → Accessibility → Spoken Content → Voices → English, an Enhanced or Premium voice).
-- Limit: quality still depends on the device. Real recorded announcer clips would need a voice-generation service; offered to the owner, not done.
+- Limit: quality still depends on the device. Real recorded announcer clips would need a voice-generation service; superseded the same day by recorded clips (below).
+
+### Recorded broadcast announcer (Dec 17)
+- Owner picked sample "Liam C" from free voice generators. All announcer lines are now real audio clips in `voice/` (about 7 MB, 470 MP3s, 24 kHz mono 40 kbps), made offline with **Kokoro** (open-source, Apache 2.0): play-by-play voice = 60% `am_liam` + 40% `am_michael`, speed 1.04; stadium PA = 70% `am_onyx` + 30% `am_liam`, speed .95, with a stadium echo (ffmpeg `aecho`).
+- `voice/pbp/<call><n>.mp3`: every line of `CALLS` in field.js, index matches the array (`Field.callIds()` lists them). `voice/pa/<teamid>-w|-td|-fd.mp3`: each school's welcome ("Welcome to <stadium>, <nickname>! Here come the <mascot>!"), "Touchdown, <mascot>!" and "That's another <mascot>... first down!"; `pa/site-<slug>.mp3` for the neutral sites in `World.SITEV`; `pa/gen-3d` ("Third down! Make some noise!"), `pa/gen-fg` ("The kick is good!").
+- `SFX.speak(text, who, clipId)`: in recorded mode (default, `gd-vmode`='rec') it plays the clip through Web Audio; play-by-play replaces play-by-play and waits for the PA; PA lines queue one deep. No clip or a failed load → the device voice says the text (it waits up to 1.5 s for the welcome, .25 s for a call). `SFX.preload` fetches a game's ~47 clips at kickoff (`voiceLoad` in app.js): only the home team's PA lines are loaded.
+- Settings → Announcer voice: "★ Broadcast (recorded)" first, then the device's voices (picking one sets `gd-vmode`='dev').
+- **Changing a line or adding a school**: the text in field.js `CALLS` / the PA lines must match a clip, or it falls back to the device voice. Regenerate with the Kokoro script (model files from github.com/thewh1teagle/kokoro-onnx releases `model-files-v1.0`); `tests/browser/voiceqa.py` lists any missing clip.
+- Not voiced by clips: anything with a player's name (players are made up and change), the field-goal score (the clip says only "The kick is good!").
+- Tested: voiceqa (every clip present; a game loads and plays clips, never the device voice; settings on every size), presqa (lists clips played), devqa, b1qa, tipqa, feelqa, rpqa, halfqa, engine-stress, season-sim, dynasty-sim. I can't hear audio here, so pronunciation of stadium names wasn't checked by ear.
 
 ## 5. What the owner wants next (roadmap, in order)
 

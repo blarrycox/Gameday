@@ -45,7 +45,7 @@ $('snd').addEventListener('click',()=>{SFX.on=!SFX.on;sndTxt()});
 window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
 
 /* ---------- game ---------- */
-F.init($('cv'),{phase:onPhase,done:onDone,call:(k,txt)=>{if(!watchFast&&cfg.screen==='game')SFX.speak(txt,'pbp')}});
+F.init($('cv'),{phase:onPhase,done:onDone,call:(k,txt,id)=>{if(!watchFast&&cfg.screen==='game')SFX.speak(txt,'pbp',id)}});
 let cur=null;
 function startGame(opt){
  /* exhibition uses the real league: your loaded season or dynasty if there is one, otherwise a fresh league */
@@ -61,7 +61,7 @@ function startGame(opt){
  $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
  const gm=$('game');gm.style.setProperty('--ca',g.T[0].t.c);gm.style.setProperty('--ch',g.T[1].t.c);gm.style.setProperty('--tm',g.T[g.user==null?1:g.user].t.c);lastPoss=null;
  clearOverlays();tab('feed');
- render();welcome(vn,opt);
+ render();voiceLoad(vn,opt);welcome(vn,opt);
 }
 function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe,.venue'))el.remove();kicking=false}
 $('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
@@ -84,17 +84,22 @@ function welcome(v,opt){const el=document.createElement('div');el.className='ven
  const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6)}catch(e){}el.addEventListener('click',go);timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:''].filter(Boolean).join(' · ')}</span>`;
  $('stage').appendChild(el);
- setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${v.n}!`:`Welcome to ${v.n}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa'),600)}
+ setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${v.n}!`:`Welcome to ${v.n}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
+/* the recorded clips this game can use: every play-by-play call, plus the home team's stadium lines */
+const siteId=n=>'pa/site-'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const welcomeClip=(v,opt)=>v.neutral?siteId(v.n):'pa/'+opt.H.id+'-w';
+function voiceLoad(v,opt){try{SFX.preload([...F.callIds(),welcomeClip(v,opt),
+ ...(v.neutral?[]:['-td','-fd'].map(x=>'pa/'+opt.H.id+x)),'pa/gen-3d','pa/gen-fg'])}catch(e){}}
 /* the PA announcer: the home team's first downs and scores, and a loud third down for the home defense */
 const one=m=>/ies$/.test(m)?m.replace(/ies$/,'y'):/[^s]s$/.test(m)?m.slice(0,-1):m;
 function paTick(){const g=E.g;if(!g||watchFast||!curV)return;const H=g.T[1],hm=H.t;
  for(;paSeen<g.log.length;paSeen++){const l=g.log[paSeen];
-  if(l.kind==='td'&&/^TOUCHDOWN/.test(l.text)&&l.team===1)SFX.speak(`Touchdown, ${hm.m}!`,'pa');
-  else if(l.kind==='fg'&&l.team===1)SFX.speak(`The kick is good! ${hm.ab} ${H.pts}, ${g.T[0].t.ab} ${g.T[0].pts}.`,'pa')}
+  if(l.kind==='td'&&/^TOUCHDOWN/.test(l.text)&&l.team===1)SFX.speak(`Touchdown, ${hm.m}!`,'pa','pa/'+hm.id+'-td');
+  else if(l.kind==='fg'&&l.team===1)SFX.speak(`The kick is good! ${hm.ab} ${H.pts}, ${g.T[0].t.ab} ${g.T[0].pts}.`,'pa','pa/gen-fg')}
  /* the PA calls the home team's big conversions (3rd and 4th down); the play-by-play voice already says ordinary first downs */
- if(!curV.neutral&&H.fd>paFd[1]&&paPrev&&paPrev.poss===1&&paPrev.down>=3&&!g.over)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa');
+ if(!curV.neutral&&H.fd>paFd[1]&&paPrev&&paPrev.poss===1&&paPrev.down>=3&&!g.over)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa','pa/'+hm.id+'-fd');
  paFd=[g.T[0].fd,H.fd];paPrev={down:g.down,poss:g.poss};
- if(!curV.neutral&&g.poss===0&&g.down===3&&!g.kick&&!g.over&&g.c3k!==g.ball+':'+g.togo){g.c3k=g.ball+':'+g.togo;F.rockCrowd(3);try{SFX.roar(.5)}catch(e){}if(Math.random()<.4)SFX.speak('Third down! Make some noise!','pa')}}
+ if(!curV.neutral&&g.poss===0&&g.down===3&&!g.kick&&!g.over&&g.c3k!==g.ball+':'+g.togo){g.c3k=g.ball+':'+g.togo;F.rockCrowd(3);try{SFX.roar(.5)}catch(e){}if(Math.random()<.4)SFX.speak('Third down! Make some noise!','pa','pa/gen-3d')}}
 /* halftime: the score, the numbers, and what's working, before the second half kicks off */
 function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),g=E.g,u=g.user,me=g.T[u],op=g.T[1-u],yd=t=>t.py+t.ry,ypc=t=>t.car?(t.ry/t.car).toFixed(1):'0.0';
  const keys=[];
@@ -408,8 +413,8 @@ function boot(data){
 function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b><small>${sub}</small></div><div class="seg2">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(k==='snd'?String(SFX.on)===String(v):k==='voice'?String(SFX.voice)===String(v):String(PREF[k])===String(v))}">${l}</button>`).join('')}</div></div>`;
  document.getElementById('setList').innerHTML=
   row('Sound','Crowd, hits and whistles','snd',[[true,'On'],[false,'Off']])+
-  row('Voices','Play-by-play and the stadium announcer (your device\'s built-in voice; needs Sound on)','voice',[[true,'On'],[false,'Off']])+
-  (()=>{const L=SFX.voiceList();if(!L.length)return '';const cur=SFX.vname;return `<div class="setr"><div><b>Announcer voice</b><small>${L.some(v=>v.good)?'Voices marked ★ are the natural-sounding ones.':'Your device only has basic voices. On iPhone, add a better one in Settings → Accessibility → Spoken Content → Voices → English (pick an "Enhanced" or "Premium" voice), then choose it here.'}</small></div><div><select id="vSel" class="vsel">${L.slice(0,40).map(v=>`<option value="${v.n.replace(/"/g,'&quot;')}"${v.n===cur?' selected':''}>${v.good?'★ ':''}${v.n.replace(/^Microsoft /,'').replace(/ - English.*$/,'').replace(/</g,'&lt;')}</option>`).join('')}</select></div></div>`})()+
+  row('Voices','Play-by-play and the stadium announcer (needs Sound on)','voice',[[true,'On'],[false,'Off']])+
+  (()=>{const L=SFX.voiceList(),rec=SFX.vmode==='rec',cur=rec?'':SFX.vname;return `<div class="setr"><div><b>Announcer voice</b><small>${rec?'Broadcast is a recorded announcer, the same on every device. Or pick one of your device\'s own voices.':L.some(v=>v.good)?'Voices marked ★ are the natural-sounding ones.':'Your device only has basic voices. On iPhone, add a better one in Settings → Accessibility → Spoken Content → Voices → English (pick an "Enhanced" or "Premium" voice), then choose it here.'}</small></div><div><select id="vSel" class="vsel"><option value="@rec"${rec?' selected':''}>★ Broadcast (recorded)</option>${L.slice(0,40).map(v=>`<option value="${v.n.replace(/"/g,'&quot;')}"${v.n===cur?' selected':''}>${v.good?'★ ':''}${v.n.replace(/^Microsoft /,'').replace(/ - English.*$/,'').replace(/</g,'&lt;')}</option>`).join('')}</select></div></div>`})()+
   row('Passing','Aim it yourself, or tap a receiver and the throw leads him for you','aim',[[true,'Aim'],[false,'Tap']])+
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
@@ -417,7 +422,7 @@ function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b
   row('Other team\'s plays','How fast they play out when you\'re on defense','cpu',[[1,'Normal'],[1.35,'Fast'],[1.8,'Faster']])+
   row('Tips','Show the first-time tips again','tipsreset',[['go','Reset']])}
 document.getElementById('mSet').addEventListener('click',()=>{paintSet();document.getElementById('setDlg').hidden=false});
-document.getElementById('setList').addEventListener('change',e=>{if(e.target.id==='vSel'){SFX.setVoice(e.target.value);SFX.voice=true;SFX.speak('Touchdown! What a play.','pbp');paintSet()}});
+document.getElementById('setList').addEventListener('change',e=>{if(e.target.id==='vSel'){SFX.setVoice(e.target.value);SFX.voice=true;SFX.speak('Touchdown!','pbp','pbp/td0');paintSet()}});
 document.getElementById('setClose').addEventListener('click',()=>{document.getElementById('setDlg').hidden=true});
 document.getElementById('setList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
  if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='voice'){SFX.voice=v==='true';if(SFX.voice)SFX.speak('Voices on.','pbp')}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl'){PREF[k]=v;if(v!=='off')PREF.wd=true}else PREF[k]=v==='true';

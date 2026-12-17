@@ -54,17 +54,38 @@ window.SFX=(function(){
  function pickVoices(){const all=voiceList();if(!all.length)return;const mine=vname&&all.find(v=>v.name===vname);
   const a=mine||all[0],b=all.find(v=>v!==a&&vscore(v)>=vscore(a)-40&&!BAD.test(v.name))||a;vs=[a,b]}
  if(SS){pickVoices();try{SS.addEventListener('voiceschanged',pickVoices)}catch(e){SS.onvoiceschanged=pickVoices}}
- function speak(text,who){if(!SS||!on||!von||!text)return;
+ /* recorded broadcast: real announcer clips (voice/pbp, voice/pa) made once with a voice generator and shipped with the game.
+    It's the default; the device voice is only used if you pick one in Settings, or when a line has no clip or it can't load */
+ let vmode='rec';try{vmode=localStorage.getItem('gd-vmode')||'rec'}catch(e){}
+ const BUF={},LOAD={};let rPbp=null,rPa=null,rQ=null;
+ function load(id){if(id in BUF)return Promise.resolve(BUF[id]);if(LOAD[id])return LOAD[id];const a=ctx();if(!a)return Promise.resolve(null);
+  LOAD[id]=fetch('voice/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej)))
+   .then(b=>BUF[id]=b,()=>BUF[id]=null);return LOAD[id]}
+ function preload(ids){if(vmode!=='rec'||!on||!von)return;ids.forEach(id=>id&&load(id))}
+ function playBuf(b,pa){const a=ctx();if(!a)return;const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=pa?.85:.95;s.connect(g);g.connect(a.destination);
+  s.onended=()=>{if(pa){if(rPa===s){rPa=null;if(rQ){const q=rQ;rQ=null;playBuf(q,true)}}}else if(rPbp===s)rPbp=null};
+  if(pa)rPa=s;else rPbp=s;s.start()}
+ function playRec(id,text,pa){const go=b=>{if(!b){devSpeak(text,pa?'pa':'pbp');return}
+   if(pa){if(rPa){if(!rQ)rQ=b;return}playBuf(b,true)}
+   else{if(rPa)return;if(rPbp){try{rPbp.stop()}catch(e){}rPbp=null}playBuf(b,false)}};
+  if(id in BUF){go(BUF[id]);return}
+  /* not loaded yet: wait a moment for it (the stadium welcome), else say it with the device voice */
+  let done=false;const t=setTimeout(()=>{if(!done){done=true;devSpeak(text,pa?'pa':'pbp')}},pa?1500:250);
+  load(id).then(b=>{if(done)return;done=true;clearTimeout(t);go(b)})}
+ function speak(text,who,id){if(!on||!von||!text)return;
+  if(vmode==='rec'&&id){playRec(id,text,who==='pa');return}
+  devSpeak(text,who)}
+ function devSpeak(text,who){if(!SS||!on||!von||!text)return;
   const pa=who==='pa';
   if(SS.speaking||SS.pending){if(!pa&&cur==='pbp')SS.cancel();else if(!pa&&cur==='pa')return;else if(pa&&cur==='pa'&&SS.pending)return}
   const u=new SpeechSynthesisUtterance(text);if(!vs.length)pickVoices();const v=vs[pa?1:0];if(v)u.voice=v;
   /* pitch stays close to natural: shifting it is what makes these voices sound like robots */
   u.rate=pa?.94:1.06;u.pitch=pa?.96:1;u.volume=pa?.95:1;cur=pa?'pa':'pbp';u.onend=()=>{if(!SS.pending&&!SS.speaking)cur=null};
   try{SS.speak(u)}catch(e){}}
- function hush(){if(SS)try{SS.cancel()}catch(e){}cur=null}
+ function hush(){if(SS)try{SS.cancel()}catch(e){}cur=null;rQ=null;for(const s of [rPbp,rPa])if(s)try{s.stop()}catch(e){}rPbp=rPa=null}
  /* iPhone only lets a page speak after a tap: say nothing once on the first tap */
  function voiceUnlock(){if(!SS)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
- function setVoice(n){vname=n||'';try{localStorage.setItem('gd-vname',vname)}catch(e){}vs=[];pickVoices()}
- return {speak,hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();voiceUnlock()},
+ function setVoice(n){if(n==='@rec'){vmode='rec'}else{vmode='dev';vname=n||'';try{localStorage.setItem('gd-vname',vname)}catch(e){}vs=[];pickVoices()}try{localStorage.setItem('gd-vmode',vmode)}catch(e){}}
+ return {speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();voiceUnlock()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on){hush();if(ac)ac.suspend().catch(()=>{})}else ctx()}};
 })();
