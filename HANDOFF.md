@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 15, 2026 (deeper football and presentation). Live version `1797045xxx`+ (see latest publish).
+Last updated: Dec 17, 2026 (TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
 
 ---
 
@@ -543,7 +543,10 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 ## 7. Known limitations / honest notes
 - **Two links:** the old Claude artifact (https://claude.ai/artifact/UALdcZ31cVY23adwXNPTav) no longer gets updates; GitHub Pages (https://blarrycox.github.io/Gameday/) is the live game. Saves sync between devices there through optional Google sign-in (Firebase project gameday-f3aa4); without signing in, saves stay in that browser. The owner hasn't yet tested sign-in on his phone and laptop.
 
-- 2D top-down graphics, not EA-level 3D. The owner accepted this.
+- Graphics are 2D drawing with a tilted TV camera (Settings → Camera can switch back to top-down). Not EA-level 3D; the owner accepted this.
+- Not yet played by real people since the Dec 17 feel changes (steering, moves that always beat a well-timed defender, faster passes, receivers fighting for the ball, TV camera). Tuned only with the AI stand-in quarterback; moves may prove too strong.
+- The TV camera costs about 1.5x the drawing time of top-down in the headless test browser; not yet checked on a real older phone.
+- Google sign-in for synced saves has not been tried on a real device.
 - Ratings, players and coverage behavior are simplified and made up.
 - You play offense. On defense you call the play; optionally you can steer one defender (Settings: Control a defender, off by default).
 - Saves exist (8 slots, compressed). Signed in with Google, they sync between devices through Firebase; signed out, they stay in that browser.
