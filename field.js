@@ -531,9 +531,9 @@ function aiSteer(p){
 /* broadcast calls: one short line at the big beats of a play */
 const CALLS={snap:["Here's the snap","Takes the snap","Snap, and we're off"],deep:['Lets it fly!','Going deep!','Takes a shot downfield!','Airs it out!'],short:['Fires it out','Quick throw','Throws it'],
  catch:['Caught!','Hauls it in!','Makes the grab!','Reels it in!'],juke:['Makes a man miss!','What a cut!','Sends him the wrong way!'],brk:['Breaks a tackle!','Shakes him off!','Spins free!'],
- sack:['Sacked!','Brought down in the backfield!','Got him!'],int:['Picked off!','Intercepted!','Turnover!'],td:['Touchdown!',"He's in!",'Six points!','Into the end zone!'],
+ sack:['Sacked!','Brought down in the backfield!','Got him!'],int:['Picked off!','Intercepted!',"That's a turnover!"],td:['Touchdown!',"He's in!",'Six points!','Into the end zone!'],
  room:["He's got room!",'Daylight!','Off to the races!','Nobody in front of him!'],inc:['Incomplete.','Falls incomplete.','No good.'],fum:['Fumble!','Ball is out!'],first:['First down.','Moves the chains.','That will move the sticks.']};
-function say(k,extra){const a=CALLS[k];if(!a||!st||rp)return;const i=Math.floor(R()*a.length);st.call={txt:a[i]+(extra?' '+extra:''),t:1.8};try{hooks.call&&hooks.call(k,st.call.txt,extra?null:'pbp/'+k+i)}catch(e){}}
+function say(k,extra){const a=CALLS[k];if(!a||!st||rp)return;const i=Math.floor(R()*a.length);st.call={txt:a[i]+(extra?' '+extra:''),t:1.8};try{hooks.call&&hooks.call(k,st.call.txt,'pbp/'+k+i)}catch(e){}}
 function scramble(){
  if(!st||st.phase!=='live'||st.play.k!=='pass'||st.ball.by!==st.qb||st.ball.state!=='held'||st.carrier)return;
  st.carrier=st.qb;st.steer=null;st.steerDefault=null;yacBlocks(st.qb);

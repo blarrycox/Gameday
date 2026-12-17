@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 17, 2026 (real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
+Last updated: Dec 17, 2026 — v0.8.1 (version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
 
 ---
 
@@ -548,6 +548,20 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - A **Heisman ceremony** screen. Text is fine, graphics if possible.
 
 **Saves:** saves must sync between phone and laptop. With the artifact, use the `db` capability (per-person private data at `data/users/<id>/`). It needs a signed-in Claude user, so for signed-out friends, fall back to saves in their own browser. If the owner later wants full saves for friends without Claude accounts, host it on Vercel with a small database (the owner has used Firebase before).
+
+### Version numbers (Dec 17) — v0.8.1
+- The game shows its version on the menu (bottom line) and at the bottom of Settings: `const VERSION` near the top of app.js (also `window.GAMEDAY_VERSION`).
+- Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
+- **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
+- Changelog:
+  - 0.8.1 (Dec 17): first numbered version. Real school records (89 schools), conference/national records re-checked, new play-by-play voice clips, announcer no longer cuts itself off.
+
+### Announcer voice fixes (Dec 17)
+- Why it sounded robotic: the clips were made by a voice generator copying a sample voice that was itself computer-made (Kokoro). Lines that included a player's name had no clip and used the device's robot voice; a clip slow to load also fell back to the device voice.
+- Why it cut off: any new play-by-play call stopped the line already playing; and checked by speech recognition, 12 of the 42 old clips didn't even say their words (e.g. "Caught!" came out as "Wha-", "Touchdown!" as "12").
+- Fixes (sfx.js, field.js): a playing line now finishes; only touchdown / interception / fumble calls may cut in, other overlapping calls are skipped. In recorded mode a call with a name plays the recorded call (the name only shows on screen). A slow play-by-play clip is dropped instead of switching to the device voice (stadium lines still fall back after 1.5 s).
+- New play-by-play clips (voice/pbp, 42): Chatterbox's own built-in voice (trained on real speakers, no copied sample), up to 5 takes per line, and a take is kept only if speech recognition (faster-whisper small.en) hears the exact words. Each clip keeps a little air at both ends with short fades. "Turnover!" never came out right, so that call is now "That's a turnover!".
+- Generator: scratchpad `cb/genbest.py <pbp|pa> <outdir> [ref|-] [only,keys]` (not in the repo: it needs a 2 GB model). Stadium clips (voice/pa) are still the older voice; the new-voice version is waiting on the owner's choice.
 
 ## 6. The owner's preferences (important)
 - **Records: never take one source as fact.** Every real record number must be checked in at least two independent places, and only used where they agree (Dec 17).

@@ -67,10 +67,12 @@ window.SFX=(function(){
   if(pa)rPa=s;else rPbp=s;s.start()}
  function playRec(id,text,pa){const go=b=>{if(!b){devSpeak(text,pa?'pa':'pbp');return}
    if(pa){if(rPa){if(!rQ)rQ=b;return}playBuf(b,true)}
-   else{if(rPa)return;if(rPbp){try{rPbp.stop()}catch(e){}rPbp=null}playBuf(b,false)}};
+   /* a line that's playing finishes: only a big moment may cut in, and a minor call that would overlap is simply skipped */
+   else{if(rPa)return;if(rPbp){if(!/^pbp\/(td|int|fum)/.test(id))return;try{rPbp.stop()}catch(e){}rPbp=null}playBuf(b,false)}};
   if(id in BUF){go(BUF[id]);return}
   /* not loaded yet: wait a moment for it (the stadium welcome), else say it with the device voice */
-  let done=false;const t=setTimeout(()=>{if(!done){done=true;devSpeak(text,pa?'pa':'pbp')}},pa?1500:250);
+  /* never swap to the device voice mid-game just because a clip is slow: a late play-by-play line is dropped (it would be stale anyway) */
+  let done=false;const t=setTimeout(()=>{if(!done){done=true;if(pa)devSpeak(text,'pa')}},pa?1500:600);
   load(id).then(b=>{if(done)return;done=true;clearTimeout(t);go(b)})}
  function speak(text,who,id){if(!on||!von||!text)return;
   if(vmode==='rec'&&id){playRec(id,text,who==='pa');return}
