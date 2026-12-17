@@ -444,6 +444,11 @@ Built in field.js / app.js / engine.js:
 - Field: faint cross-mowing (checkerboard with the 5-yard stripes; real grass only, not colored turf), direction arrows beside the yard numbers pointing to the nearer goal line, orange pylons at the eight end-zone corners.
 - Wider screens pull the camera back to show the sidelines (`resize`: margin 12 yards from 700px wide, 6 from 560px, phones stay at 2 so players stay big). There: a padded home-color wall in front of the side stands, aisles in the side stands, and each team's bench area (dashed white box) with ~30 small standing players in their jerseys and three coaches. The old translucent team-area strips are gone.
 
+### Graphics 2: players round 2 (Dec 17)
+- Real helmet colors for 24 schools whose helmet isn't just the team color (`HEL` in field.js: shell, stripe or none, facemask color; colors only, no logos): e.g. LSU gold with a purple stripe, Ohio State silver with scarlet, Notre Dame gold, Texas white, Michigan navy with maize, Iowa black with gold. Other schools: helmet in the team color with a white (home) or team-color stripe.
+- Body sizes by position: linemen (OL, DE, DT) about 22% wider with thicker legs and arms; tight ends and linebackers a little bigger; receivers and defensive backs leaner.
+- Some skill players wear dark visors (number divisible by 3) and black arm sleeves (number ending in 1, 5, 9…), so they don't all look the same.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

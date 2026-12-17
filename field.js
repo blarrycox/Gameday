@@ -778,8 +778,16 @@ function vignette(){const k=Wp+'x'+Hp+dayT;if(vgc&&vgk===k)return vgc;vgc=docume
 function rgbOf(h){h=String(h||'#888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255]}
 function cdist(a,b){const A=rgbOf(a),B=rgbOf(b);return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])}
 /* home wears color, the road team wears white; when the two colors are close, the road team goes all white (white helmets too) so you can tell them apart */
-function kit(home,t,o){if(home)return {j:t.c,trim:'#fff',hel:t.c,str:'#fff',num:'#fff',pant:'#e4e0d6',glove:'#f2f2f2'};
- const clash=o&&cdist(t.c,o.c)<120;return clash?{j:'#f6f5f1',trim:t.c,hel:'#eef0f2',str:t.c,num:t.c,pant:'#e9e7e1',glove:t.c}:{j:'#f3f2ee',trim:t.c,hel:t.c,str:'#fff',num:t.c,pant:t.c,glove:'#1d1f22'}}
+/* real helmet colors and stripes for schools whose helmet isn't just the team color (colors only, never logos):
+   [shell, stripe ('' = none), facemask] */
+const HEL={ala:['#9e1b32','','#8a8f96'],aub:['#0c2340','#e87722','#9aa0a6'],uga:['#ba0c2f','#ffffff','#1c1c1c'],lsu:['#fdd023','#461d7c','#ffffff'],
+ tenn:['#ffffff','#e07400','#e07400'],tex:['#ffffff','','#8a8f96'],tamu:['#ffffff','#500000','#500000'],mich:['#00274c','#ffcb05','#ffcb05'],osu:['#b4b9bf','#bb0000','#8a8f96'],
+ psu:['#ffffff','#041e42','#041e42'],usc:['#990000','#ffcc00','#8a8f96'],nd:['#c99700','','#0c2340'],fsu:['#ceb888','','#1c1c1c'],clem:['#ffffff','','#f56600'],
+ iowa:['#1c1c1c','#ffcd00','#ffcd00'],wis:['#ffffff','','#c5050c'],neb:['#ffffff','','#e41c38'],mia:['#ffffff','','#f47321'],ou:['#ffffff','','#841617'],
+ miz:['#1c1c1c','#f1b82d','#f1b82d'],wash:['#4b2e83','#e8d3a2','#e8d3a2'],ore:['#154733','#fee11a','#fee11a'],byu:['#ffffff','#002e5d','#002e5d'],miss:['#14213d','#ce1126','#ce1126']};
+function kit(home,t,o){const H=HEL[t.id];
+ if(home)return {j:t.c,trim:'#fff',hel:H?H[0]:t.c,str:H?H[1]:'#fff',mask:H?H[2]:'#c9cdd2',num:'#fff',pant:'#e4e0d6',glove:'#f2f2f2'};
+ const clash=o&&cdist(t.c,o.c)<120;return clash?{j:'#f6f5f1',trim:t.c,hel:H?H[0]:'#eef0f2',str:H?H[1]:t.c,mask:H?H[2]:'#c9cdd2',num:t.c,pant:'#e9e7e1',glove:t.c}:{j:'#f3f2ee',trim:t.c,hel:H?H[0]:t.c,str:H?H[1]:'#fff',mask:H?H[2]:'#c9cdd2',num:t.c,pant:t.c,glove:'#1d1f22'}}
 function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k}
 function ell(x,y,rx,ry){cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);cx.fill()}
 /* players: upright figures seen from a slight angle, standing on their spot (feet at the player's position).
@@ -805,9 +813,11 @@ function drawPlayer(p,k){
  const qbBall=p===st.qb&&st.play&&st.play.k==='pass'&&st.ball&&st.ball.state==='held'&&st.ball.by===p&&!st.carrier&&st.phase==='live';
  const carry=!fl&&!(st.cele&&st.cele.ball&&st.cele.who===p)&&(p===st.carrier||(st.ball&&st.ball.state==='held'&&st.ball.by===p&&st.phase!=='pre'));
  const blk=!lie&&(p.lock||(p.dl&&p.engaged>st.t)||(p.ol&&st.phase==='live'&&st.t>.2&&!st.carrier));
+ const big=p.ol||p.dl||/^D[ET]/.test(p.pos||''),bw=big?1.22:/^(TE|LB)/.test(p.pos||'')?1.08:/^(WR|SL|CB|S|NB)/.test(p.pos||'')?.9:1,
+  skill=!big&&bw<1.05,visor=skill&&p.num%3===0,sleeve=skill&&p.num%4===1;
  const crouch=st.phase==='pre'&&(p.ol||p.dl)?.16:blk?.1:0,hipY=-u*(1.02-crouch),shY=-u*(1.82-crouch*1.4),hY=-u*(2.22-crouch*1.4);
  /* legs: pants to the knee, socks and cleats; they stride across when he runs sideways, pump up and down when he runs at you or away */
- const lw=Math.max(1.6,u*.3),a=str*u*.5;
+ const lw=Math.max(1.6,u*.3*(big?1.2:1)),a=str*u*.5;
  for(const [i,sx2] of [[0,-1],[1,1]]){const ph=i?-sw:sw;
   let fx2=sx2*u*.2,fy2=0;if(view==='side'){fx2=sx2*u*.08+ph*a*dir}else fy2=-Math.max(0,ph)*a*.55;
   const kx=(sx2*u*.2+fx2)/2+(view==='side'?dir*u*.06*str:0),ky=(hipY+fy2)/2;
@@ -824,11 +834,12 @@ function drawPlayer(p,k){
  else if(p===st.carrier&&st.stiff>0)hands=[[dir*u*1.0,shY-u*.05],[-dir*u*.2,shY+u*.45]];
  else{const ar=str*u*.38;hands=view==='side'?[[-dir*ar*sw,shY+u*.62],[dir*ar*sw,shY+u*.62]]:[[-u*.62,shY+u*.62-ar*sw*.4],[u*.62,shY+u*.62+ar*sw*.4]];
   if(carry)hands[view==='side'?1:1]=[(view==='side'?dir:1)*u*.3,shY+u*.42]}
- const arm=(i)=>{const sx2=i?1:-1,[hx,hy]=hands[i];cx.strokeStyle=k.j;cx.lineWidth=Math.max(1.5,u*.27);cx.beginPath();cx.moveTo(sx2*shx*.85,shY+u*.1);cx.lineTo(hx,hy);cx.stroke();cx.fillStyle=k.glove;ell(hx,hy,u*.13,u*.13)};
+ const arm=(i)=>{const sx2=i?1:-1,[hx,hy]=hands[i],ax=sx2*shx*.85*bw,ay=shY+u*.1;cx.strokeStyle=k.j;cx.lineWidth=Math.max(1.5,u*.27*(big?1.15:1));cx.beginPath();cx.moveTo(ax,ay);cx.lineTo(hx,hy);cx.stroke();
+  if(sleeve){cx.strokeStyle='#15171a';cx.lineWidth=Math.max(1.2,u*.2);cx.beginPath();cx.moveTo((ax+hx)/2,(ay+hy)/2);cx.lineTo(hx,hy);cx.stroke()}cx.fillStyle=k.glove;ell(hx,hy,u*.13,u*.13)};
  arm(0);
  /* jersey: shoulder pads up top, tapering to the waist, trim on the sleeves */
  cx.fillStyle=k.j;cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=Math.max(1,u*.08);
- const w0=view==='side'?.36:.5;
+ const w0=(view==='side'?.36:.5)*bw;
  cx.beginPath();cx.moveTo(-u*w0*.78,hipY+u*.06);cx.lineTo(-u*w0*1.12,shY+u*.08);cx.quadraticCurveTo(-u*w0*1.15,shY-u*.16,-u*w0*.5,shY-u*.14);
  cx.lineTo(u*w0*.5,shY-u*.14);cx.quadraticCurveTo(u*w0*1.15,shY-u*.16,u*w0*1.12,shY+u*.08);cx.lineTo(u*w0*.78,hipY+u*.06);cx.closePath();cx.fill();cx.stroke();
  cx.strokeStyle=k.trim;cx.lineWidth=Math.max(1,u*.09);
@@ -839,11 +850,11 @@ function drawPlayer(p,k){
  if(u>=7&&p.num&&!lie&&view!=='side'){cx.font=`italic 800 ${Math.max(6,Math.round(u*(view==='back'?.56:.44)))}px ${CF}`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=k.num;cx.fillText(p.num,0,(shY+hipY)/2+u*.04)}
  /* helmet: shell with a center stripe, facemask on the side he faces, a shine */
  const hr=u*.4;cx.fillStyle=k.hel;cx.beginPath();cx.arc(0,hY,hr,0,7);cx.fill();cx.strokeStyle='rgba(0,0,0,.4)';cx.lineWidth=Math.max(1,u*.07);cx.stroke();
- cx.strokeStyle=k.str;cx.lineWidth=Math.max(1,u*.12);
- if(view==='side'){cx.beginPath();cx.arc(0,hY,hr*.78,Math.PI*1.05,Math.PI*1.95);cx.stroke()}else{cx.beginPath();cx.moveTo(0,hY-hr*.95);cx.lineTo(0,view==='back'?hY+hr*.7:hY-hr*.35);cx.stroke()}
- if(view==='front'){cx.fillStyle='rgba(20,22,26,.55)';ell(0,hY+hr*.25,hr*.6,hr*.42);cx.strokeStyle='#c9cdd2';cx.lineWidth=Math.max(1,u*.07);cx.beginPath();
+ cx.strokeStyle=k.str||'rgba(0,0,0,0)';cx.lineWidth=Math.max(1,u*.12);
+ if(!k.str){}else if(view==='side'){cx.beginPath();cx.arc(0,hY,hr*.78,Math.PI*1.05,Math.PI*1.95);cx.stroke()}else{cx.beginPath();cx.moveTo(0,hY-hr*.95);cx.lineTo(0,view==='back'?hY+hr*.7:hY-hr*.35);cx.stroke()}
+ if(view==='front'){cx.fillStyle=visor?'rgba(10,12,16,.92)':'rgba(20,22,26,.55)';ell(0,hY+hr*.25,hr*.6,hr*.42);cx.strokeStyle=k.mask||'#c9cdd2';cx.lineWidth=Math.max(1,u*.07);cx.beginPath();
   cx.moveTo(-hr*.62,hY+hr*.05);cx.lineTo(hr*.62,hY+hr*.05);cx.moveTo(-hr*.5,hY+hr*.42);cx.lineTo(hr*.5,hY+hr*.42);cx.moveTo(0,hY+hr*.05);cx.lineTo(0,hY+hr*.7);cx.stroke()}
- else if(view==='side'){cx.strokeStyle='#c9cdd2';cx.lineWidth=Math.max(1,u*.08);cx.beginPath();cx.moveTo(dir*hr*.55,hY-hr*.05);cx.lineTo(dir*hr*1.1,hY+hr*.15);cx.lineTo(dir*hr*.75,hY+hr*.75);cx.moveTo(dir*hr*.6,hY+hr*.4);cx.lineTo(dir*hr*1.02,hY+hr*.45);cx.stroke()}
+ else if(view==='side'){cx.strokeStyle=k.mask||'#c9cdd2';cx.lineWidth=Math.max(1,u*.08);cx.beginPath();cx.moveTo(dir*hr*.55,hY-hr*.05);cx.lineTo(dir*hr*1.1,hY+hr*.15);cx.lineTo(dir*hr*.75,hY+hr*.75);cx.moveTo(dir*hr*.6,hY+hr*.4);cx.lineTo(dir*hr*1.02,hY+hr*.45);cx.stroke()}
  cx.fillStyle='rgba(255,255,255,.4)';ell(-hr*.35,hY-hr*.4,hr*.28,hr*.16);
  arm(1);
  /* the ball: tucked by a runner, held up by a quarterback winding up */
