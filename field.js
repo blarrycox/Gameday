@@ -63,7 +63,7 @@ const OFF=[['QB',MID,-5],['RB',MID-2.3,-5],['C',MID,-.6],['LG',MID-2.1,-.8],['RG
 const OLNUM={C:55,LG:64,RG:68,LT:72,RT:77};
 const ELIG=['WR1','SL','WR2','TE','RB'];
 
-let pan=0,cv,cx,dpr=1,Wp=0,Hp=0,s=8,ox=0,camY=0,viewH=60,zf=1,zfx=0,zfy=0,dayT='night';
+let uiCover=0,pan=0,cv,cx,dpr=1,Wp=0,Hp=0,s=8,ox=0,camY=0,viewH=60,zf=1,zfx=0,zfy=0,dayT='night';
 let st=null,raf=0,lastTs=0,hooks={phase(){},done(){}};
 let hold=null;
 
@@ -672,7 +672,7 @@ function camTarget(){
  if(st.empty)return pan>1.7?-25:clamp(st.los-viewH*.5,-17,117-viewH);
  let f=st.los;
  if(st.phase!=='pre'&&st.phase!=='idle'){if(st.ball.state==='air')f=st.ball.y;else if(st.carrier)f=st.carrier.y;}
- const want=(st.phase==='live'||st.phase==='dead')&&(st.carrier||st.ball.state==='air')?f-viewH*.4:st.los-viewH*.36;
+ const want=(st.phase==='live'||st.phase==='dead')&&(st.carrier||st.ball.state==='air')?f-viewH*.4:st.los-viewH*(.36+uiCover*.2);/* the playbook covers the bottom of a phone screen while you call a play */
  if(112-viewH< -12)return 50-viewH/2;
  /* near the goal lines the camera keeps going a few yards so the stands and the band behind the end zone show */
  return clamp(want,-17,117-viewH);
@@ -1095,5 +1095,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

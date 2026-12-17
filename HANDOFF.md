@@ -478,6 +478,11 @@ Built in field.js / app.js / engine.js:
 - **Animation**: runners bounce in time with their stride; receivers leap for the ball (`p.leap`).
 - Checked: screenshots on phone and laptop; formqa ALL OK, devqa no errors, voiceqa ALL OK, rpqa OK, feelqa OK (the dagger step is still occasionally slow to appear; passes on re-run).
 
+### No pause at the snap on phones (Dec 17)
+- **The problem:** on phones the field was resized at the snap (the play-calling layout gave the field 57% of the screen, the in-play layout 80%). Resizing re-centered the camera and redrew the stadium, so there was a visible beat between Hike and the play.
+- **The fix** (index.html phone media query, app.js `onPhase`, field.js `setCover`/`uiCover`): on screens under 600 px wide the field is always 80% tall and never resizes. The playbook / play card panel slides up over the bottom of the field (43% of the game area) while you call a play and slides back down to 20% (play by play) the moment you hike, as one CSS height transition. The Hike/action buttons ride on top of the panel, first-time tips sit higher, and the pre-snap camera lifts the line of scrimmage so nothing is hidden behind the panel. Runs now count as in play from the snap (`handoff`), not from the handoff.
+- Measured: stage height constant at 630 px through the snap, longest frame 17 ms (was a 67 ms hitch plus the jump). devqa, formqa ALL OK, feelqa, tipqa, rpqa, voiceqa OK; presqa no errors on the five sizes it reached.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

@@ -288,8 +288,9 @@ function bindPre(pl,rd){const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
 /* ---------- on-field controls ---------- */
 function acts(html){$('acts').innerHTML=html}
 function onPhase(p){
- if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p))document.body.classList.add('inplay');return}
- if(['pocket','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
+ if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p)){document.body.classList.add('inplay');F.setCover(0)}return}
+ if(['pocket','handoff','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
+ F.setCover(!document.body.classList.contains('inplay')&&matchMedia('(max-width:599px)').matches?.2875:0);
  if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip('run');acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
   $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
  if(p==='pocket'){if(PREF.aim)tip('pocket');acts(`<div class="hint">${PREF.aim?'Drag to aim · let go to throw · flick for a bullet, hold still for touch':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
