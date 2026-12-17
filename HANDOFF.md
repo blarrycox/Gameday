@@ -449,6 +449,13 @@ Built in field.js / app.js / engine.js:
 - Body sizes by position: linemen (OL, DE, DT) about 22% wider with thicker legs and arms; tight ends and linebackers a little bigger; receivers and defensive backs leaner.
 - Some skill players wear dark visors (number divisible by 3) and black arm sleeves (number ending in 1, 5, 9…), so they don't all look the same.
 
+### Graphics 3: big moments (Dec 17)
+- Hits: every tackle or sack throws out a white impact ring with the dust (`rings`, from `burst`); faster tackles make a bigger ring.
+- Touchdowns: fireworks bursting over the stands in the scoring team's color, gold and white, and a quick flash of the team color, on top of the confetti (`fireworks`, `flash`, drawn by `bigFx` after the vignette). These use `Math.random`, not the game's dice, so they never change a play.
+- Passes: the ball's shadow shrinks and fades as the ball climbs.
+- Replays: letterbox bars slide in, a stripe in the offense's color wipes across, the REPLAY tag sits under the top bar.
+- `Field.fxTest(color)` fires the touchdown effects without scoring (for tests and screenshots only).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
