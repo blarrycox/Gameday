@@ -432,6 +432,13 @@ Built in field.js / app.js / engine.js:
 - Not voiced by clips: anything with a player's name (players are made up and change), the field-goal score (the clip says only "The kick is good!").
 - Tested: voiceqa (every clip present; a game loads and plays clips, never the device voice; settings on every size), presqa (lists clips played), devqa, b1qa, tipqa, feelqa, rpqa, halfqa, engine-stress, season-sim, dynasty-sim. I can't hear audio here, so pronunciation of stadium names wasn't checked by ear.
 
+### Player graphics: upright players (Dec 17)
+- Players were round helmets seen from straight above. `drawPlayer` in field.js now draws each one as a small upright figure standing on his spot (feet at his position): helmet with stripe, shoulder pads and jersey with sleeve trim, number, belt, pants, socks, cleats, gloves.
+- Which side you see comes from the direction he faces on screen: moving up the screen shows his back and number, moving down shows the facemask and number on the chest, moving across shows the side (facemask out front). Legs stride across when running sideways and pump when running at you or away; the body leans into the run.
+- Poses carried over: blocking (crouched, hands out), linemen crouched before the snap, reaching for a catch (arms up), quarterback holding the ball up and throwing, stiff arm, ball tucked by the runner, juke/spin. Tackled, sacked and diving players lie on the ground along the way they fell.
+- Players are drawn back to front (farther up the screen first) so nearer players stand in front. Carrier ring is now an oval at his feet; the star (90+ rating) floats over the helmet; receiver number labels sit just under the feet.
+- Drawing only: positions, speeds, catch and tackle rules and every stat are unchanged. Frame time in the headless test browser: median the same as before (50 ms in that software-rendered browser; real phones run much faster).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

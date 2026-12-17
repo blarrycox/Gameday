@@ -766,59 +766,79 @@ function kit(home,t,o){if(home)return {j:t.c,trim:'#fff',hel:t.c,str:'#fff',num:
  const clash=o&&cdist(t.c,o.c)<120;return clash?{j:'#f6f5f1',trim:t.c,hel:'#eef0f2',str:t.c,num:t.c,pant:'#e9e7e1',glove:t.c}:{j:'#f3f2ee',trim:t.c,hel:t.c,str:'#fff',num:t.c,pant:t.c,glove:'#1d1f22'}}
 function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k}
 function ell(x,y,rx,ry){cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);cx.fill()}
+/* players: upright figures seen from a slight angle, standing on their spot (feet at the player's position).
+   Facing away shows the number on the back, facing you shows the facemask, running across shows the side.
+   Drawing only: positions, speeds and tackles are the same as before */
 function drawPlayer(p,k){
- const hop=p.hop||0,px=X(p.x),py=Y(p.y)-hop*s*.9,u=Math.max(7,s*1.28)*(1+hop*.45),sp=hyp(p.vx,p.vy);
+ const hop=p.hop||0,px=X(p.x),py=Y(p.y)-hop*s*.9,u=Math.max(7,s*1.28)*(1+hop*.45)*.92,sp=hyp(p.vx,p.vy);
  const tf=sp>.5?Math.atan2(-p.vy,p.vx):(p.side==='O'?-Math.PI/2:Math.PI/2);
  p.face=p.face==null?tf:angLerp(p.face,tf,Math.min(1,fdt*10));
  p.ph=(p.ph||0)+sp*fdt*1.9;
  const sw=sp>.5?Math.sin(p.ph):0,str=clamp(sp/7,0,1);
- /* on the ground: a tackled ball carrier, a sacked quarterback or a diving tackler lies out along the way he was going */
  const fl=p.fall||p.dive;if(fl){fl.t=Math.min(fl.t+(st.phase==='replay'?fdt*.5:fdt),1)}
  const lie=fl?Math.min(1,fl.t/.3):0;
+ /* which way he shows: screen "up" (math angle +90°) is away from you, so you see his back */
+ let fa=p.face+(p.spinC||0);if(p===st.carrier&&st.spin>0)fa+=(1-st.spin/.5)*Math.PI*2;
+ const ddx=X(p.x+Math.cos(fa))-px,ddy=Y(p.y-Math.sin(fa))-Y(p.y),dl=Math.hypot(ddx,ddy)||1,sy=ddy/dl,sx=ddx/dl,view=sy<-.45?'back':sy>.45?'front':'side',dir=sx>=0?1:-1;
+ /* shadow on the grass */
+ cx.fillStyle='rgba(0,0,0,.24)';ell(px,Y(p.y)+u*.08,u*(.62+lie*.9),u*.24);
  cx.save();cx.translate(px,py);
- cx.fillStyle='rgba(0,0,0,.2)';ell(-u*.42,u*.42+hop*s*.9,u*1.05+lie*u*.5,u*.7);ell(u*.42,u*.42+hop*s*.9,u*1.05+lie*u*.5,u*.7);
- let rot=(fl?fl.a:p.face)+Math.PI/2+(p.spinC||0);if(p===st.carrier&&st.spin>0)rot+=(1-st.spin/.5)*Math.PI*2;
- cx.rotate(rot);
- const lw=Math.max(1.5,u*.26);cx.lineCap='round';
- /* legs: thighs and cleats swing through a stride; on the ground they stretch out behind */
- {const a=lie?0:str*u*.62,fy=[-a*sw,a*sw],ly=u*.12+lie*u*1.25;cx.strokeStyle=k.pant;cx.lineWidth=lw;
-  for(const [i,sx] of [[0,-1],[1,1]]){const hx=sx*u*.3,fx2=sx*u*(.32+lie*.08),fy2=ly+fy[i];cx.beginPath();cx.moveTo(hx,u*.1);cx.lineTo(fx2,fy2);cx.stroke();cx.fillStyle='#14171a';ell(fx2,fy2+u*.06,u*.16,u*.22)}}
- /* arms: pump with the stride; reach up to catch, punch forward to block, shove on a stiff arm, wind up and throw */
+ if(lie){const fd=Math.cos(fl.a)>=0?1:-1;cx.translate(0,-u*.15*lie);cx.rotate(fd*Math.PI/2*lie)}
+ else if(str>.2)cx.rotate(dir*(view==='side'?.16:.05)*str);
+ cx.lineCap='round';cx.lineJoin='round';
  const qbBall=p===st.qb&&st.play&&st.play.k==='pass'&&st.ball&&st.ball.state==='held'&&st.ball.by===p&&!st.carrier&&st.phase==='live';
  const carry=!fl&&!(st.cele&&st.cele.ball&&st.cele.who===p)&&(p===st.carrier||(st.ball&&st.ball.state==='held'&&st.ball.by===p&&st.phase!=='pre'));
- const blk=p.lock||(p.dl&&p.engaged>st.t)||(p.ol&&st.phase==='live'&&st.t>.2&&!st.carrier);
- let hands;
- if(lie)hands=[[-u*.55,-u*1.45],[u*.55,-u*1.45]];
- else if(p.reach>0)hands=[[-u*.6,-u*1.35],[u*.6,-u*1.35]];
- else if(blk)hands=[[-u*.42,-u*1.05],[u*.42,-u*1.05]];
- else if(p.throwT>0){const t2=1-p.throwT/.3;hands=[[-u*.55,-u*.75],[u*(.85-.45*t2),u*(.45-1.75*t2)]]}
- else if(qbBall)hands=[[-u*.6,-u*.7],[u*.8,u*.38]];
- else if(p===st.carrier&&st.stiff>0)hands=[[-u*.85,-u*1.45],[u*.75,-u*.25]];
- else{const ar=str*u*.5;hands=[[-u*.88,ar*sw+u*.05],[u*.88,-ar*sw+u*.05]];if(carry)hands[1]=[u*.7,-u*.28]}
- cx.lineWidth=Math.max(1.5,u*.3);
- for(const [i,sx] of [[0,-1],[1,1]]){const [hx,hy]=hands[i];cx.strokeStyle=k.j;cx.beginPath();cx.moveTo(sx*u*.78,-lie*u*.35);cx.lineTo(hx,hy-lie*u*.35);cx.stroke();cx.fillStyle=k.glove;ell(hx,hy-lie*u*.35,u*.16,u*.16)}
- /* shoulder pads and jersey */
- const rx=u*(.98-lie*.3),ry=u*(.56+lie*.5),oy=u*.05-lie*u*.35;
- cx.beginPath();cx.ellipse(0,oy,rx,ry,0,0,7);cx.save();cx.strokeStyle='rgba(0,0,0,.5)';cx.lineWidth=Math.max(1.5,u*.26);cx.stroke();cx.restore();cx.fillStyle=k.j;cx.fill();cx.strokeStyle=k.trim;cx.lineWidth=Math.max(1,u*.1);cx.stroke();
- /* the number across the back of the shoulders, kept upright */
- if(u>=9&&p.num&&!lie){cx.save();cx.translate(0,u*.36);let rr=rot%(Math.PI*2);if(rr<0)rr+=Math.PI*2;if(rr>Math.PI/2&&rr<Math.PI*1.5)cx.rotate(Math.PI);cx.font=`italic 800 ${Math.round(u*.54)}px ${CF}`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=k.num;cx.fillText(p.num,0,0);cx.restore()}
- /* helmet: shell, stripe, facemask cage, shine */
- const hy0=-u*.36-lie*u*1.05;
- cx.rotate(-rot);cx.translate(0,0);cx.rotate(rot);
- cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(0,hy0+u*.4,u*.5,0,7);cx.fill();
- cx.fillStyle=k.hel;cx.beginPath();cx.arc(0,hy0-u*.05,u*.5,0,7);cx.fill();
- cx.fillStyle=k.str;cx.fillRect(-u*.07,hy0-u*.52,u*.14,u*.9);
- cx.strokeStyle='#c9cdd2';cx.lineWidth=Math.max(1,u*.1);cx.beginPath();cx.arc(0,hy0-u*.05,u*.58,-2.4,-.74);cx.stroke();
- cx.lineWidth=Math.max(1,u*.07);cx.beginPath();cx.moveTo(-u*.22,hy0-u*.58);cx.lineTo(-u*.2,hy0-u*.42);cx.moveTo(u*.22,hy0-u*.58);cx.lineTo(u*.2,hy0-u*.42);cx.moveTo(-u*.36,hy0-u*.5);cx.lineTo(u*.36,hy0-u*.5);cx.stroke();
- cx.fillStyle='rgba(255,255,255,.38)';ell(-u*.17,hy0+u*.14,u*.16,u*.1);
- /* the ball: tucked by a runner, held high by a quarterback winding up */
- if(carry){cx.fillStyle='#7d4a22';if(qbBall||p.throwT>0){const [hx,hy]=hands[1];ell(hx,hy-u*.12,u*.3,u*.2)}else ell(u*.75,-u*.25,u*.3,u*.2)}
+ const blk=!lie&&(p.lock||(p.dl&&p.engaged>st.t)||(p.ol&&st.phase==='live'&&st.t>.2&&!st.carrier));
+ const crouch=st.phase==='pre'&&(p.ol||p.dl)?.16:blk?.1:0,hipY=-u*(1.02-crouch),shY=-u*(1.82-crouch*1.4),hY=-u*(2.22-crouch*1.4);
+ /* legs: pants to the knee, socks and cleats; they stride across when he runs sideways, pump up and down when he runs at you or away */
+ const lw=Math.max(1.6,u*.3),a=str*u*.5;
+ for(const [i,sx2] of [[0,-1],[1,1]]){const ph=i?-sw:sw;
+  let fx2=sx2*u*.2,fy2=0;if(view==='side'){fx2=sx2*u*.08+ph*a*dir}else fy2=-Math.max(0,ph)*a*.55;
+  const kx=(sx2*u*.2+fx2)/2+(view==='side'?dir*u*.06*str:0),ky=(hipY+fy2)/2;
+  cx.strokeStyle=k.pant;cx.lineWidth=lw;cx.beginPath();cx.moveTo(sx2*u*.19,hipY);cx.lineTo(kx,ky);cx.stroke();
+  cx.strokeStyle=k.sock||k.j;cx.lineWidth=lw*.8;cx.beginPath();cx.moveTo(kx,ky);cx.lineTo(fx2,fy2-u*.08);cx.stroke();
+  cx.fillStyle='#14171a';ell(fx2+(view==='side'?dir*u*.06:0),fy2,u*(view==='side'?.17:.13),u*.08)}
+ /* arms (drawn behind or in front of the body by pose) */
+ let hands;const shx=u*.5;
+ if(lie)hands=[[-u*.55,shY-u*.5],[u*.55,shY-u*.5]];
+ else if(p.reach>0)hands=[[-u*.32,hY-u*.55],[u*.32,hY-u*.55]];
+ else if(blk)hands=view==='side'?[[dir*u*.72,shY+u*.18],[dir*u*.78,shY+u*.32]]:[[-u*.28,shY+u*.3],[u*.28,shY+u*.3]];
+ else if(p.throwT>0){const t2=1-p.throwT/.3;hands=[[-dir*u*.45,shY+u*.35],[dir*u*(-.45+1.1*t2),hY-u*(.35-.4*t2)]]}
+ else if(qbBall)hands=[[-dir*u*.2,shY+u*.35],[dir*u*.25,hY+u*.05]];
+ else if(p===st.carrier&&st.stiff>0)hands=[[dir*u*1.0,shY-u*.05],[-dir*u*.2,shY+u*.45]];
+ else{const ar=str*u*.38;hands=view==='side'?[[-dir*ar*sw,shY+u*.62],[dir*ar*sw,shY+u*.62]]:[[-u*.62,shY+u*.62-ar*sw*.4],[u*.62,shY+u*.62+ar*sw*.4]];
+  if(carry)hands[view==='side'?1:1]=[(view==='side'?dir:1)*u*.3,shY+u*.42]}
+ const arm=(i)=>{const sx2=i?1:-1,[hx,hy]=hands[i];cx.strokeStyle=k.j;cx.lineWidth=Math.max(1.5,u*.27);cx.beginPath();cx.moveTo(sx2*shx*.85,shY+u*.1);cx.lineTo(hx,hy);cx.stroke();cx.fillStyle=k.glove;ell(hx,hy,u*.13,u*.13)};
+ arm(0);
+ /* jersey: shoulder pads up top, tapering to the waist, trim on the sleeves */
+ cx.fillStyle=k.j;cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=Math.max(1,u*.08);
+ const w0=view==='side'?.36:.5;
+ cx.beginPath();cx.moveTo(-u*w0*.78,hipY+u*.06);cx.lineTo(-u*w0*1.12,shY+u*.08);cx.quadraticCurveTo(-u*w0*1.15,shY-u*.16,-u*w0*.5,shY-u*.14);
+ cx.lineTo(u*w0*.5,shY-u*.14);cx.quadraticCurveTo(u*w0*1.15,shY-u*.16,u*w0*1.12,shY+u*.08);cx.lineTo(u*w0*.78,hipY+u*.06);cx.closePath();cx.fill();cx.stroke();
+ cx.strokeStyle=k.trim;cx.lineWidth=Math.max(1,u*.09);
+ if(view!=='side'){cx.beginPath();cx.moveTo(-u*w0*1.1,shY+u*.18);cx.lineTo(-u*w0*.95,shY+u*.02);cx.moveTo(u*w0*1.1,shY+u*.18);cx.lineTo(u*w0*.95,shY+u*.02);cx.stroke()}
+ /* belt line */
+ cx.fillStyle=k.pant;cx.fillRect(-u*w0*.8,hipY-u*.02,u*w0*1.6,u*.14);
+ /* number on the back (or the chest), big enough to read on a laptop */
+ if(u>=7&&p.num&&!lie&&view!=='side'){cx.font=`italic 800 ${Math.max(6,Math.round(u*(view==='back'?.56:.44)))}px ${CF}`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=k.num;cx.fillText(p.num,0,(shY+hipY)/2+u*.04)}
+ /* helmet: shell with a center stripe, facemask on the side he faces, a shine */
+ const hr=u*.4;cx.fillStyle=k.hel;cx.beginPath();cx.arc(0,hY,hr,0,7);cx.fill();cx.strokeStyle='rgba(0,0,0,.4)';cx.lineWidth=Math.max(1,u*.07);cx.stroke();
+ cx.strokeStyle=k.str;cx.lineWidth=Math.max(1,u*.12);
+ if(view==='side'){cx.beginPath();cx.arc(0,hY,hr*.78,Math.PI*1.05,Math.PI*1.95);cx.stroke()}else{cx.beginPath();cx.moveTo(0,hY-hr*.95);cx.lineTo(0,view==='back'?hY+hr*.7:hY-hr*.35);cx.stroke()}
+ if(view==='front'){cx.fillStyle='rgba(20,22,26,.55)';ell(0,hY+hr*.25,hr*.6,hr*.42);cx.strokeStyle='#c9cdd2';cx.lineWidth=Math.max(1,u*.07);cx.beginPath();
+  cx.moveTo(-hr*.62,hY+hr*.05);cx.lineTo(hr*.62,hY+hr*.05);cx.moveTo(-hr*.5,hY+hr*.42);cx.lineTo(hr*.5,hY+hr*.42);cx.moveTo(0,hY+hr*.05);cx.lineTo(0,hY+hr*.7);cx.stroke()}
+ else if(view==='side'){cx.strokeStyle='#c9cdd2';cx.lineWidth=Math.max(1,u*.08);cx.beginPath();cx.moveTo(dir*hr*.55,hY-hr*.05);cx.lineTo(dir*hr*1.1,hY+hr*.15);cx.lineTo(dir*hr*.75,hY+hr*.75);cx.moveTo(dir*hr*.6,hY+hr*.4);cx.lineTo(dir*hr*1.02,hY+hr*.45);cx.stroke()}
+ cx.fillStyle='rgba(255,255,255,.4)';ell(-hr*.35,hY-hr*.4,hr*.28,hr*.16);
+ arm(1);
+ /* the ball: tucked by a runner, held up by a quarterback winding up */
+ if(carry){cx.fillStyle='#7d4a22';const [hx,hy]=hands[1];ell(hx,hy-((qbBall||p.throwT>0)?u*.12:0),u*.24,u*.15);cx.strokeStyle='#fff';cx.lineWidth=1;cx.beginPath();cx.moveTo(hx-u*.08,hy-((qbBall||p.throwT>0)?u*.12:0));cx.lineTo(hx+u*.08,hy-((qbBall||p.throwT>0)?u*.12:0));cx.stroke()}
  cx.restore();
- if(p===st.carrier&&!fl){cx.strokeStyle='#ffd21f';cx.lineWidth=2;cx.beginPath();cx.arc(px,py,u*1.45,0,7);cx.stroke()}
- if(p.o>=90&&u>=8){const r0=u*.42,sx=px,sy=py-u*1.55;cx.fillStyle='#ffd21f';cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r0*.45:r0;cx.lineTo(sx+Math.cos(a)*rr,sy+Math.sin(a)*rr)}cx.closePath();cx.stroke();cx.fill()}
+ const fy0=Y(p.y);
+ if(p===st.carrier&&!fl){cx.strokeStyle='#ffd21f';cx.lineWidth=2;cx.beginPath();cx.ellipse(px,fy0,u*1.05,u*.42,0,0,7);cx.stroke()}
+ if(p.o>=90&&u>=8){const r0=u*.38,sx3=px,sy3=py-u*2.95;cx.fillStyle='#ffd21f';cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<10;i++){const a2=-Math.PI/2+i*Math.PI/5,rr=i%2?r0*.45:r0;cx.lineTo(sx3+Math.cos(a2)*rr,sy3+Math.sin(a2)*rr)}cx.closePath();cx.stroke();cx.fill()}
  if(u>=7&&p.side==='O'&&p.route!==undefined&&ELIG.includes(p.pos)&&(st.phase==='pre'||(st.phase==='live'&&!st.carrier&&st.ball.state==='held'))){
   cx.font=`700 ${Math.max(12,Math.round(u*.95))}px ${CF}`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.6)';
-  cx.strokeText(p.num,px,py+u*1.6);cx.fillStyle='#fff';cx.fillText(p.num,px,py+u*1.6)}
+  cx.strokeText(p.num,px,fy0+u*1.05);cx.fillStyle='#fff';cx.fillText(p.num,px,fy0+u*1.05)}
 }
 function para(x,y,w,h,fill){const sk=h*.3;cx.fillStyle=fill;cx.beginPath();cx.moveTo(x+sk,y);cx.lineTo(x+w+sk,y);cx.lineTo(x+w,y+h);cx.lineTo(x,y+h);cx.closePath();cx.fill()}
 function draw(){
@@ -871,8 +891,8 @@ function draw(){
   cx.font=`italic 800 ${Math.round(clamp(s*1.6,13,20))}px ${CF}`;cx.textAlign='center';cx.textBaseline='bottom';cx.fillStyle='#5ee0ff';cx.fillText(st.retDir?(st.retDir>0?'WALL →':'← WALL'):'WALL',X(wx),y-s*.6);cx.restore()}
  if(st.phase==='pre'&&st.mread&&st.mread.who){const w=st.mread.who,pu=1+.12*Math.sin(performance.now()/160);cx.strokeStyle='#ff4a3d';cx.lineWidth=Math.max(2.5,s*.3);cx.beginPath();cx.arc(X(w.x),Y(w.y),s*1.7*pu,0,7);cx.stroke()}
  const ok=kit(st.info.off.home,oT,dT),dk=kit(st.info.def.home,dT,oT);
- for(const p of st.D)drawPlayer(p,dk);
- for(const p of st.O)drawPlayer(p,ok);
+ /* back to front, so nearer players stand in front of farther ones */
+ for(const [p,k] of [...st.D.map(p=>[p,dk]),...st.O.map(p=>[p,ok])].sort((x,y)=>Y(x[0].y)-Y(y[0].y)))drawPlayer(p,k);
  if(st.ctl&&st.mode!=='ret'&&(st.phase==='live'||st.phase==='pre')){const d=st.ctl,px=X(d.x),py=Y(d.y);cx.strokeStyle='#5ee0ff';cx.lineWidth=Math.max(2.5,s*.3);cx.beginPath();cx.arc(px,py,s*1.6,0,7);cx.stroke();
   cx.font=`italic 800 ${Math.round(clamp(s*1.3,12,17))}px ${CF}`;cx.textAlign='center';cx.textBaseline='bottom';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.7)';cx.strokeText('YOU',px,py-s*1.8);cx.fillStyle='#5ee0ff';cx.fillText('YOU',px,py-s*1.8);
   if(st.ctlT&&st.phase==='live'){cx.strokeStyle='rgba(94,224,255,.6)';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(px,py);cx.lineTo(X(st.ctlT.x),Y(st.ctlT.y));cx.stroke()}}
