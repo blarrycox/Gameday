@@ -462,6 +462,14 @@ Built in field.js / app.js / engine.js:
 - Switching hub sections (Home / League / Legacy…) slides the new page up into place (`tabIn`; off with reduced motion). It doesn't animate on every refresh.
 - Tested: devqa, dynqa, dyn2qa, voteqa plus screenshots of menu, new season, hub, Top 25 on phone and laptop.
 
+### Gameplay feel: faster passes, steering, moves, receivers fight for the ball (Dec 17)
+- **Faster ball** (field.js `arcFor`, `throwTo`): short throws 32 yd/s (was 25), deep floor 22.5 (was 17.5), bullets up to 40. Deep-ball slow motion as it comes down is lighter (.82 speed, was .62).
+- **Defenders break on the ball a beat sooner** (.15 s after the throw, within 10 yds) so the faster ball doesn't make passing too easy; deflection reach .7/.8.
+- **Receivers attack the ball**: the target is picked early (20% of the flight, within 5 yds of the spot), and from 30% of the flight he breaks off his route and works to the ball, then leaps for it (`p.leap` -> `hop`). Contested short throws are now a fight: breakup chance .55 minus hands and the receiver-vs-defender rating edge, and a win shows CONTESTED CATCH.
+- **Steering** (`runCarrier`, `st.steerPt`): with a finger down the runner runs toward your finger in both directions (cut back, give ground, stop near it), turning fast but smoothly. Keyboard and the CPU still use the old sideways steering (`st.steer`).
+- **Moves are reliable** (`moveMark`): juke, spin and stiff arm are aimed at the closest unblocked defender in front within about 3 yards. Timed right, that defender always misses; too early, the move is wasted. Juke goes the way you're steering. No dice for your moves; the CPU's own jukes keep the old odds.
+- Balance: off5 cmp ~54-57%, INT ~7.5-9%; drive.js mix 2.48 pts/drive (was 2.30, within noise); returns unchanged (ko 21, punt 9.8). Scratch test: 187 of 187 timed jukes beat their man.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
