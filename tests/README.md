@@ -28,3 +28,5 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 Screenshots go to `tests/out/` (ignored by git). Every script prints page errors at the end: `[]` means none.
 Optional env vars: `GAMEDAY_URL`, `CHROME_PATH`, `GAMEDAY_OUT`, `FONTS_DIR` (see `tests/browser/common.py`).
 Some tests remove pop-up "moments" before clicking; if one fails waiting for `#hSim`, rerun it once — a new moment card can cover the button.
+
+- `python3 tests/records/srec.py ala,lsu,...` — re-reads real school records from Wikipedia (school leader page + holder's article must agree). Slow on purpose (Wikipedia rate limit). See HANDOFF, School records.

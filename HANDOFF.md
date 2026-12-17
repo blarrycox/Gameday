@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 17, 2026 (TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
+Last updated: Dec 17, 2026 (real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
 
 ---
 
@@ -488,7 +488,16 @@ Built in field.js / app.js / engine.js:
 - Seeded with real marks only where one of that school's players holds a national or conference record in `World.REC` (e.g. LSU passing: Joe Burrow 5,671 / 60; Alabama rushing: Derrick Henry 2,219). Every other school mark is empty until a player in your league sets it (quietly, not "broken"), then it's broken like any other record. Career school marks count only seasons at that school.
 - Legacy points for breaking a school record: season +4, career +6, single game +2. Only your own school's breaks go into the record log and "Records broken this season" (otherwise the log floods).
 - Record book (Legacy → Record book): a "your school" chip first, plus an "Another school…" picker for any school.
-- **Not done yet: real school records for every school.** That needs each school's record book, checked against at least two sources (the owner's rule for all record numbers going forward).
+- **Real school records (Dec 17, later):** `World.SREC` in world.js holds real offensive school records (season and career passing/rushing/receiving yards and TD; no defense, by the owner's choice) for 89 schools: all 67 power-conference schools plus Notre Dame, and 22 Group of 5 schools that hold conference or national records. 792 numbers.
+  - How each was checked: source 1 is the school's Wikipedia "<team> football statistical leaders" page (built from the school's official record book, current through the 2026 regular season); source 2 is the record holder's own Wikipedia article (stat tables usually from a different database). A number went in only if both show it. Scripts: `tests/records/srec.py <ids>` (needs a `teams.json` of id→{n,m,conf} beside it; writes `srec_out.json`) and `confcheck.py`. They fetch `https://en.wikipedia.org/wiki/Special:Export/<title>` slowly, about one page every 2 s, or Wikipedia answers 429).
+  - 190 school numbers did not pass (mostly because the holder's article has no stat table, e.g. Andrew Luck 37 TD 2011, Will Rogers 94 career TD). Those slots stay empty until your league sets them; a later pass can confirm them with a web search each.
+  - School books count bowl games the way each school does, so a few school marks are higher than the NCAA's national figure (Oklahoma State: Barry Sanders 2,850 and 42 vs NCAA 2,628 and 37; Wisconsin: Ron Dayne 7,125 vs 6,397). That's real and intended.
+  - `sbook` re-merges when `SREC` changes (`r.sv`), and `rbook` resyncs the national/conference copy in old saves when `World.REC` changes (`B.recV`): real marks are refreshed or removed, marks set in your league stay.
+- **Conference and national records re-checked (Dec 17):** all 106 offensive entries in `World.REC` were checked against two sources (holder's Wikipedia article plus the school leader page, or news/official-site search results).
+  - Fixed: Derek Carr's MWC season passing record is 5,082 (Fresno State official site and Wikipedia agree; cfbstats says 5,083). The school name "Pitt" was changed to "Pittsburgh" (it never matched the game's school, so Pickett's and Conner's ACC marks were missing from Pittsburgh's school book).
+  - Removed for now (only one source, or sources disagree), so your league sets them: MWC career pass TD (Max Hall 94), Pac-12 season rushing (Marcus Allen 2,342), Pac-12 career receiving yards (Troy Walters 3,986 vs Stanford's 4,047), Sun Belt career receiving yards (Sam Pinckney 3,691) and TD (Eric Thomas 29), MAC season receiving TD (Randy Moss 25), Big 12 career rushing TD (Benson / Ricky Williams 64).
+  - Conference and national marks use the NCAA count (no bowl games before 2002); school marks use the school's own count.
+  - sports-reference.com blocks automated reading (Cloudflare), so it can only show up through search results. The Gameday cloud environment now allows en.wikipedia.org and www.sports-reference.com.
 - Save size: about +15% after 10 seasons (1.6 MB → 1.8 MB raw JSON; cloud saves are compressed).
 
 ### New announcer voice: play-by-play (Dec 17)

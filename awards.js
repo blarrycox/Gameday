@@ -102,12 +102,20 @@ const RGK={py:'Passing yards',ptd:'Passing TD',ry:'Rushing yards',recy:'Receivin
 const RPTS={NAT:{s:30,c:40,g:15},CONF:{s:10,c:15},SCH:{s:4,c:6,g:2}},rpt=(sc,t)=>(sc==='NAT'?RPTS.NAT:/^S:/.test(sc)?RPTS.SCH:RPTS.CONF)[t]||0;
 const RT={s:'single-season',c:'career',g:'single-game'};
 function rbook(L){const B=book(L);if(!B.rec){B.rec={};for(const [sc,o] of Object.entries(window.World.REC)){const r=B.rec[sc]={};for(const t of ['s','c','g'])if(o[t]){r[t]={};for(const [k,e] of Object.entries(o[t]))if(e)r[t][k]={v:e[0],nm:e[1],sch:e[2],y:e[3],real:1}}}}
+ /* the real-record table was corrected since this save copied it: refresh every mark still held by its real holder (league marks stay) */
+ const rv=JSON.stringify(window.World.REC).length;if(B.recV!==rv){for(const [sc,o] of Object.entries(window.World.REC)){const r=B.rec[sc]||(B.rec[sc]={});for(const t of ['s','c','g']){if(!o[t])continue;r[t]=r[t]||{};
+  for(const [k,e] of Object.entries(o[t])){const c=r[t][k];if(c&&!c.real)continue;if(e)r[t][k]={v:e[0],nm:e[1],sch:e[2],y:e[3],real:1};else delete r[t][k]}}}
+  for(const sc in B.rec)if(sc.startsWith('S:'))delete B.rec[sc].sv;B.recV=rv}
  B.recLog=B.recLog||[];return B.rec}
 const scName=sc=>sc==='NAT'?'FBS':/^S:/.test(sc)?(F.byId[sc.slice(2)]||{n:'school'}).n:F.confs[sc].n;
 /* school records: every school keeps its own book. Seeded with the real national or conference marks a school's own player holds;
    every other mark is set in your league, then broken like the others. */
-function sbook(L,tid){const R=rbook(L),k='S:'+tid;if(R[k])return R[k];const r=R[k]={s:{},c:{},g:{}},n=F.byId[tid]&&F.byId[tid].n;
+function sbook(L,tid){const R=rbook(L),k='S:'+tid,sr=window.World.SREC&&window.World.SREC[tid],sv=sr?JSON.stringify(sr).length:0;if(R[k]&&R[k].sv===sv)return R[k];
+ /* new book, or the real-record table changed since this save made it: (re)merge real marks; a league mark that already beat one stays */
+ const r=R[k]||(R[k]={s:{},c:{},g:{}}),n=F.byId[tid]&&F.byId[tid].n;r.sv=sv;
+ for(const t of ['s','c','g'])for(const kk in r[t]||{})if(r[t][kk].real)delete r[t][kk];
  for(const o of Object.values(window.World.REC))for(const t of ['s','c','g'])for(const [kk,e] of Object.entries(o[t]||{}))if(e&&e[2]===n&&(!r[t][kk]||e[0]>r[t][kk].v))r[t][kk]={v:e[0],nm:e[1],sch:e[2],y:e[3],real:1};
+ if(sr)for(const t of ['s','c'])for(const [kk,e] of Object.entries(sr[t]||{}))if(e&&(!r[t][kk]||e[0]>r[t][kk].v))r[t][kk]={v:e[0],nm:e[1],sch:n,y:e[2],real:1};
  return r}
 function recTxt(x){return `${x.nm} broke the ${scName(x.sc)} ${RT[x.t]} ${RKEYS[x.k].toLowerCase()} record: ${x.v.toLocaleString('en-US')} (old mark ${x.old.v.toLocaleString('en-US')}, ${x.old.nm}${x.old.y?', '+x.old.y:''})`}
 function recCheck(L,g,G){const R=rbook(L),B=L.rb,s=L.s;
