@@ -491,6 +491,10 @@ Built in field.js / app.js / engine.js:
 - **Not done yet: real school records for every school.** That needs each school's record book, checked against at least two sources (the owner's rule for all record numbers going forward).
 - Save size: about +15% after 10 seasons (1.6 MB → 1.8 MB raw JSON; cloud saves are compressed).
 
+### New announcer voice: play-by-play (Dec 17)
+- The 42 play-by-play clips in `voice/pbp/` were re-recorded in the owner's pick (sample 1): Chatterbox TTS with a Kokoro am_eric reference, more excited on lines ending in "!" (exaggeration .85, else .55), trimmed and loudness-normalized, 24 kHz mono 40 kbps. Script: scratchpad `cb/genfull.py` (resumable; skips clips already made).
+- The stadium announcer (`voice/pa/`, 428 lines) is being re-recorded the same way with a deeper reference voice plus the stadium echo; until it's in, the old stadium clips play.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
