@@ -79,7 +79,8 @@ function resize(){
  const r=cv.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;
  Wp=r.width;Hp=r.height;dpr=Math.min(window.devicePixelRatio||1,Math.min(Wp,Hp)<600?2:2.5);
  cv.width=Math.round(Wp*dpr);cv.height=Math.round(Hp*dpr);
- s=Math.min(Wp/(W+2),Hp/40);ox=(Wp-W*s)/2;viewH=Hp/s;
+ /* wider screens pull back to show the sidelines and both benches; phones stay tight so players stay big */
+ const mg=Wp>=700?12:Wp>=560?6:2;s=Math.min(Wp/(W+mg),Hp/40);ox=(Wp-W*s)/2;viewH=Hp/s;
  if(st)camY=camTarget();
 }
 const X=x=>ox+x*s, Y=y=>Hp-(y-camY)*s;
@@ -703,7 +704,7 @@ function fieldCache(){
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  const fx=x=>ox+x*s,fy=y=>(T-y)*s,left=fx(-6),right=fx(W+6);
  g.fillStyle='#0f1418';g.fillRect(0,0,Wp,H);
- if(left>s){for(let y=B;y<T;y+=.95){const sec=Math.floor((y+100)/12)%2;for(const side of[-1,1]){for(let i=0;i<60;i++){const x=side<0?-6.6-i*.95:W+6.6+i*.95,px=fx(x);if(px<-s||px>Wp+s)break;
+ if(left>s){for(let y=B;y<T;y+=.95){const sec=Math.floor((y+100)/12)%2;if(((y+100)%12+12)%12<1.1)continue;for(const side of[-1,1]){for(let i=0;i<60;i++){const x=side<0?-6.6-i*.95:W+6.6+i*.95,px=fx(x);if(px<-s||px>Wp+s)break;
    dots.push({x,y,c:fan(),a:sec?.55:.42})}}}}
  const TURF={blue:['#2552bd','#1f46a4','#2d5fd2','#2753bb'],teal:['#0f7d7c','#0c6b6a','#15908e','#117f7e'],gray:['#686c71','#5c6065','#777b80','#6a6e73']}[look];
  g.fillStyle=TURF?TURF[1]:'#255a2f';g.fillRect(left,0,right-left,H);
@@ -716,8 +717,19 @@ function fieldCache(){
   g.fillStyle=hm.c;g.fillRect(0,fy(w1),Wp,(w1-w0)*s);g.fillStyle='rgba(255,255,255,.75)';g.fillRect(0,fy(w1)+((w1-w0)*s)*.42,Wp,Math.max(1,s*.12));
   crowdRow(c0,c1)}
  g.fillStyle=TURF?TURF[1]:'#255a2f';g.fillRect(left,fy(112),right-left,(112-110)*s+1);g.fillRect(left,fy(-10),right-left,(-10+12)*s);
- g.fillStyle=hexA(hm.c,.6);g.fillRect(fx(-5.2),fy(72),3.4*s,44*s);g.fillStyle=hexA(aw.c,.6);g.fillRect(fx(W+1.8),fy(72),3.4*s,44*s);
  for(let y=-10;y<110;y+=5){g.fillStyle=TURF?(Math.floor((y+10)/5)%2?TURF[dayT==='day'?2:0]:TURF[dayT==='day'?3:1]):(Math.floor((y+10)/5)%2)?(dayT==='day'?'#2f7d38':'#25672f'):(dayT==='day'?'#378a41':'#2c7638');g.fillRect(fx(0),fy(y+5),W*s,5*s)}
+ /* cross-mowing: faint stripes the other way, so the grass reads as a checkerboard like a real game-day field */
+ if(!TURF){for(let x=0;x<W;x+=W/8){if(Math.round(x/(W/8))%2)continue;g.fillStyle=dayT==='day'?'rgba(255,255,255,.035)':'rgba(255,255,255,.025)';g.fillRect(fx(x),fy(110),W/8*s,120*s)}}
+ /* the padded wall in front of the side stands, and each team's bench area: a white box with players standing in it */
+ if(ox>2.5*s){for(const [x0,t] of [[-6.6,hm],[W+5.9,aw]]){g.fillStyle='#0f1418';g.fillRect(fx(x0),fy(T),.7*s,(T-B)*s);g.fillStyle=t===hm?hm.c:hm.c;g.fillRect(fx(x0)+.12*s,fy(T),.46*s,(T-B)*s)}
+  const bench=(bx,t,kit0)=>{g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=Math.max(1,s*.12);g.setLineDash([s*.6,s*.4]);g.strokeRect(fx(bx),fy(75),3.4*s,50*s);g.setLineDash([]);
+   let sd=t.id.length*31;const RR=()=>(sd=(sd*16807)%2147483647)/2147483647;
+   /* players on the sideline: small standing figures (jersey, helmet with a stripe), a few coaches in dark polos */
+   const pl=[];for(let i=0;i<34;i++)pl.push([bx+.5+RR()*2.4,27+RR()*46,i<3]);pl.sort((a,b)=>b[1]-a[1]);
+   for(const [x,y,coach] of pl){const px=fx(x),py=fy(y);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(px,py+s*.05,s*.42,s*.16,0,0,7);g.fill();
+    g.fillStyle=coach?'#2a2f35':kit0;g.fillRect(px-s*.3,py-s*.95,s*.6,s*.95);g.fillStyle=coach?'#e9e3d6':t.c;g.beginPath();g.arc(px,py-s*1.2,s*.3,0,7);g.fill();
+    if(!coach){g.fillStyle='rgba(255,255,255,.8)';g.fillRect(px-s*.04,py-s*1.5,s*.08,s*.5)}}};
+  bench(-5.2,hm,hm.c);bench(W+1.8,aw,'#f3f2ee')}
  const N=Math.min(9000,Math.round(W*120));for(let i=0;i<N;i++){g.fillStyle=R()<.5?'rgba(255,255,255,.04)':'rgba(0,0,0,.06)';g.fillRect(fx(R()*W),fy(-10+R()*120),Math.max(1,s*.16),Math.max(1,s*.45))}
  const ez=(y0,t)=>{g.fillStyle=t.c;g.fillRect(fx(0),fy(y0+10),W*s,10*s);
   if(look==='check'){const q=W/16;g.fillStyle='#f4f1ea';for(let i=0;i<16;i++)for(let j=0;j<3;j++)if((i+j)%2)g.fillRect(fx(i*q),fy(y0+10-j*10/3),q*s+.5,10/3*s+.5)}
@@ -735,6 +747,10 @@ function fieldCache(){
  for(let y=look==='five'?5:10;y<100;y+=look==='five'?5:10){const n=String(y>50?100-y:y),f5=y%10!==0;if(f5)g.font=`700 ${Math.round(s*1.6)}px "Archivo Narrow", ${CF}`;
   for(const [x,r] of [[8,-Math.PI/2],[W-8,Math.PI/2]]){g.save();g.translate(fx(x),fy(y));g.rotate(r);g.fillText(n,0,0);g.restore()}
   if(f5)g.font=`700 ${Math.round(s*2.3)}px "Archivo Narrow", ${CF}`}
+ /* arrows beside the yard numbers point to the nearer goal line */
+ g.fillStyle='rgba(255,255,255,.85)';for(let y=10;y<100;y+=10){if(y===50)continue;const d=y<50?-1:1;for(const x of[8,W-8]){const ax=fx(x),ay=fy(y+d*2.5);g.beginPath();g.moveTo(ax,ay-d*s*.6);g.lineTo(ax-s*.36,ay+d*s*.05);g.lineTo(ax+s*.36,ay+d*s*.05);g.closePath();g.fill()}}
+ /* orange pylons at the four corners of each end zone */
+ for(const y of[0,10,100,110].map(v=>v===10?-10:v===110?110:v))for(const x of[0,W]){g.fillStyle='#ff7a1a';g.fillRect(fx(x)-s*.3,fy(y)-s*.3,s*.6,s*.6);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.strokeRect(fx(x)-s*.3,fy(y)-s*.3,s*.6,s*.6)}
  g.save();g.globalAlpha=.55;g.beginPath();g.arc(fx(MID),fy(50),s*3.4,0,7);g.fillStyle=hm.c;g.fill();g.lineWidth=s*.4;g.strokeStyle='#fff';g.stroke();
  g.font=`italic 800 ${Math.round(s*(hm.ab.length>3?1.9:2.5))}px ${CF}`;g.fillStyle='#fff';g.fillText(hm.ab,fx(MID),fy(50)+s*.15);g.restore();
  for(const [yb,dir] of [[110,1],[-10,-1]]){g.strokeStyle='#f2c230';g.lineWidth=Math.max(2,s*.35);g.beginPath();g.moveTo(fx(MID-3.08),fy(yb));g.lineTo(fx(MID+3.08),fy(yb));g.moveTo(fx(MID),fy(yb));g.lineTo(fx(MID),fy(yb+2*dir));g.stroke();

@@ -439,6 +439,11 @@ Built in field.js / app.js / engine.js:
 - Players are drawn back to front (farther up the screen first) so nearer players stand in front. Carrier ring is now an oval at his feet; the star (90+ rating) floats over the helmet; receiver number labels sit just under the feet.
 - Drawing only: positions, speeds, catch and tackle rules and every stat are unchanged. Frame time in the headless test browser: median the same as before (50 ms in that software-rendered browser; real phones run much faster).
 
+### Graphics 1: field and stadium (Dec 17)
+- Owner asked for all four graphics areas: field and stadium, players round 2, big moments, menus and screens (in that order).
+- Field: faint cross-mowing (checkerboard with the 5-yard stripes; real grass only, not colored turf), direction arrows beside the yard numbers pointing to the nearer goal line, orange pylons at the eight end-zone corners.
+- Wider screens pull the camera back to show the sidelines (`resize`: margin 12 yards from 700px wide, 6 from 560px, phones stay at 2 so players stay big). There: a padded home-color wall in front of the side stands, aisles in the side stands, and each team's bench area (dashed white box) with ~30 small standing players in their jerseys and three coaches. The old translucent team-area strips are gone.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
