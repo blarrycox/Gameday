@@ -99,25 +99,34 @@ function pushTop(arr,e,n=5){if(arr.length>=n&&e.v<=arr[arr.length-1].v)return;ar
 const RKEYS={py:'Passing yards',ptd:'Passing TD',ry:'Rushing yards',rtd:'Rushing TD',recy:'Receiving yards',rtd2:'Receiving TD',sk:'Sacks',dint:'Interceptions',tk:'Tackles'};
 const RGK={py:'Passing yards',ptd:'Passing TD',ry:'Rushing yards',recy:'Receiving yards'};
 /* legacy for breaking a record: national season 30, career 40, single game 15; conference season 10, career 15 */
-const RPTS={NAT:{s:30,c:40,g:15},CONF:{s:10,c:15}},rpt=(sc,t)=>(sc==='NAT'?RPTS.NAT:RPTS.CONF)[t]||0;
+const RPTS={NAT:{s:30,c:40,g:15},CONF:{s:10,c:15},SCH:{s:4,c:6,g:2}},rpt=(sc,t)=>(sc==='NAT'?RPTS.NAT:/^S:/.test(sc)?RPTS.SCH:RPTS.CONF)[t]||0;
 const RT={s:'single-season',c:'career',g:'single-game'};
 function rbook(L){const B=book(L);if(!B.rec){B.rec={};for(const [sc,o] of Object.entries(window.World.REC)){const r=B.rec[sc]={};for(const t of ['s','c','g'])if(o[t]){r[t]={};for(const [k,e] of Object.entries(o[t]))if(e)r[t][k]={v:e[0],nm:e[1],sch:e[2],y:e[3],real:1}}}}
  B.recLog=B.recLog||[];return B.rec}
-const scName=sc=>sc==='NAT'?'FBS':F.confs[sc].n;
+const scName=sc=>sc==='NAT'?'FBS':/^S:/.test(sc)?(F.byId[sc.slice(2)]||{n:'school'}).n:F.confs[sc].n;
+/* school records: every school keeps its own book. Seeded with the real national or conference marks a school's own player holds;
+   every other mark is set in your league, then broken like the others. */
+function sbook(L,tid){const R=rbook(L),k='S:'+tid;if(R[k])return R[k];const r=R[k]={s:{},c:{},g:{}},n=F.byId[tid]&&F.byId[tid].n;
+ for(const o of Object.values(window.World.REC))for(const t of ['s','c','g'])for(const [kk,e] of Object.entries(o[t]||{}))if(e&&e[2]===n&&(!r[t][kk]||e[0]>r[t][kk].v))r[t][kk]={v:e[0],nm:e[1],sch:e[2],y:e[3],real:1};
+ return r}
 function recTxt(x){return `${x.nm} broke the ${scName(x.sc)} ${RT[x.t]} ${RKEYS[x.k].toLowerCase()} record: ${x.v.toLocaleString('en-US')} (old mark ${x.old.v.toLocaleString('en-US')}, ${x.old.nm}${x.old.y?', '+x.old.y:''})`}
 function recCheck(L,g,G){const R=rbook(L),B=L.rb,s=L.s;
- G.T.forEach((TT,i)=>{const tid=i?g.h:g.a,opp=i?g.a:g.h,conf=F.byId[tid].conf,scopes=['NAT'].concat(R[conf]?[conf]:[]),st=s.stats[tid]||{},by={};
+ G.T.forEach((TT,i)=>{const tid=i?g.h:g.a,opp=i?g.a:g.h,conf=F.byId[tid].conf;sbook(L,tid);const scopes=['NAT'].concat(R[conf]?[conf]:[],['S:'+tid]),st=s.stats[tid]||{},by={};
   for(const p of (L.ros&&L.ros[tid])||[])by[D().nm(p)]=p;
   for(const [nm,gp] of Object.entries(TT.pl)){const q=st[nm];if(!q)continue;const p=by[nm];let car=null;
-   let carC=null;/* conference career marks only count seasons played in that conference */
-   if(p){car={};carC={};for(const k in RKEYS){car[k]=q[k]||0;carC[k]=q[k]||0}for(const c of p.cs||[]){const o=D().csObj(c),inC=F.byId[o.tid]&&F.byId[o.tid].conf===conf;for(const k in RKEYS){car[k]+=o[k]||0;if(inC)carC[k]+=o[k]||0}}}
-   for(const sc of scopes)for(const t of ['s','c','g']){const tab=R[sc][t];if(!tab)continue;
-    for(const k in tab){const v=t==='s'?q[k]||0:t==='c'?(car?(sc==='NAT'?car[k]:carC[k]):0):gp[k]||0,e=tab[k];if(!(v>e.v))continue;
+   let carC=null,carS=null;/* conference career marks only count seasons played in that conference; school marks only seasons at that school */
+   if(p){car={};carC={};carS={};for(const k in RKEYS){car[k]=q[k]||0;carC[k]=q[k]||0;carS[k]=q[k]||0}for(const c of p.cs||[]){const o=D().csObj(c),inC=F.byId[o.tid]&&F.byId[o.tid].conf===conf;for(const k in RKEYS){car[k]+=o[k]||0;if(inC)carC[k]+=o[k]||0;if(o.tid===tid)carS[k]+=o[k]||0}}}
+   for(const sc of scopes){const sch=sc.startsWith('S:');for(const t of ['s','c','g']){const tab=R[sc][t];if(!tab)continue;
+    for(const k in (sch?(t==='g'?RGK:RKEYS):tab)){const v=t==='s'?q[k]||0:t==='c'?(car?(sc==='NAT'?car[k]:sch?carS[k]:carC[k]):0):gp[k]||0,e=tab[k];
+     /* an empty school mark: the first one is set quietly, not "broken" */
+     if(!e){if(v>0)tab[k]={v,nm,tid,y:t==='c'?'active':s.year,pid:p?p.id:null};continue}
+     if(!(v>e.v))continue;
      const mine=t==='g'?false:t==='c'?(p&&e.pid===p.id):(e.nm===nm&&e.tid===tid&&e.y===s.year);
      if(mine){e.v=v;if(p)for(const r of p.rb||[])if(r[1]===sc&&r[2]===t&&r[3]===k)r[4]=v;continue}
      const x={sc,t,k,v,nm,tid,y:s.year,wk:s.week,opp,old:{v:e.v,nm:e.nm,y:e.y}};tab[k]={v,nm,tid,y:t==='c'?'active':s.year,pid:p?p.id:null};
-     B.recLog.push(x);if(B.recLog.length>300)B.recLog.shift();(s.recs=s.recs||[]).push(x);
-     if(p){p.rb=p.rb||[];const r=p.rb.find(r=>r[1]===sc&&r[2]===t&&r[3]===k);if(r)r[4]=v;else p.rb.push([s.year,sc,t,k,v])}}}}})}
+     /* school marks fall often: only your own school's go into the log and the season's list */
+     if(!sch||tid===L.follow){B.recLog.push(x);if(B.recLog.length>300)B.recLog.shift();(s.recs=s.recs||[]).push(x)}
+     if(p){p.rb=p.rb||[];const r=p.rb.find(r=>r[1]===sc&&r[2]===t&&r[3]===k);if(r)r[4]=v;else p.rb.push([s.year,sc,t,k,v])}}}}}})}
 /* a finished career keeps its record under the years it was set */
 function recClose(L,p,yrs){const R=L.rb&&L.rb.rec;if(!R)return;for(const sc in R){const e=R[sc].c&&Object.values(R[sc].c).find(e=>e.pid===p.id);if(e)for(const k in R[sc].c)if(R[sc].c[k].pid===p.id)R[sc].c[k].y=yrs}}
 function recPts(p){let v=0;for(const r of p.rb||[])v+=rpt(r[1],r[2]);return v}
@@ -199,5 +208,5 @@ function induct(L){const B=book(L),y=L.year,cls=[];
  const cs=(B.cballot||[]).filter(e=>e.elig<=y&&e.lg>=180).sort((a,b)=>b.lg-a.lg).slice(0,1);
  for(const e of cs){hof(L,{t:'c',...e,y});cls.push(e)}B.cballot=(B.cballot||[]).filter(e=>!cs.includes(e));
  L.s.hofClass=cls}
-return {RKEYS,RGK,RPTS,RT,rbook,recTxt,scName,recPts,induct,AWV,playerLegacy,coachLegacy,LEG_C,legendsP,playerDone,coachDone,hof,CRK,careerBook,season,watch,snapshotWatch,book,game,season2,draftBook,SSK,SGK,AAPOS,heis,pool};
+return {sbook,RKEYS,RGK,RPTS,RT,rbook,recTxt,scName,recPts,induct,AWV,playerLegacy,coachLegacy,LEG_C,legendsP,playerDone,coachDone,hof,CRK,careerBook,season,watch,snapshotWatch,book,game,season2,draftBook,SSK,SGK,AAPOS,heis,pool};
 })();

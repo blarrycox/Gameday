@@ -588,15 +588,16 @@ function autoStory(){if(storyBusy||storyOff||!News.canWrite())return;const n=L.s
 /* ---------- real national and conference records ---------- */
 let recSc=null;
 const recWho=e=>e.real?`${esc(e.nm)} · ${esc(e.sch)} · ${esc(String(e.y))}`:`${esc(e.nm)} · ${esc(T(e.tid).ab)} · ${esc(String(e.y))}`;
-function rrRow(e,lbl){return e?`<div class="news rec${e.real?'':' brk'}${!e.real&&e.tid===L.follow?' me':''}"><span style="min-width:9em">${lbl}</span><b>${e.v.toLocaleString('en-US')}</b>${e.real?'':chip(e.tid)}<span>${recWho(e)}</span>${e.real?'':'<small class="newb">NEW</small>'}</div>`:`<div class="news rec off"><span style="min-width:9em">${lbl}</span><span>Not on file</span></div>`}
-function realRecBlock(){const R=Awards.rbook(L),c0=T(L.follow).conf,sc=recSc||'NAT',r=R[sc],K=Awards.RKEYS;
- const keys=t=>sc==='NAT'||t==='g'?Object.keys(t==='g'?Awards.RGK:K):['py','ptd','ry','rtd','recy','rtd2'];
- return `<div class="sheet"><div class="sh y">National and conference records<span>real marks through 2025</span></div>
-  <div class="cchips">${['NAT'].concat(F.order.filter(k=>R[k])).map(k=>`<button data-act="rsc" data-v="${k}" aria-pressed="${k===sc}">${k==='NAT'?'National (FBS)':esc(F.confs[k].n)}${k===c0?' (yours)':''}</button>`).join('')}</div>
-  <div class="pad note">Break one and it goes into the player's legacy: national season record +30, career +40, single game +15; conference season +10, career +15. Marks set in your league show NEW.</div>
-  <div class="sh gr">Single season</div>${keys('s').map(k=>rrRow(r.s&&r.s[k],K[k])).join('')}
-  <div class="sh gr">Career</div>${keys('c').map(k=>rrRow(r.c&&r.c[k],K[k])).join('')}
-  ${r.g?`<div class="sh gr">Single game</div>${keys('g').map(k=>rrRow(r.g[k],Awards.RGK[k])).join('')}`:''}
+function rrRow(e,lbl,sch){return e?`<div class="news rec${e.real||sch?'':' brk'}${!e.real&&!sch&&e.tid===L.follow?' me':''}"><span style="min-width:9em">${lbl}</span><b>${e.v.toLocaleString('en-US')}</b>${e.real?'':chip(e.tid)}<span>${recWho(e)}</span>${e.real||sch?'':'<small class="newb">NEW</small>'}</div>`:`<div class="news rec off"><span style="min-width:9em">${lbl}</span><span>${sch?'Not set yet: the first season sets it':'Not on file'}</span></div>`}
+function realRecBlock(){const R=Awards.rbook(L),c0=T(L.follow).conf;let sc=recSc||'NAT';if(sc.startsWith('S:'))Awards.sbook(L,sc.slice(2));const r=R[sc]||{},K=Awards.RKEYS,sch=sc.startsWith('S:'),myS='S:'+L.follow;if(L.follow)Awards.sbook(L,L.follow);
+ const keys=t=>sc==='NAT'||sch||t==='g'?Object.keys(t==='g'?Awards.RGK:K):['py','ptd','ry','rtd','recy','rtd2'];
+ return `<div class="sheet"><div class="sh y">National, conference and school records<span>real marks through 2025</span></div>
+  <div class="cchips">${(L.follow?[myS]:[]).concat(['NAT'],F.order.filter(k=>R[k])).map(k=>`<button data-act="rsc" data-v="${k}" aria-pressed="${k===sc}">${k==='NAT'?'National (FBS)':k.startsWith('S:')?esc(T(k.slice(2)).n)+' (your school)':esc(F.confs[k].n)}${k===c0?' (yours)':''}</button>`).join('')}
+   <select data-act="rschool" aria-label="Another school's records"><option value="">Another school…</option>${F.teams.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(t=>`<option value="S:${t.id}"${'S:'+t.id===sc&&sc!==myS?' selected':''}>${esc(t.n)}</option>`).join('')}</select></div>
+  <div class="pad note">${sch?`${esc(T(sc.slice(2)).n)} school records. Real marks are shown where one of the school's players holds a national or conference record; the rest are set by players in your league, then broken. School record: season +4, career +6, single game +2 to the player's legacy.`:'Break one and it goes into the player\'s legacy: national season record +30, career +40, single game +15; conference season +10, career +15. Marks set in your league show NEW.'}</div>
+  <div class="sh gr">Single season</div>${keys('s').map(k=>rrRow(r.s&&r.s[k],K[k],sch)).join('')}
+  <div class="sh gr">Career</div>${keys('c').map(k=>rrRow(r.c&&r.c[k],K[k],sch)).join('')}
+  ${r.g?`<div class="sh gr">Single game</div>${keys('g').map(k=>rrRow(r.g[k],Awards.RGK[k],sch)).join('')}`:''}
   ${recMoments()}</div>`}
 function recMoments(){const lg=(L.rb&&L.rb.recLog||[]).slice().reverse().slice(0,20);
  return lg.length?`<div class="sh gr">Record-breaking moments</div>${lg.map(x=>`<div class="tro${x.tid===L.follow?' me':''}"><i>${x.y}</i>${chip(x.tid)}<span>${esc(Awards.recTxt(x))}</span></div>`).join('')}`:''}
@@ -673,7 +674,8 @@ function dAct(a,b){
  Store.save('auto',L);render();
 }
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&L&&!b.disabled)dAct(b.dataset.act,b)});
-$('hBody').addEventListener('change',e=>{const sel=e.target.closest('select[data-slot]');if(!sel||!L)return;
+$('hBody').addEventListener('change',e=>{const rs=e.target.closest('select[data-act="rschool"]');if(rs&&L){if(rs.value){recSc=rs.value;render()}return}
+ const sel=e.target.closest('select[data-slot]');if(!sel||!L)return;
  const slot=sel.dataset.slot,pid=+sel.value,u=D.lineup(L,L.follow),prev=u[slot].id;
  /* picking someone who starts elsewhere swaps the two */
  for(const k in u)if(k!==slot&&u[k].id===pid)L.depth[k]=prev;

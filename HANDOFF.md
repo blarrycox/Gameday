@@ -483,6 +483,14 @@ Built in field.js / app.js / engine.js:
 - **The fix** (index.html phone media query, app.js `onPhase`, field.js `setCover`/`uiCover`): on screens under 600 px wide the field is always 80% tall and never resizes. The playbook / play card panel slides up over the bottom of the field (43% of the game area) while you call a play and slides back down to 20% (play by play) the moment you hike, as one CSS height transition. The Hike/action buttons ride on top of the panel, first-time tips sit higher, and the pre-snap camera lifts the line of scrimmage so nothing is hidden behind the panel. Runs now count as in play from the snap (`handoff`), not from the handoff.
 - Measured: stage height constant at 630 px through the snap, longest frame 17 ms (was a 67 ms hitch plus the jump). devqa, formqa ALL OK, feelqa, tipqa, rpqa, voiceqa OK; presqa no errors on the five sizes it reached.
 
+### School records (Dec 17)
+- Every school now has its own record book next to the national and conference ones (awards.js `sbook`, scope key `S:<team id>` inside `L.rb.rec`; created lazily, so old saves gain it on the next game). Single season and career for passing yards/TD, rushing yards/TD, receiving yards/TD, sacks, interceptions, tackles; single game for passing yards/TD, rushing and receiving yards.
+- Seeded with real marks only where one of that school's players holds a national or conference record in `World.REC` (e.g. LSU passing: Joe Burrow 5,671 / 60; Alabama rushing: Derrick Henry 2,219). Every other school mark is empty until a player in your league sets it (quietly, not "broken"), then it's broken like any other record. Career school marks count only seasons at that school.
+- Legacy points for breaking a school record: season +4, career +6, single game +2. Only your own school's breaks go into the record log and "Records broken this season" (otherwise the log floods).
+- Record book (Legacy → Record book): a "your school" chip first, plus an "Another school…" picker for any school.
+- **Not done yet: real school records for every school.** That needs each school's record book, checked against at least two sources (the owner's rule for all record numbers going forward).
+- Save size: about +15% after 10 seasons (1.6 MB → 1.8 MB raw JSON; cloud saves are compressed).
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
@@ -529,6 +537,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 **Saves:** saves must sync between phone and laptop. With the artifact, use the `db` capability (per-person private data at `data/users/<id>/`). It needs a signed-in Claude user, so for signed-out friends, fall back to saves in their own browser. If the owner later wants full saves for friends without Claude accounts, host it on Vercel with a small database (the owner has used Firebase before).
 
 ## 6. The owner's preferences (important)
+- **Records: never take one source as fact.** Every real record number must be checked in at least two independent places, and only used where they agree (Dec 17).
 
 - **Name:** Blaise.
 - Explain things in **plain, non-technical language**. He has asked for simpler wording more than once.
