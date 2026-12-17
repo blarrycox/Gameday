@@ -90,7 +90,8 @@ function welcome(v,opt){const el=document.createElement('div');el.className='ven
  const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6)}catch(e){}el.addEventListener('click',go);timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:''].filter(Boolean).join(' · ')}</span>`;
  $('stage').appendChild(el);
- setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${v.n}!`:`Welcome to ${v.n}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
+ const vn=/ Bowl$|dome$/i.test(v.n)?'the '+v.n:v.n;
+ setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${vn}!`:`Welcome to ${vn}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
 /* the recorded clips this game can use: every play-by-play call, plus the home team's stadium lines */
 const siteId=n=>'pa/site-'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const welcomeClip=(v,opt)=>v.neutral?siteId(v.n):'pa/'+opt.H.id+'-w';
