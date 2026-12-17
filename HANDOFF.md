@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 17, 2026 — v0.9.1 (new stadium announcer voice; v0.9.0: physics and graphics upgrade: weight, real tackles, bouncing fumbles, wind, line push, shaded player sprites, weather on the turf, worn grass, light shadows, big-play camera; before that v0.8.1: version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
+Last updated: Dec 17, 2026 — v0.9.2 (full audit + fixes, see "Audit Dec 17"; v0.9.1: new stadium announcer voice; v0.9.0: physics and graphics upgrade: weight, real tackles, bouncing fumbles, wind, line push, shaded player sprites, weather on the turf, worn grass, light shadows, big-play camera; before that v0.8.1: version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
 
 ---
 
@@ -554,6 +554,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
 - **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
 - Changelog:
+  - 0.9.2 (Dec 17): audit fixes. Player sprites were never reused because the team kits were rebuilt every frame (now cached in `kitC`); sprite sizes rounded to 2 px and the cache capped at 450 to save phone memory; worn grass is olive instead of reddish.
   - 0.9.1 (Dec 17): new stadium announcer clips in the free voice with pronunciation fixes; device-voice fallback says "the Rose Bowl".
   - 0.9.0 (Dec 17): physics and graphics upgrade (see "Physics and graphics v0.9" below). Tips no longer stack on top of each other.
   - 0.8.1 (Dec 17): first numbered version. Real school records (89 schools), conference/national records re-checked, new play-by-play voice clips, announcer no longer cuts itself off.
@@ -577,6 +578,12 @@ All in field.js (on-field play only; the sim engine, saves and stats are untouch
 - **Field detail:** worn, browner patches between the hashes (heaviest at midfield and in front of the goal lines; seeded per stadium so it never flickers). Night games: four faint light-tower shadows under each player; day games: one longer sun shadow.
 - **TV camera:** on a run 15+ yards downfield and still moving, the camera pushes in tight and leads the runner (1.42× phone, 1.2× laptop/tablet); a deep ball in the air pulls in a little toward the landing spot. The replay camera now eases between recorded positions instead of jumping.
 - Checks (Dec 17): off5 800 — 66% cmp, 9.7% INT, 17.2 yds/catch, RAC 6.9; drive 150 zone 2.83 pts/drive (baseline 2.60–2.85); ret 300 normal; season-sim and dynasty-sim issues 0; devqa all sizes no errors; formqa, feelqa, rpqa OK.
+
+### Audit (Dec 17, v0.9.2)
+- Ran every test: all browser tests (deepqa, dynqa, dyn2qa, syncqa, b1/b3/b4, wdqa, tipqa, halfqa, keepqa, rtgqa, s2qa, voteqa, avqa, devqa, rpqa, presqa, voiceqa, formqa, feelqa), engine-stress, season-sim, dynasty-sim, dynasty-50yr (issues 0, packed save 491 KB after 50 years). No page errors anywhere.
+- Performance (headless, no GPU, so pessimistic): phone at normal speed ~60 fps median; with the CPU slowed 4x ~10 fps. The profile is ~95% pixel copying (tilted field strips, crowd, lighting), not game logic; fewer strips did not help, so the real test is an older phone. Idea if it is slow there: automatic lower resolution when frames run long.
+- Known test gaps: s2qa ends on the Road to Glory "You're in" card (it doesn't click it), b1qa's replay button only shows after replay-worthy plays.
+- Findings not fixed yet (owner to choose): saves fail silently if browser storage is full; no offline mode (no service worker); laptop field uses about half the screen width; repeated surnames among award finalists; Heisman finalists' TD totals run high (48–51); stadium/crowd sounds are synthesized (no real band or crowd recordings); announcer loudness varies ~4 dB between clips.
 
 ## 6. The owner's preferences (important)
 - **Records: never take one source as fact.** Every real record number must be checked in at least two independent places, and only used where they agree (Dec 17).

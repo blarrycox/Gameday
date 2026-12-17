@@ -806,7 +806,7 @@ function fieldCache(){
  if(!TURF){for(let x=0;x<W;x+=W/8){if(Math.round(x/(W/8))%2)continue;g.fillStyle=dayT==='day'?'rgba(255,255,255,.035)':'rgba(255,255,255,.025)';g.fillRect(fx(x),fy(110),W/8*s,120*s)}}
  /* worn grass: scuffed, browner patches between the hashes, heaviest around midfield where most snaps happen, and in front of each goal line.
     Always the same pattern for a stadium (seeded), so it doesn't flicker when the field is repainted */
- {let sd=1+(((venue&&venue.n)||'x').length*7919)%9973;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,wc=TURF?'0,0,0':dayT==='day'?'128,108,62':'86,74,42';
+ {let sd=1+(((venue&&venue.n)||'x').length*7919)%9973;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,wc=TURF?'0,0,0':dayT==='day'?'150,150,92':'104,108,62';
   for(let i=0;i<(TURF?120:340);i++){const y=rnd()*100,x=19.7+rnd()*(W-39.4),mid=1-Math.abs(y-50)/58;if(rnd()>.28+mid*.55)continue;const rr=(.5+rnd()*1.7)*s;
    g.fillStyle=`rgba(${wc},${(TURF?.03:.06)+rnd()*(TURF?.04:.09)})`;g.beginPath();g.ellipse(fx(x),fy(y),rr*1.5,rr,rnd()*3,0,7);g.fill()}
   for(const gy of [1.5,98.5])for(let i=0;i<40;i++){const x=MID+(rnd()-.5)*14,y=gy+(rnd()-.5)*5,rr=(.4+rnd()*1.2)*s;g.fillStyle=`rgba(${wc},${.05+rnd()*.08})`;g.beginPath();g.ellipse(fx(x),fy(y),rr*1.4,rr,rnd()*3,0,7);g.fill()}
@@ -888,7 +888,10 @@ function helmet(id,dir=1,cls='hm'){const t=(window.FBS&&FBS.byId&&FBS.byId[id])|
   +`<path d="M36 24l-3 8" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="21" cy="20" r="3" fill="rgba(0,0,0,.4)"/>`
   +`<path d="M39 17h10M38 24h11M48 15v16c0 2-1 3-3 3h-9M43 17v15" fill="none" stroke="${mk}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
   +`<path d="M14 8c3-2.5 7-3.5 10-3.3" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.2" stroke-linecap="round"/></svg>`}
-function kit(home,t,o){const H=HEL[t.id];
+/* kits are cached so the same uniform object (and its painted sprites) is reused every frame */
+const kitC=new Map();
+function kit(home,t,o){const kk=(home?1:0)+'|'+t.id+'|'+(o?o.id:'');let r=kitC.get(kk);if(!r){r=kit0(home,t,o);kitC.set(kk,r)}return r}
+function kit0(home,t,o){const H=HEL[t.id];
  if(home)return {j:t.c,trim:'#fff',hel:H?H[0]:t.c,str:H?H[1]:'#fff',mask:H?H[2]:'#c9cdd2',num:'#fff',pant:'#e4e0d6',glove:'#f2f2f2'};
  const clash=o&&cdist(t.c,o.c)<120;return clash?{j:'#f6f5f1',trim:t.c,hel:H?H[0]:'#eef0f2',str:H?H[1]:t.c,mask:H?H[2]:'#c9cdd2',num:t.c,pant:'#e9e7e1',glove:t.c}:{j:'#f3f2ee',trim:t.c,hel:H?H[0]:t.c,str:H?H[1]:'#fff',mask:H?H[2]:'#c9cdd2',num:t.c,pant:t.c,glove:'#1d1f22'}}
 function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k}
@@ -976,8 +979,8 @@ function drawPlayer(p,k){
  cx.fillStyle='rgba(255,255,255,.4)';ell(-hr*.35,hY-hr*.4,hr*.28,hr*.16);
  };
  if(lie||u<5||!sprOK)upper();else{
-  if(!k._sid)k._sid=++sprN;const ub=Math.ceil(u),key=k._sid+'|'+p.num+'|'+view+'|'+dir+'|'+ub+'|'+crouch+'|'+bw+'|'+(visor?1:0);let im=sprC.get(key);
-  if(!im){if(sprC.size>900)sprC.clear();const sc=Math.min(dpr,2.5),W2=ub*2.3,H2=ub*2.2,c2=document.createElement('canvas');c2.width=Math.ceil(W2*sc);c2.height=Math.ceil(H2*sc);
+  if(!k._sid)k._sid=++sprN;const ub=Math.ceil(u/2)*2,key=k._sid+'|'+p.num+'|'+view+'|'+dir+'|'+ub+'|'+crouch+'|'+bw+'|'+(visor?1:0);let im=sprC.get(key);
+  if(!im){if(sprC.size>450)sprC.clear();const sc=Math.min(dpr,2.5),W2=ub*2.3,H2=ub*2.2,c2=document.createElement('canvas');c2.width=Math.ceil(W2*sc);c2.height=Math.ceil(H2*sc);
    const g2=c2.getContext('2d');if(!g2){sprOK=false;upper()}else{g2.setTransform(sc*ub/u,0,0,sc*ub/u,W2/2*sc,ub*2.85*sc);const keep=cx;cx=g2;try{cx.lineCap='round';cx.lineJoin='round';upper()}finally{cx=keep}
    im={c:c2,W:W2,H:H2,ub};sprC.set(key,im)}}
   if(im){const f=u/im.ub;cx.drawImage(im.c,-im.W/2*f,-im.ub*2.85*f,im.W*f,im.H*f)}}
@@ -1202,5 +1205,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {_spr:()=>sprC.size,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();
