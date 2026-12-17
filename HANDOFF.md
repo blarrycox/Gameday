@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 17, 2026 — v0.9.0 (physics and graphics upgrade: weight, real tackles, bouncing fumbles, wind, line push, shaded player sprites, weather on the turf, worn grass, light shadows, big-play camera; before that v0.8.1: version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
+Last updated: Dec 17, 2026 — v0.9.1 (new stadium announcer voice; v0.9.0: physics and graphics upgrade: weight, real tackles, bouncing fumbles, wind, line push, shaded player sprites, weather on the turf, worn grass, light shadows, big-play camera; before that v0.8.1: version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
 
 ---
 
@@ -554,6 +554,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
 - **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
 - Changelog:
+  - 0.9.1 (Dec 17): new stadium announcer clips in the free voice with pronunciation fixes; device-voice fallback says "the Rose Bowl".
   - 0.9.0 (Dec 17): physics and graphics upgrade (see "Physics and graphics v0.9" below). Tips no longer stack on top of each other.
   - 0.8.1 (Dec 17): first numbered version. Real school records (89 schools), conference/national records re-checked, new play-by-play voice clips, announcer no longer cuts itself off.
 
@@ -562,7 +563,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Why it cut off: any new play-by-play call stopped the line already playing; and checked by speech recognition, 12 of the 42 old clips didn't even say their words (e.g. "Caught!" came out as "Wha-", "Touchdown!" as "12").
 - Fixes (sfx.js, field.js): a playing line now finishes; only touchdown / interception / fumble calls may cut in, other overlapping calls are skipped. In recorded mode a call with a name plays the recorded call (the name only shows on screen). A slow play-by-play clip is dropped instead of switching to the device voice (stadium lines still fall back after 1.5 s).
 - New play-by-play clips (voice/pbp, 42): Chatterbox's own built-in voice (trained on real speakers, no copied sample), up to 5 takes per line, and a take is kept only if speech recognition (faster-whisper small.en) hears the exact words. Each clip keeps a little air at both ends with short fades. "Turnover!" never came out right, so that call is now "That's a turnover!".
-- Generator: scratchpad `cb/genbest.py <pbp|pa> <outdir> [ref|-] [only,keys]` (not in the repo: it needs a 2 GB model). Stadium clips (voice/pa) are still the older voice; the new-voice version is waiting on the owner's choice.
+- Generator: scratchpad `cb/genbest.py <pbp|pa> <outdir> [ref|-] [only,keys]` (not in the repo: it needs a 2 GB model). Stadium clips (voice/pa, 426) were re-recorded Dec 17 in the same free Chatterbox voice with a stadium echo (owner chose the free voice), same best-of-5 speech check. Hard names are spoken from a pronunciation list, `voice/phon.json` (e.g. Neyland → Knee-land, Utes → Yoots, Michie → My-key, CEFCU → Seff-coo, letter names spelled out); the game text keeps the real spelling. Lines flagged by the checker are almost all names the checker itself doesn't know. "Welcome to Rose Bowl" etc. now say "the".
 
 ### Physics and graphics v0.9 (Dec 17)
 All in field.js (on-field play only; the sim engine, saves and stats are untouched).
