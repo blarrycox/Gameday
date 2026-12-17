@@ -42,19 +42,29 @@ window.SFX=(function(){
  /* voices: the browser's own speech voice calls the play-by-play, and a deeper, slower one is the stadium PA announcer.
     Play-by-play lines replace each other (the newest call wins); PA lines wait their turn. Needs Sound on */
  const SS=window.speechSynthesis;let von=true,vs=[],cur=null;try{von=localStorage.getItem('gd-voice')!=='off'}catch(e){}
- function pickVoices(){if(!SS)return;const all=SS.getVoices().filter(v=>/^en/i.test(v.lang));if(!all.length)return;
-  const us=all.filter(v=>/en[-_]US/i.test(v.lang)),pool=us.length?us:all,pref=n=>pool.find(v=>n.test(v.name));
-  const a=pref(/Alex|Daniel|Aaron|Arthur|Google US English|Fred|David|Guy/)||pool[0],b=pool.find(v=>v!==a&&/Tom|Fred|Ralph|Reed|Mark|Guy|Eddy|Evan/.test(v.name))||pool.find(v=>v!==a)||a;vs=[a,b]}
+ /* the best-sounding voice the device has: the new natural/neural voices first (Edge, Android, iPhone and Mac
+    "Enhanced"/"Premium" downloads), then Google's, never the old novelty and robot voices. A man's voice is preferred.
+    You can pick one yourself in Settings (gd-vname) */
+ const BAD=/\b(Fred|Ralph|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Junior|Kathy|Organ|Princess|Superstar|Trinoids|Whisper|Wobble|Zarvox|Deranged|Hysterical|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|eSpeak|Espeak)\b/i;
+ const MALE=/\b(Andrew|Brian|Guy|Christopher|Eric|Roger|Steffan|Davis|Tony|Jason|Evan|Nathan|Tom|Aaron|Alex|Daniel|Arthur|Oliver|Ryan|Thomas|Mark|David|James|Rishi|Gordon|Lee)\b/i;
+ function vscore(v){let s=0;const n=v.name||'';if(BAD.test(n))s-=300;if(/Natural|Neural|Online|Premium|Enhanced|Wavenet|Studio/i.test(n))s+=120;if(/^Google/i.test(n)||/network/i.test(n))s+=60;
+  if(/en[-_]US/i.test(v.lang))s+=12;else if(/en[-_](GB|AU|CA)/i.test(v.lang))s+=6;if(MALE.test(n))s+=18;if(/Multilingual/i.test(n))s-=10;return s}
+ function voiceList(){if(!SS)return [];return SS.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>vscore(b)-vscore(a))}
+ let vname='';try{vname=localStorage.getItem('gd-vname')||''}catch(e){}
+ function pickVoices(){const all=voiceList();if(!all.length)return;const mine=vname&&all.find(v=>v.name===vname);
+  const a=mine||all[0],b=all.find(v=>v!==a&&vscore(v)>=vscore(a)-40&&!BAD.test(v.name))||a;vs=[a,b]}
  if(SS){pickVoices();try{SS.addEventListener('voiceschanged',pickVoices)}catch(e){SS.onvoiceschanged=pickVoices}}
  function speak(text,who){if(!SS||!on||!von||!text)return;
   const pa=who==='pa';
   if(SS.speaking||SS.pending){if(!pa&&cur==='pbp')SS.cancel();else if(!pa&&cur==='pa')return;else if(pa&&cur==='pa'&&SS.pending)return}
   const u=new SpeechSynthesisUtterance(text);if(!vs.length)pickVoices();const v=vs[pa?1:0];if(v)u.voice=v;
-  u.rate=pa?.88:1.12;u.pitch=pa?.72:1.02;u.volume=pa?.95:1;cur=pa?'pa':'pbp';u.onend=()=>{if(!SS.pending&&!SS.speaking)cur=null};
+  /* pitch stays close to natural: shifting it is what makes these voices sound like robots */
+  u.rate=pa?.94:1.06;u.pitch=pa?.96:1;u.volume=pa?.95:1;cur=pa?'pa':'pbp';u.onend=()=>{if(!SS.pending&&!SS.speaking)cur=null};
   try{SS.speak(u)}catch(e){}}
  function hush(){if(SS)try{SS.cancel()}catch(e){}cur=null}
  /* iPhone only lets a page speak after a tap: say nothing once on the first tap */
  function voiceUnlock(){if(!SS)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
- return {speak,hush,voiceUnlock,get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();voiceUnlock()},
+ function setVoice(n){vname=n||'';try{localStorage.setItem('gd-vname',vname)}catch(e){}vs=[];pickVoices()}
+ return {speak,hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();voiceUnlock()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on){hush();if(ac)ac.suspend().catch(()=>{})}else ctx()}};
 })();

@@ -417,6 +417,11 @@ Built in field.js / app.js / engine.js:
 - **Small fixes:** DT sack share cut (`SKW` DT 16→12, DE 21→22) so All-American DTs aren't 12-sack pass rushers; scoring back to ~27.8 per team (pass yards mean 8.4→8.5, punts 45→44.5 base). **Falling during live play:** at the tackle, players right on top of it go down in a pile; a juke up close can put the defender on the ground (30%, short stun).
 - Tests: new `tests/browser/formqa.py` (every size, with Watch your defense off and on: five formations, matchup line changes, the field alignment changes, a call snaps). Season-sim and dynasty-sim issues 0; the other browser tests pass.
 
+### Announcer voice less robotic (Dec 17)
+- Owner: "The voice is way too robotic." The voices are the device's built-in speech. The old picker preferred Fred and Ralph (Apple's old robot voices) and pitch-shifted them (.72), which made it worse. `sfx.js` now ranks voices (`vscore`): natural/neural/online/Enhanced/Premium voices first (Edge's "Microsoft … Online (Natural)", Android's network voices, iPhone/Mac downloaded Enhanced/Premium), then Google's; novelty and robot voices (Fred, Ralph, Zarvox, the Eloquence set…) are never picked; men's voices slightly preferred. Pitch stays near 1 (pbp 1.0, PA .96), rate 1.06 / .94.
+- Settings → **Announcer voice**: a list of the device's English voices (★ = natural-sounding), saved in `gd-vname`; picking one plays a sample. If the device has no good voice, it explains how to add one on iPhone (Settings → Accessibility → Spoken Content → Voices → English, an Enhanced or Premium voice).
+- Limit: quality still depends on the device. Real recorded announcer clips would need a voice-generation service; offered to the owner, not done.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

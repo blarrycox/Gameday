@@ -409,6 +409,7 @@ function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b
  document.getElementById('setList').innerHTML=
   row('Sound','Crowd, hits and whistles','snd',[[true,'On'],[false,'Off']])+
   row('Voices','Play-by-play and the stadium announcer (your device\'s built-in voice; needs Sound on)','voice',[[true,'On'],[false,'Off']])+
+  (()=>{const L=SFX.voiceList();if(!L.length)return '';const cur=SFX.vname;return `<div class="setr"><div><b>Announcer voice</b><small>${L.some(v=>v.good)?'Voices marked ★ are the natural-sounding ones.':'Your device only has basic voices. On iPhone, add a better one in Settings → Accessibility → Spoken Content → Voices → English (pick an "Enhanced" or "Premium" voice), then choose it here.'}</small></div><div><select id="vSel" class="vsel">${L.slice(0,40).map(v=>`<option value="${v.n.replace(/"/g,'&quot;')}"${v.n===cur?' selected':''}>${v.good?'★ ':''}${v.n.replace(/^Microsoft /,'').replace(/ - English.*$/,'').replace(/</g,'&lt;')}</option>`).join('')}</select></div></div>`})()+
   row('Passing','Aim it yourself, or tap a receiver and the throw leads him for you','aim',[[true,'Aim'],[false,'Tap']])+
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
@@ -416,6 +417,7 @@ function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b
   row('Other team\'s plays','How fast they play out when you\'re on defense','cpu',[[1,'Normal'],[1.35,'Fast'],[1.8,'Faster']])+
   row('Tips','Show the first-time tips again','tipsreset',[['go','Reset']])}
 document.getElementById('mSet').addEventListener('click',()=>{paintSet();document.getElementById('setDlg').hidden=false});
+document.getElementById('setList').addEventListener('change',e=>{if(e.target.id==='vSel'){SFX.setVoice(e.target.value);SFX.voice=true;SFX.speak('Touchdown! What a play.','pbp');paintSet()}});
 document.getElementById('setClose').addEventListener('click',()=>{document.getElementById('setDlg').hidden=true});
 document.getElementById('setList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
  if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='voice'){SFX.voice=v==='true';if(SFX.voice)SFX.speak('Voices on.','pbp')}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl'){PREF[k]=v;if(v!=='off')PREF.wd=true}else PREF[k]=v==='true';
