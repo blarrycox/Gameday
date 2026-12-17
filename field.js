@@ -787,6 +787,14 @@ const HEL={ala:['#9e1b32','','#8a8f96'],aub:['#0c2340','#e87722','#9aa0a6'],uga:
  psu:['#ffffff','#041e42','#041e42'],usc:['#990000','#ffcc00','#8a8f96'],nd:['#c99700','','#0c2340'],fsu:['#ceb888','','#1c1c1c'],clem:['#ffffff','','#f56600'],
  iowa:['#1c1c1c','#ffcd00','#ffcd00'],wis:['#ffffff','','#c5050c'],neb:['#ffffff','','#e41c38'],mia:['#ffffff','','#f47321'],ou:['#ffffff','','#841617'],
  miz:['#1c1c1c','#f1b82d','#f1b82d'],wash:['#4b2e83','#e8d3a2','#e8d3a2'],ore:['#154733','#fee11a','#fee11a'],byu:['#ffffff','#002e5d','#002e5d'],miss:['#14213d','#ce1126','#ce1126']};
+/* a small side-view helmet in the school's real colors, for menus and lists (an SVG string). dir 1 faces right, -1 left */
+function helmet(id,dir=1,cls='hm'){const t=(window.FBS&&FBS.byId&&FBS.byId[id])||{c:'#888'},H=HEL[id],sh=H?H[0]:t.c,st=H?H[1]:'#ffffff',mk=H?H[2]:'#c9cdd2';
+ return `<svg class="${cls}" viewBox="0 0 52 40" aria-hidden="true"${dir<0?' style="transform:scaleX(-1)"':''}>`
+  +`<path d="M5 24C3 11 13 2 26 2c12 0 20 8 20 18v3h-7l-2 7c-1 3-3 4-6 4H17C10 34 6 30 5 24z" fill="${sh}" stroke="rgba(0,0,0,.5)" stroke-width="1.5" stroke-linejoin="round"/>`
+  +(st?`<path d="M10 9C15 4 22 2.6 28 2.6" fill="none" stroke="${st}" stroke-width="3.2" stroke-linecap="round"/>`:'')
+  +`<path d="M36 24l-3 8" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="21" cy="20" r="3" fill="rgba(0,0,0,.4)"/>`
+  +`<path d="M39 17h10M38 24h11M48 15v16c0 2-1 3-3 3h-9M43 17v15" fill="none" stroke="${mk}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+  +`<path d="M14 8c3-2.5 7-3.5 10-3.3" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.2" stroke-linecap="round"/></svg>`}
 function kit(home,t,o){const H=HEL[t.id];
  if(home)return {j:t.c,trim:'#fff',hel:H?H[0]:t.c,str:H?H[1]:'#fff',mask:H?H[2]:'#c9cdd2',num:'#fff',pant:'#e4e0d6',glove:'#f2f2f2'};
  const clash=o&&cdist(t.c,o.c)<120;return clash?{j:'#f6f5f1',trim:t.c,hel:H?H[0]:'#eef0f2',str:H?H[1]:t.c,mask:H?H[2]:'#c9cdd2',num:t.c,pant:'#e9e7e1',glove:t.c}:{j:'#f3f2ee',trim:t.c,hel:H?H[0]:t.c,str:H?H[1]:'#fff',mask:H?H[2]:'#c9cdd2',num:t.c,pant:t.c,glove:'#1d1f22'}}
@@ -1044,5 +1052,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

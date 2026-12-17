@@ -456,6 +456,12 @@ Built in field.js / app.js / engine.js:
 - Replays: letterbox bars slide in, a stripe in the offense's color wipes across, the REPLAY tag sits under the top bar.
 - `Field.fxTest(color)` fires the touchdown effects without scoring (for tests and screenshots only).
 
+### Graphics 4: menus and screens (Dec 17)
+- `Field.helmet(id, dir, cls)` returns a small side-view helmet SVG in the school's real colors (same `HEL` table as the field; team color with a white stripe otherwise). No logos.
+- Helmets appear: beside the chip in the hub header, every `tn()` row (schedules, scores), the Top 25, the playoff field and the team-stats lists (`hchip` in hub.js); facing each other on the This Week matchup card (`.mhm`); next to the big abbreviations on the main menu (`.hmx`, with a light outline so a navy helmet still shows on navy).
+- Switching hub sections (Home / League / Legacy…) slides the new page up into place (`tabIn`; off with reduced motion). It doesn't animate on every refresh.
+- Tested: devqa, dynqa, dyn2qa, voteqa plus screenshots of menu, new season, hub, Top 25 on phone and laptop.
+
 ## 5. What the owner wants next (roadmap, in order)
 
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation

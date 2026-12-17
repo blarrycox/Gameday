@@ -5,10 +5,12 @@ const $=id=>document.getElementById(id),F=FBS,S=Season,esc=CFB.esc;
 let L=null,tab='week',confSel=null,busy=false,toast='';
 const T=id=>F.byId[id];
 const chip=id=>{const t=T(id);return `<span class="chip" style="background:${t.c}">${esc(t.ab)}</span>`};
+/* the school's helmet beside its chip (lists, polls, standings) */
+const hchip=id=>{try{return Field.helmet(id)+chip(id)}catch(e){return chip(id)}};
 const rk=id=>{const r=S.rankOf(L,id);return r?`<i class="rk">${r}</i>`:''};
 const recTxt=id=>{const r=L.s.rec[id];return `${r.w}-${r.l}`};
 const pips=n=>`<span class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
-const tn=id=>`${rk(id)}${chip(id)}<b class="tnm">${esc(T(id).n)}</b>`;
+const tn=id=>`${rk(id)}${hchip(id)}<b class="tnm">${esc(T(id).n)}</b>`;
 const phaseTxt=()=>{const s=L.s;return s.phase==='reg'?`Week ${s.week} of ${s.regWeeks}`:s.phase==='done'?'Season complete':S.ROUND_N[{ccg:'ccg',post1:'cfp1',qf:'cfpq',sf:'cfps',final:'cfpf'}[s.phase]]};
 
 /* ---------- team pickers grouped by conference ---------- */
@@ -69,7 +71,7 @@ function moments(){if(!L||!L.s)return;const s=L.s,me=L.follow,t=T(me),y=L.year;
 function render(){
  if(!L)return;setTimeout(moments,350);const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
  $('hub').style.setProperty('--ch',t.c);
- $('hTeam').innerHTML=`${chip(L.follow)}<span><b>${esc(t.n)}</b><small>${recTxt(L.follow)}${S.rankOf(L,L.follow)?` · No. ${S.rankOf(L,L.follow)}`:''} · ${esc(F.confs[t.conf].n)}</small></span>${pips(S.stars(S.prestige(L,L.follow)))}`;
+ $('hTeam').innerHTML=`${hchip(L.follow)}<span><b>${esc(t.n)}</b><small>${recTxt(L.follow)}${S.rankOf(L,L.follow)?` · No. ${S.rankOf(L,L.follow)}`:''} · ${esc(F.confs[t.conf].n)}</small></span>${pips(S.stars(S.prestige(L,L.follow)))}`;
  $('hPhase').textContent=`${s.year} · ${phaseTxt()}`;
  const groups=isDyn()?GRP_D:GRP_S;if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
  const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;
@@ -85,7 +87,9 @@ const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand'
 const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['career','awards','records']]];
 const lastSub={};
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('.subtabs [data-t]');if(b){tab=b.dataset.t;render();$('hBody').scrollTop=0}});
-$('hTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const g=(isDyn()?GRP_D:GRP_S).find(x=>x[0]===b.dataset.g);tab=lastSub[g[0]]||g[2][0];render();$('hBody').scrollTop=0}});
+$('hTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const g=(isDyn()?GRP_D:GRP_S).find(x=>x[0]===b.dataset.g);tab=lastSub[g[0]]||g[2][0];render();$('hBody').scrollTop=0;tabIn()}});
+/* switching sections: the new page slides up into place (not on every refresh) */
+function tabIn(){const e=$('hBody');e.classList.remove('tabin');void e.offsetWidth;e.classList.add('tabin');setTimeout(()=>e.classList.remove('tabin'),450)}
 $('hBack').addEventListener('click',()=>App.show('menu'));
 $('hSaves').addEventListener('click',()=>openSaves());
 
@@ -113,7 +117,7 @@ function week(){
  if(mg){
   me=`<div class="mu2" style="--ta:${T(mg.a).c};--th:${T(mg.h).c}">
    ${mg.name||mg.riv?`<div class="mn">${esc(mg.name||mg.riv)}</div>`:''}${mg.wx&&mg.wx!=='clear'?`<span class="wxt">${esc(CFB.WX[mg.wx].n)}</span>`:''}
-   <div class="mt"><div>${rk(mg.a)}<b>${esc(T(mg.a).ab)}</b><small>${esc(T(mg.a).n)} · ${recTxt(mg.a)}</small></div><span>${mg.neutral?'vs':'at'}</span><div class="r">${rk(mg.h)}<b>${esc(T(mg.h).ab)}</b><small>${esc(T(mg.h).n)} · ${recTxt(mg.h)}</small></div></div>
+   <div class="mhm">${Field.helmet(mg.a,1,'hmb')}${Field.helmet(mg.h,-1,'hmb')}</div><div class="mt"><div>${rk(mg.a)}<b>${esc(T(mg.a).ab)}</b><small>${esc(T(mg.a).n)} · ${recTxt(mg.a)}</small></div><span>${mg.neutral?'vs':'at'}</span><div class="r">${rk(mg.h)}<b>${esc(T(mg.h).ab)}</b><small>${esc(T(mg.h).n)} · ${recTxt(mg.h)}</small></div></div>
    <div class="mb">${L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'<button class="go" id="hPlay">Suit up</button>':'<button class="go" id="hPlay">Play it</button>'}<button id="hSim">Sim it</button></div>${L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'<small class="mbn">You\'re QB2. You go in if the starter gets hurt or it turns into a blowout.</small>':''}</div>`}
  else if(played)me=`<div class="sheet"><div class="sh y">Your game · Final</div>${gameRow(played,true)}</div>`;
  else me=`<div class="sheet"><div class="sh gr">Your game</div><div class="pad">${s.phase==='reg'?'Bye week. Rest up.':'No game for you this round.'}</div></div>`;
@@ -197,13 +201,13 @@ function nextLabel(){const s=L.s;return s.phase==='reg'?(s.week<s.regWeeks?`Next
 let pollMode='ap';
 function top25(){
  const late=L.s.phase!=='reg'||L.s.week>=L.s.regWeeks-4;
- if(late&&pollMode==='cfp'&&!L.s.cfp){const c=S.cfpRank(L).slice(0,25);return pollChips(late)+`<div class="sheet"><div class="sh y">Playoff committee rankings<span>${esc(phaseTxt())}</span></div>${c.map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${chip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${i<12?'In':''}</em></div>`).join('')}<div class="pad note">The committee weighs strength of schedule more than the poll does. Seeds 1–4 get byes.</div></div>`}
+ if(late&&pollMode==='cfp'&&!L.s.cfp){const c=S.cfpRank(L).slice(0,25);return pollChips(late)+`<div class="sheet"><div class="sh y">Playoff committee rankings<span>${esc(phaseTxt())}</span></div>${c.map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${i<12?'In':''}</em></div>`).join('')}<div class="pad note">The committee weighs strength of schedule more than the poll does. Seeds 1–4 get byes.</div></div>`}
  const p=L.s.polls.at(-1),prev=L.s.polls.at(-2)||[];
  if(late&&!L.s.cfp)return pollChips(late)+top25b(p,prev);return top25b(p,prev)}
 const pollChips=late=>`<div class="cchips"><button data-act="poll" data-v="ap" aria-pressed="${pollMode==='ap'}">AP Top 25</button><button data-act="poll" data-v="cfp" aria-pressed="${pollMode==='cfp'}">Committee rankings</button></div>`;
 function top25b(p,prev){
  return `<div class="sheet"><div class="sh">${L.s.phase==='done'?'Final Top 25':L.s.cfp?'CFP rankings':'Top 25'}<span>${esc(phaseTxt())}</span></div>${p.map((id,i)=>{const pi=prev.indexOf(id),d=pi<0?'new':pi-i;
-  return `<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${chip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em class="${d==='new'||d>0?'up':d<0?'dn':''}">${d==='new'?'New':d>0?'+'+d:d<0?d:'–'}</em></div>`}).join('')}</div>`;
+  return `<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em class="${d==='new'||d>0?'up':d<0?'dn':''}">${d==='new'?'New':d>0?'+'+d:d<0?d:'–'}</em></div>`}).join('')}</div>`;
 }
 function stand(){
  const c=confSel||T(L.follow).conf,cs=F.order.filter(k=>k!=='IND');
@@ -223,7 +227,7 @@ function cfp(){
  const s=L.s,seeds=S.project(L),real=!!s.cfp,G=id=>s.games.find(g=>g.id===id);
  const round=(ids,title)=>{const gs=ids.map(G).filter(Boolean);return gs.length?`<div class="sheet"><div class="sh y">${title}</div>${gs.map(g=>gameRow(g,g.a===L.follow||g.h===L.follow)).join('')}</div>`:''};
  const bowls=s.games.filter(g=>g.type==='bowl');
- return `<div class="sheet"><div class="sh">${real?'Playoff field':'Projected playoff field'}<span>12 teams</span></div>${seeds.map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${chip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${Object.values(s.champs).includes(id)?'Champ':i<4?'Bye':''}</em></div>`).join('')}
+ return `<div class="sheet"><div class="sh">${real?'Playoff field':'Projected playoff field'}<span>12 teams</span></div>${seeds.map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${Object.values(s.champs).includes(id)?'Champ':i<4?'Bye':''}</em></div>`).join('')}
   ${real?'':'<div class="pad note">Four Power 4 champions and the top Group of 6 champion get in automatically. Notre Dame gets in if it is ranked in the top 12. Seeds 1-4 get byes.</div>'}</div>
   ${round(['f'],'National championship')}${round(['s0','s1'],'Semifinals')}${round(['q0','q1','q2','q3'],'Quarterfinals')}${round(['p10','p11','p12','p13'],'First round')}
   ${bowls.length?`<div class="sheet"><div class="sh o">Bowl games<span>${bowls.length}</span></div>${bowls.map(g=>gameRow(g,g.a===L.follow||g.h===L.follow)).join('')}</div>`:''}`;

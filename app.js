@@ -24,6 +24,8 @@ function paintSetup(){
  const A=team(cfg.a),H=team(cfg.h);
  for(const el of [$('menu'),$('setup')]){el.style.setProperty('--ca',A.c);el.style.setProperty('--ch',H.c)}
  $('bigA').textContent=A.ab;$('bigH').textContent=H.ab;
+ /* the two schools' helmets face off under the big abbreviations */
+ try{$('bigA').insertAdjacentHTML('beforeend',F.helmet(A.id,1,'hmx'));$('bigH').insertAdjacentHTML('afterbegin',F.helmet(H.id,-1,'hmx'))}catch(e){}
  $('fA').textContent=A.ab;$('fA').style.background=A.c;$('fH').textContent=H.ab;$('fH').style.background=H.c;
  const rv=World.rivalry(cfg.a,cfg.h);document.querySelector('#feat b').textContent=rv?rv.n:'Featured';
  const row=(n,a,h)=>{const t=Math.max(1,a+h-120);return `<div class="row"><span>${a}</span><div class="tr l"><i style="width:${Math.max(6,(a-60)/40*100)}%;background:${A.c}"></i></div><span>${n}</span><div class="tr"><i style="width:${Math.max(6,(h-60)/40*100)}%;background:${H.c}"></i></div><span>${h}</span></div>`};
