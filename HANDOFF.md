@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 17, 2026 — v0.8.1 (version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
+Last updated: Dec 17, 2026 — v0.9.0 (physics and graphics upgrade: weight, real tackles, bouncing fumbles, wind, line push, shaded player sprites, weather on the turf, worn grass, light shadows, big-play camera; before that v0.8.1: version numbers, announcer fixes, real school records for 89 schools, conference records re-checked; earlier: TV camera, gameplay feel, recorded announcer, no pause at the snap). Live game: GitHub Pages from `main`. Realistic state: about v0.8 (late beta), see section 7.
 
 ---
 
@@ -554,6 +554,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
 - **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
 - Changelog:
+  - 0.9.0 (Dec 17): physics and graphics upgrade (see "Physics and graphics v0.9" below). Tips no longer stack on top of each other.
   - 0.8.1 (Dec 17): first numbered version. Real school records (89 schools), conference/national records re-checked, new play-by-play voice clips, announcer no longer cuts itself off.
 
 ### Announcer voice fixes (Dec 17)
@@ -562,6 +563,19 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Fixes (sfx.js, field.js): a playing line now finishes; only touchdown / interception / fumble calls may cut in, other overlapping calls are skipped. In recorded mode a call with a name plays the recorded call (the name only shows on screen). A slow play-by-play clip is dropped instead of switching to the device voice (stadium lines still fall back after 1.5 s).
 - New play-by-play clips (voice/pbp, 42): Chatterbox's own built-in voice (trained on real speakers, no copied sample), up to 5 takes per line, and a take is kept only if speech recognition (faster-whisper small.en) hears the exact words. Each clip keeps a little air at both ends with short fades. "Turnover!" never came out right, so that call is now "That's a turnover!".
 - Generator: scratchpad `cb/genbest.py <pbp|pa> <outdir> [ref|-] [only,keys]` (not in the repo: it needs a 2 GB model). Stadium clips (voice/pa) are still the older voice; the new-voice version is waiting on the owner's choice.
+
+### Physics and graphics v0.9 (Dec 17)
+All in field.js (on-field play only; the sim engine, saves and stats are untouched).
+- **Weight and momentum:** every position has a weight (`WT`: QB 220, RB 212, WR 195, OL ~315, DT 305, LB 238, CB 192…). `agi` = (205/weight)^0.85, clamped .68–1.08, scales acceleration in `moveTo`, so linemen can't cut like receivers.
+- **Real tackles (`tackles()`):** closing speed and angle pick the type: *gang* (2+ helpers near), *big hit* (fast and head-on: banner, screen bump), *arm tackle* (from behind or slow: easier to break), *wrap-up*. Weight difference shifts break chance and forward progress (big hit can drive him back, arm tackle falls forward 0.6–1.6 yds).
+- **Ball as an object:** fumbles (big hit 2.8%, gang 1%, else 0.65%; ×1.4 rain, ×1.6 snow) become a loose ball (`loose()`/`looseUpd()`) that bounces with random hops; players within 9 yds chase it; nearest one under .95 yd recovers after .35 s. Out of bounds = offense keeps it. Kick returns keep the old instant turnover. Passes can be tipped ("TIPPED!"), pop off a receiver's hands on contested balls (16%, "OFF HIS HANDS!") or bobble on drops (30%, "BOBBLED!") via `popUp()`.
+- **Wind:** `setWind({mph,dir})` (app.js passes `E.g.wind`). Passes drift sideways in flight (`drift()`; lobs 1.45×), the QB aims into it a little (40%). User punts lose yards to wind.
+- **Line play:** pass blockers stay between their man and the QB; a rusher's speed while blocked depends on rating and weight vs. the blocker; he sheds at a set point (`arrive-dist/6.5-.1`), then the beaten blocker chases. Run blocks push defenders back by rating/weight.
+- **Player sprites:** jersey, number and helmet (now with shading, shoulder-pad highlight, helmet gloss, ear hole and chin strap on the side view) are painted once per kit/number/view/direction/size into a small canvas (`sprC`, cleared at 900 entries and on resize) and reused; arms and legs are still drawn live. Falling players draw live.
+- **Weather:** `setWeather(kind, cold)` (app.js passes `g.cold`) repaints the field: rain darkens the turf and adds shine streaks plus splashes at running players' feet; snow covers the field with bare patches; breath puffs from players in cold or snowy games.
+- **Field detail:** worn, browner patches between the hashes (heaviest at midfield and in front of the goal lines; seeded per stadium so it never flickers). Night games: four faint light-tower shadows under each player; day games: one longer sun shadow.
+- **TV camera:** on a run 15+ yards downfield and still moving, the camera pushes in tight and leads the runner (1.42× phone, 1.2× laptop/tablet); a deep ball in the air pulls in a little toward the landing spot. The replay camera now eases between recorded positions instead of jumping.
+- Checks (Dec 17): off5 800 — 66% cmp, 9.7% INT, 17.2 yds/catch, RAC 6.9; drive 150 zone 2.83 pts/drive (baseline 2.60–2.85); ret 300 normal; season-sim and dynasty-sim issues 0; devqa all sizes no errors; formqa, feelqa, rpqa OK.
 
 ## 6. The owner's preferences (important)
 - **Records: never take one source as fact.** Every real record number must be checked in at least two independent places, and only used where they agree (Dec 17).

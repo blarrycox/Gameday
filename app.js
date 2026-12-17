@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.8.1';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.0';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -59,7 +59,7 @@ function startGame(opt){
  cur=opt;clearTimeout(timer);watchFast=false;
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
  F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
- E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};
+ E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};try{F.setWind(E.g.wind)}catch(e){}
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
  const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];paPrev=null;E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
@@ -132,7 +132,7 @@ function sideline(){const g=E.g,b=cur.bench;let n=0;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(1)}catch(e){}}
 function next(){
  clearTimeout(timer);dWait=null;
- const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx)}
+ const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx,!!g.cold)}
  if(g.over)return final();
  if(cur&&cur.bench&&!g.rtgIn)return sideline();
  if(g.q===3&&!g.half&&g.user!==null&&!watchFast){g.half=true;return halftime()}
@@ -205,7 +205,7 @@ function callSheet(rd){
   if(bt.dataset.fl){F.setFlip(!F.flipped());bt.setAttribute('aria-pressed',String(F.flipped()));bt.textContent=`Flip plays: ${F.flipped()?'on':'off'}`;$('call').classList.toggle('flipd',F.flipped());return}
   if(bt.dataset.pa){PREF.aim=!PREF.aim;savePref();F.setAim(PREF.aim);bt.setAttribute('aria-pressed',String(PREF.aim));bt.textContent=`Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}`;return}
   if(bt.dataset.s==='fakep'||bt.dataset.s==='fakefg'){E.fake(bt.dataset.s==='fakep'?'punt':'fg');F.clear();return next()}
-  if(bt.dataset.s==='punt')return kickMeter('punt',0).then(v=>{E.userPunt(Math.round(30+v*30+E.rand(-3,3)));F.clear();next()});
+  if(bt.dataset.s==='punt')return kickMeter('punt',0).then(v=>{E.userPunt(Math.round(30+v*30+E.rand(-3,3)-((E.g.wind||{}).mph||0)*E.rand(.05,.2)))/* a crosswind knocks a punt down a few yards */;F.clear();next()});
   if(bt.dataset.s==='fg')return kickMeter('fg',fg).then(v=>{const w=E.clamp(.32-(fg-20)*.006,.08,.3),base=E.fgPct(fg),av=Math.abs(v);
    const made=Math.random()<(av<=w?Math.min(.99,base+.35):base*Math.max(0,1-(av-w)*1.8));E.userFG(made);F.clear();next()});
   if(bt.dataset.p)pick(F.PLAYS.find(p=>p.id===bt.dataset.p),rd)};
@@ -444,8 +444,10 @@ const TIPS={
  dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
 function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};PREF.tips[k]=1;savePref();
+ /* one tip at a time: a newer tip replaces one still open (it was already marked as seen) */
+ document.querySelectorAll('#stage .tip').forEach(o=>{if(!o.dataset.live)o.remove()});
  const el=document.createElement('div');el.className='tip';el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button>Got it</button>`;
- const live=k==='pocket'||k==='run';if(live)F.pause(true);
+ const live=k==='pocket'||k==='run';if(live){F.pause(true);el.dataset.live=1}
  el.querySelector('button').onclick=e=>{e.stopPropagation();el.remove();if(live)F.pause(false)};el.addEventListener('pointerdown',e=>e.stopPropagation());$('stage').appendChild(el)}
 window.App={venueFor,show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
