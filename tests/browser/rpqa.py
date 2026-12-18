@@ -22,7 +22,7 @@ async def main():
           ok=await pg.query_selector('#rpBtn');print('button',bool(ok))
           if ok:
             await ok.click();await pg.wait_for_timeout(1200);await pg.screenshot(path=f'{OUT}/b1_replay.png')
-            await pg.wait_for_timeout(8000);print('after',await pg.evaluate("Field.phase"),await pg.evaluate("!!document.querySelector('#call button[data-p]')"))
+            await pg.wait_for_timeout(14000);print('after',await pg.evaluate("Field.phase"),await pg.evaluate("!!document.querySelector('#call button[data-p]')"))
           break
         await pg.click('#call button[data-p="iz"]');await pg.wait_for_timeout(300);await pg.click('#aSnap')
         for k in range(60):
@@ -31,6 +31,8 @@ async def main():
             await pg.evaluate("Field._st().replayable=true");done=True;break
         continue
       s=await pg.query_selector('#aSkip')
-      if s and await s.is_visible():await s.click()
+      try:
+        if s and await s.is_visible():await s.click(timeout=800)
+      except Exception: pass
     print(errs)
 asyncio.run(main())

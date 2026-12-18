@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.6';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.7';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -60,7 +60,9 @@ function startGame(opt){
  const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
  F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};try{F.setWind(E.g.wind)}catch(e){}
- {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);F.setTime(rv0||opt.night||h%3===0?'night':'day')}
+ {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);kickSlot=rv0||opt.night||h%3===0?'night':h%3===1?'noon':'late';todNow='';todSet(1);
+  /* the home team wears an alternate in some games: throwbacks for rivalries, blackout or color rush under the lights, color rush now and then by day */
+  const u2=(h>>3)%12;uniStyle=opt.site?'':rv0?(u2<5?'throw':''):kickSlot==='night'?(u2<3?'black':u2<5?'rush':''):(u2<2?'rush':'');try{F.setUniform(opt.H.id,uniStyle)}catch(e){}}
  const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];paPrev=null;E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
  const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
@@ -84,11 +86,15 @@ function venueFor(opt){const W=World;
   const nm=String(opt.site).split(' · ').pop();return {n:nm==='Neutral site'?'Neutral site':nm,sub:'Neutral site',neutral:true,look:''}}
  const S=W.STAD[opt.H.id];if(S)return {n:S.n,nick:S.nick,cap:S.cap,look:S.look};
  return {n:`${opt.H.n} Stadium`,sub:'Friday night lights',look:''}}
+/* time of day: noon games stay in daylight, late-afternoon games turn golden in the 3rd quarter and the lights come on in the 4th, night games are under the lights */
+let kickSlot='night',todNow='',uniStyle='';
+function todSet(q,ot){const t=kickSlot==='noon'?'day':kickSlot==='night'?'night':ot||q>=4?'dusk':q===3?'gold':'day';if(t===todNow)return;const was=todNow;todNow=t;F.setTime(t);
+ if(was&&t==='dusk'&&!watchFast){const c=document.createElement('div');c.className='mochip';c.style.background='#3a2a5a';c.textContent='Sun is down · lights on';$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
 function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
  /* the game starts when the card is done (or tapped), so it never covers a live play */
  const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6)}catch(e){}el.addEventListener('click',go);timer=setTimeout(go,2600);
- el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:''].filter(Boolean).join(' · ')}</span>`;
+ el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:'',`Kickoff ${{noon:'12:00',late:'3:30',night:'7:30'}[kickSlot]} PM`,uniStyle?`${esc(opt.H.m)} in ${{black:'blackout',rush:'color rush',throw:'throwback'}[uniStyle]} uniforms`:''].filter(Boolean).join(' · ')}</span>`;
  $('stage').appendChild(el);
  const vn=/ Bowl$|dome$/i.test(v.n)?'the '+v.n:v.n;
  setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${vn}!`:`Welcome to ${vn}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
@@ -323,7 +329,7 @@ function render(){
  const f=E.takeFlash();if(f>=0){const el=f?$('bH'):$('bA');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');const T=g.T[f];wipe(T.t,`${T.t.ab} ${T.pts}`)}
  else if(!g.over&&!g.kick&&lastPoss!==null&&lastPoss!==g.poss)wipe(g.T[g.poss].t,`${g.T[g.poss].t.ab} ball`);
  if(!g.kick)lastPoss=g.poss;
- momPaint(g);paTick();try{bcTick(g,f)}catch(e){}
+ momPaint(g);paTick();try{bcTick(g,f)}catch(e){}try{todSet(g.q,g.ot)}catch(e){}
  $('bQ').textContent=g.over?'Final':qName(g.q,g.ot);$('bC').textContent=g.over||g.ot?'':clockTxt(g.clock);
  try{F.setBoard({a:[g.T[0].t.ab,g.T[0].pts,g.T[0].t.c],h:[g.T[1].t.ab,g.T[1].pts,g.T[1].t.c],q:g.over?'FINAL':qName(g.q,g.ot),c:g.over||g.ot?'':clockTxt(g.clock)})}catch(e){}
  $('dd').textContent=g.over||g.kick?'':`${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo}`;
