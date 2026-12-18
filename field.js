@@ -541,7 +541,7 @@ function throwTo(rcv,lob){
  const a=R()*Math.PI*2,m=Math.abs(norm(0,err));tx=clamp(tx+Math.cos(a)*m,.3,W-.3);ty+=Math.sin(a)*m;
  /* a quarterback throwing to a man aims into the wind, but only gets most of it back */
  const dr=drift(T,lob)*.4;tx=clamp(tx+dr,.3,W-.3);
- st.ball={state:'air',sx:qb.x,sy:qb.y,tx,ty,T,t0:st.t,lob,target:rcv,x:qb.x,y:qb.y,h:0,dr};qb.throwT=.3;sfx('whoosh',lob?.6:1);
+ st.ball={state:'air',sx:qb.x,sy:qb.y,tx,ty,T,t0:st.t,lob,target:rcv,x:qb.x,y:qb.y,h:0,dr};qb.throwT=.42;sfx('whoosh',lob?.6:1);
  hooks.phase('air');return true;
 }
 /* aim mode: drag to the spot you want the ball, let go to throw. Nobody leads the receiver for you. */
@@ -564,7 +564,7 @@ function throwSpot(tx,ty,kind){
  const a=R()*Math.PI*2,m=Math.abs(norm(0,err));tx=clamp(tx+Math.cos(a)*m,.3,W-.3);ty+=Math.sin(a)*m;
  /* your own aimed throw gets the full crosswind: aim into it */
  const dr=drift(T,a0.lob);tx=clamp(tx+dr,.3,W-.3);
- st.ball={state:'air',dr,sx:qb.x,sy:qb.y,tx,ty,T,t0:st.t,lob:a0.lob,hh:a0.hh,kind:a0.kind,target:null,spot:true,x:qb.x,y:qb.y,h:0};qb.throwT=.3;sfx('whoosh',a0.lob?.6:a0.kind==='bullet'?1.3:1);say(dist>22?'deep':'short');
+ st.ball={state:'air',dr,sx:qb.x,sy:qb.y,tx,ty,T,t0:st.t,lob:a0.lob,hh:a0.hh,kind:a0.kind,target:null,spot:true,x:qb.x,y:qb.y,h:0};qb.throwT=.42;sfx('whoosh',a0.lob?.6:a0.kind==='bullet'?1.3:1);say(dist>22?'deep':'short');
  if(a0.kind)st.grade={txt:a0.kind==='bullet'?'BULLET':'TOUCH',x:qb.x,y:qb.y+1.5,t:.7,good:true,small:1};
  hooks.phase('air');return true;
 }
@@ -953,10 +953,14 @@ function drawPlayer(p,k){
  const hop=p.hop||0,[px,pyg,psc]=proj(X(p.x),Y(p.y)),py=pyg-hop*s*.9*psc,u=Math.max(8,s*1.5)*psc*(1+hop*.45)*.92,sp=hyp(p.vx,p.vy);
  const tf=sp>.5?Math.atan2(-p.vy,p.vx):(p.side==='O'?-Math.PI/2:Math.PI/2);
  p.face=p.face==null?tf:angLerp(p.face,tf,Math.min(1,fdt*10));
- p.ph=(p.ph||0)+sp*fdt*1.9;
+ p.ph=(p.ph||0)+(sp>.5?(4+sp*1.3):0)*fdt;
+ /* turn rate in screen space: he leans into a cut and dips on a hard plant */
+ {const svx=X(p.x+p.vx*.1)-X(p.x),svy=Y(p.y+p.vy*.1)-Y(p.y),va=sp>1?Math.atan2(svy,svx):null;let tr=0;
+  if(va!=null&&p._va!=null&&fdt>0){let d=va-p._va;d=Math.atan2(Math.sin(d),Math.cos(d));tr=d/fdt}p.turn=(p.turn||0)*.82+clamp(tr,-12,12)*.18;p._va=va}
  const sw=sp>.5?Math.sin(p.ph):0,str=clamp(sp/7,0,1);
  const fl=p.fall||p.dive;if(fl){fl.t=Math.min(fl.t+(st.phase==='replay'?fdt*.5:fdt),1)}
- const lie=fl?Math.min(1,fl.t/.3):0;
+ const lie=fl?1-Math.pow(1-Math.min(1,fl.t/.32),3):0,lerp=(a2,b2,k2)=>a2+(b2-a2)*k2,ez=x=>x*x*(3-2*x);
+ const roll=fl?0:clamp((p.turn||0)*.035*str,-.32,.32),cutK=fl?0:Math.min(1,Math.abs(p.turn||0)/7)*str;
  /* which way he shows: screen "up" (math angle +90°) is away from you, so you see his back */
  let fa=p.face+(p.spinC||0);if(p===st.carrier&&st.spin>0)fa+=(1-st.spin/.5)*Math.PI*2;
  const ddx=X(p.x+Math.cos(fa))-X(p.x),ddy=Y(p.y-Math.sin(fa))-Y(p.y),dl=Math.hypot(ddx,ddy)||1,sy=ddy/dl,sx=ddx/dl,view=sy<-.45?'back':sy>.45?'front':'side',dir=sx>=0?1:-1;
@@ -967,35 +971,49 @@ function drawPlayer(p,k){
  /* breath in the cold, splashes in the rain */
  if(st.phase!=='replay'&&!lie){if(wxCold&&R()<fdt*.55&&puffs.length<60)puffs.push({x:p.x,y:p.y,h:2.05,t:0,k:'b',d:p.face||0});
   if(wxK==='rain'&&sp>3&&R()<fdt*sp*.35&&puffs.length<80)puffs.push({x:p.x,y:p.y,h:0,t:0,k:'s'})}
- cx.save();cx.translate(px,py-(fl?0:Math.abs(Math.cos(p.ph||0))*u*.07*str));
+ let ox=0,oy=fl?0:-Math.abs(Math.cos(p.ph||0))*u*.07*str+cutK*u*.1;
+ if(fl){const e=1-Math.pow(1-Math.min(1,fl.t/.5),3),sdx=X(p.x+Math.cos(fl.a))-X(p.x),sdy=Y(p.y-Math.sin(fl.a))-Y(p.y),sd=Math.hypot(sdx,sdy)||1;
+  ox=sdx/sd*u*.7*e;oy=sdy/sd*u*.45*e;if(p.dive&&fl.t<.35)oy-=Math.sin(fl.t/.35*Math.PI)*u*.4}
+ else if(sp<.5&&st.phase!=='pre')oy+=Math.sin((st.t||0)*3+(p.num||0))*u*.025;
+ cx.save();cx.translate(px+ox,py+oy);
  if(lie){const fd=Math.cos(fl.a)>=0?1:-1;cx.translate(0,-u*.15*lie);cx.rotate(fd*Math.PI/2*lie)}
- else if(str>.2)cx.rotate(dir*(view==='side'?.16:.05)*str);
+ else if(str>.2||roll)cx.rotate(dir*(view==='side'?.16:.05)*str+roll);
  cx.lineCap='round';cx.lineJoin='round';
  const qbBall=p===st.qb&&st.play&&st.play.k==='pass'&&st.ball&&st.ball.state==='held'&&st.ball.by===p&&!st.carrier&&st.phase==='live';
  const carry=!fl&&!(st.cele&&st.cele.ball&&st.cele.who===p)&&(p===st.carrier||(st.ball&&st.ball.state==='held'&&st.ball.by===p&&st.phase!=='pre'));
  const blk=!lie&&(p.lock||(p.dl&&p.engaged>st.t)||(p.ol&&st.phase==='live'&&st.t>.2&&!st.carrier));
  const big=p.ol||p.dl||/^D[ET]/.test(p.pos||''),bw=big?1.22:/^(TE|LB)/.test(p.pos||'')?1.08:/^(WR|SL|CB|S|NB)/.test(p.pos||'')?.9:1,
   skill=!big&&bw<1.05,visor=skill&&p.num%3===0,sleeve=skill&&p.num%4===1;
- const crouch=st.phase==='pre'&&(p.ol||p.dl)?.16:blk?.1:0,hipY=-u*(1.02-crouch),shY=-u*(1.82-crouch*1.4),hY=-u*(2.22-crouch*1.4);
+ const pre=st.phase==='pre'&&!fl,three=pre&&(p.ol||p.dl),skO=pre&&p.side==='O'&&!big&&p.pos!=='QB',skD=pre&&p.side==='D'&&!big;
+ if(blk&&!lie)cx.translate(Math.sin((st.t||0)*11+(p.num||0))*u*.045,0);/* linemen shoving */
+ const crouch=three?.24:blk?.1:skO||skD?.08:0,hipY=-u*(1.02-crouch),shY=-u*(1.82-crouch*1.4),hY=-u*(2.22-crouch*1.4);
  /* legs: pants to the knee, socks and cleats; they stride across when he runs sideways, pump up and down when he runs at you or away */
  const lw=Math.max(1.6,u*.3*(big?1.2:1)),a=str*u*.5;
  for(const [i,sx2] of [[0,-1],[1,1]]){const ph=i?-sw:sw;
-  let fx2=sx2*u*.2,fy2=0;if(view==='side'){fx2=sx2*u*.08+ph*a*dir}else fy2=-Math.max(0,ph)*a*.55;
-  const kx=(sx2*u*.2+fx2)/2+(view==='side'?dir*u*.06*str:0),ky=(hipY+fy2)/2;
+  const ph3=(p.ph||0)+(i?Math.PI:0),lift=sp>.5&&!lie?Math.max(0,Math.cos(ph3)):0;
+  let fx2=sx2*u*(.2+crouch*.6),fy2=0,kx,ky;
+  if(view==='side'){fx2=sx2*u*.08+ph*a*dir+(three&&i?-dir*u*.3:0);fy2=-lift*a*.5;kx=(sx2*u*.19+fx2)/2+dir*u*(.06*str+.18*lift*str+crouch*.9);ky=(hipY+fy2)/2-lift*u*.1*str}
+  else{fy2=-Math.max(0,ph)*a*.55;kx=(sx2*u*.2+fx2)/2+sx2*u*(.03*str+crouch*.7);ky=(hipY+fy2)/2-Math.max(0,ph)*u*.12*str}
   cx.strokeStyle=k.pant;cx.lineWidth=lw;cx.beginPath();cx.moveTo(sx2*u*.19,hipY);cx.lineTo(kx,ky);cx.stroke();
   cx.strokeStyle=k.sock||k.j;cx.lineWidth=lw*.8;cx.beginPath();cx.moveTo(kx,ky);cx.lineTo(fx2,fy2-u*.08);cx.stroke();
   cx.fillStyle='#14171a';ell(fx2+(view==='side'?dir*u*.06:0),fy2,u*(view==='side'?.17:.13),u*.08)}
  /* arms (drawn behind or in front of the body by pose) */
  let hands;const shx=u*.5;
- if(lie)hands=[[-u*.55,shY-u*.5],[u*.55,shY-u*.5]];
- else if(p.reach>0)hands=[[-u*.32,hY-u*.55],[u*.32,hY-u*.55]];
- else if(blk)hands=view==='side'?[[dir*u*.72,shY+u*.18],[dir*u*.78,shY+u*.32]]:[[-u*.28,shY+u*.3],[u*.28,shY+u*.3]];
- else if(p.throwT>0){const t2=1-p.throwT/.3;hands=[[-dir*u*.45,shY+u*.35],[dir*u*(-.45+1.1*t2),hY-u*(.35-.4*t2)]]}
- else if(qbBall)hands=[[-dir*u*.2,shY+u*.35],[dir*u*.25,hY+u*.05]];
+ let straight=false;
+ if(lie){if(p.dive){hands=[[-u*.22,hY-u*.62],[u*.22,hY-u*.55]];straight=true}else hands=[[-u*.55,shY-u*.5],[u*.55,shY-u*.5]]}
+ else if(p.reach>0){const k2=Math.min(1,p.reach/.25),yH=lerp(shY+u*.35,hY-u*.6,ez(k2));hands=[[-u*(.16+.16*k2),yH],[u*(.16+.16*k2),yH]];straight=k2>.6}
+ else if(blk){const pu=.5+.5*Math.sin((st.t||0)*11+(p.num||0));hands=view==='side'?[[dir*u*(.62+.18*pu),shY+u*.18],[dir*u*(.78-.12*pu),shY+u*.32]]:[[-u*.28,shY+u*(.22+.12*pu)],[u*.28,shY+u*(.34-.12*pu)]];straight=true}
+ else if(p.throwT>0){/* the throw: whip forward from behind the ear, then follow through across the body */const t2=1-p.throwT/.42;let h;
+  if(t2<.4){const k2=ez(t2/.4);h=[lerp(-dir*u*.15,dir*u*.78,k2),lerp(hY-u*.12,hY-u*.42,Math.sin(k2*Math.PI*.8))]}else{const k2=ez((t2-.4)/.6);h=[lerp(dir*u*.78,dir*u*.12,k2),lerp(hY-u*.3,hipY+u*.05,k2)]}
+  const k3=Math.min(1,t2*2);hands=[[dir*u*lerp(.55,-.25,k3),shY+u*lerp(.05,.5,k3)],h];straight=t2>.15&&t2<.55}
+ else if(qbBall)hands=[[dir*u*.42,shY+u*.12],[-dir*u*.15,hY-u*.12]];
+ else if(three){hands=view==='side'?[[dir*u*.62,-u*.04],[dir*u*.15,hipY+u*.2]]:(p.pos==='C'?[[-u*.18,hipY+u*.66],[u*.18,hipY+u*.66]]:p.num%2?[[-u*.34,hipY+u*.64],[u*.3,hipY+u*.25]]:[[-u*.3,hipY+u*.25],[u*.34,hipY+u*.64]]);straight=true}
+ else if(skO&&p.pos!=='RB'&&p.pos!=='HB')hands=[[-u*.3,hipY+u*.3],[u*.3,hipY+u*.3]];
+ else if(skD)hands=[[-u*.38,shY+u*.38],[u*.38,shY+u*.38]];
  else if(p===st.carrier&&st.stiff>0)hands=[[dir*u*1.0,shY-u*.05],[-dir*u*.2,shY+u*.45]];
  else{const ar=str*u*.38;hands=view==='side'?[[-dir*ar*sw,shY+u*.62],[dir*ar*sw,shY+u*.62]]:[[-u*.62,shY+u*.62-ar*sw*.4],[u*.62,shY+u*.62+ar*sw*.4]];
   if(carry)hands[view==='side'?1:1]=[(view==='side'?dir:1)*u*.3,shY+u*.42]}
- const arm=(i)=>{const sx2=i?1:-1,[hx,hy]=hands[i],ax=sx2*shx*.85*bw,ay=shY+u*.1;cx.strokeStyle=k.j;cx.lineWidth=Math.max(1.5,u*.27*(big?1.15:1));cx.beginPath();cx.moveTo(ax,ay);cx.lineTo(hx,hy);cx.stroke();
+ const arm=(i)=>{const sx2=i?1:-1,[hx,hy]=hands[i],ax=sx2*shx*.85*bw,ay=shY+u*.1;cx.strokeStyle=k.j;cx.lineWidth=Math.max(1.5,u*.27*(big?1.15:1));cx.beginPath();cx.moveTo(ax,ay);if(straight)cx.lineTo(hx,hy);else cx.quadraticCurveTo((ax+hx)/2+(view==='side'?-dir:sx2)*u*.14,(ay+hy)/2+u*.1,hx,hy);cx.stroke();
   if(sleeve){cx.strokeStyle='#15171a';cx.lineWidth=Math.max(1.2,u*.2);cx.beginPath();cx.moveTo((ax+hx)/2,(ay+hy)/2);cx.lineTo(hx,hy);cx.stroke()}cx.fillStyle=k.glove;ell(hx,hy,u*.13,u*.13)};
  arm(0);
  const w0=(view==='side'?.36:.5)*bw;
