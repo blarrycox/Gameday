@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.3';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.4';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -325,6 +325,7 @@ function render(){
  if(!g.kick)lastPoss=g.poss;
  momPaint(g);paTick();
  $('bQ').textContent=g.over?'Final':qName(g.q,g.ot);$('bC').textContent=g.over||g.ot?'':clockTxt(g.clock);
+ try{F.setBoard({a:[g.T[0].t.ab,g.T[0].pts,g.T[0].t.c],h:[g.T[1].t.ab,g.T[1].pts,g.T[1].t.c],q:g.over?'FINAL':qName(g.q,g.ot),c:g.over||g.ot?'':clockTxt(g.clock)})}catch(e){}
  $('dd').textContent=g.over||g.kick?'':`${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo}`;
  $('feed').innerHTML=g.log.slice(-80).reverse().map(l=>{
   const t=g.T[l.team].t;

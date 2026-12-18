@@ -712,7 +712,17 @@ function fairCatch(){if(!st||st.mode!=='ret'||st.kind!=='punt'||st.phase!=='live
 let gcv=null,gcx=null,gdpr=1,fdt=0,parts=[],conf=[],rings=[],fw=[],flash=null,rpT=0,shake=0,fcache=null,fkey='',crowdC=null,rock=0,venue=null;
 /* the stadium: turf color, end zones, yard numbers and whether the crowd is split (neutral site) */
 function setVenue(v){venue=v||null;fcache=null}
-function rockCrowd(sec){rock=Math.max(rock,sec)}
+let waveT=0,board=null;
+function setBoard(b){board=b}
+/* the video board above each end zone's stands: live score and clock */
+function drawBoard(yc,flip){if(!board)return;const bw=22,bh=4.4,x0=X(MID-bw/2),y0=Y(yc+bh/2),w=bw*s,h=bh*s;if(y0>Hp+10||y0+h<-10)return;
+ cx.save();cx.fillStyle='#07090b';cx.fillRect(x0-s*.4,y0-s*.4,w+s*.8,h+s*.8);cx.fillStyle='#10161c';cx.fillRect(x0,y0,w,h);
+ const half=w*.36,fz=Math.max(7,Math.round(s*1.6));cx.textBaseline='middle';
+ for(const [i,t] of [[0,board.a],[1,board.h]]){const bx=i?x0+w-half:x0;cx.fillStyle=t[2];cx.fillRect(bx,y0,half,h);cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(bx,y0+h*.62,half,h*.38);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.font=`italic 800 ${fz}px ${CF}`;cx.fillText(t[0],bx+half*.38,y0+h*.36);cx.font=`800 ${Math.round(fz*1.5)}px ${CF}`;cx.fillText(String(t[1]),bx+half*.78,y0+h*.42);}
+ cx.fillStyle='#ffd21f';cx.font=`800 ${Math.round(fz*.95)}px ${CF}`;cx.textAlign='center';cx.fillText(board.q,x0+w/2,y0+h*.32);cx.fillStyle='#fff';cx.font=`800 ${Math.round(fz*1.1)}px ${CF}`;cx.fillText(board.c||'',x0+w/2,y0+h*.68);
+ cx.fillStyle='rgba(255,255,255,.08)';for(let yy=y0;yy<y0+h;yy+=Math.max(2,s*.25))cx.fillRect(x0,yy,w,1);cx.restore()}
+function rockCrowd(sec){rock=Math.max(rock,sec);waveT=0}
 /* replays: every live frame is kept as positions; a replay puts them back on the field at half speed */
 let lastPlay=null,rp=null;
 /* each replay frame keeps positions, plus who is going down (tackled, sacked, diving) so the replay shows the hit */
@@ -794,12 +804,38 @@ function fieldCache(){
  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  const fx=x=>ox+x*s,fy=y=>(T-y)*s,left=fx(-6),right=fx(W+6);
  g.fillStyle='#0f1418';g.fillRect(0,0,Wp,H);
- if(left>s){for(let y=B;y<T;y+=.95){const sec=Math.floor((y+100)/12)%2;if(((y+100)%12+12)%12<1.1)continue;for(const side of[-1,1]){for(let i=0;i<60;i++){const x=side<0?-6.6-i*.95:W+6.6+i*.95,px=fx(x);if(px<-s||px>Wp+s)break;
-   dots.push({x,y,c:fan(),a:sec?.55:.42})}}}}
+ /* the stands: concrete tiers with row lines, aisles with steps, tunnels, an upper-deck facade with the school's name, a press box and light towers.
+    Home crowd on the left (with the student section), visitors and the press box on the right */
+ const hel=HEL[hm.id],sec2=hel&&hel[1]&&cdist(hel[1],'#ffffff')>60?hel[1]:'#e9e6df',SIG=!V.neutral&&hm.id,
+  UD=22,PB=[32,68],isA=y=>((y+100)%12+12)%12<1.1,rowX=(side,i)=>side<0?-6.6-i*.95:W+6.6+i*.95;
+ if(left>s){for(const side of[-1,1]){const xa=rowX(side,0),xb=rowX(side,60),x0=Math.min(xa,xb),x1=Math.max(xa,xb);
+   g.fillStyle=dayT==='day'?'#2a3138':'#161c22';g.fillRect(fx(x0),fy(T),(x1-x0)*s,(T-B)*s);
+   g.fillStyle='rgba(255,255,255,.035)';for(let i=0;i<60;i++){const x=rowX(side,i)-side*.47;g.fillRect(fx(x)-Math.max(.5,s*.04),fy(T),Math.max(1,s*.08),(T-B)*s)}
+   /* aisles with steps */
+   for(let y=Math.ceil(B/12)*12-100%12;y<T;y+=12){const ay=y+.05;g.fillStyle=dayT==='day'?'#4a525a':'#2b323a';g.fillRect(fx(x0),fy(ay+1.05),(x1-x0)*s,1.05*s);
+    g.fillStyle='rgba(0,0,0,.25)';for(let i=0;i<60;i+=1){const x=rowX(side,i);g.fillRect(fx(x)-s*.04,fy(ay+1.05),Math.max(1,s*.08),1.05*s)}}
+   /* the upper-deck facade: a band in the home color with the school's name, every 30 yards */
+   const fxA=rowX(side,UD),fxB=rowX(side,UD+2),fa=Math.min(fxA,fxB);g.fillStyle=side<0?hm.c:'#1d2329';g.fillRect(fx(fa),fy(T),2*.95*s,(T-B)*s);
+   g.fillStyle='rgba(255,255,255,.18)';g.fillRect(fx(fa)+(side<0?2*.95*s-s*.12:0),fy(T),s*.12,(T-B)*s);
+   if(side<0){g.save();g.fillStyle=sec2==='#e9e6df'?'#ffffff':sec2;g.font=`italic 800 ${Math.round(s*1.25)}px ${CF}`;g.textAlign='center';g.textBaseline='middle';
+    const name=(V.neutral?(V.n||'').toUpperCase():hm.n.toUpperCase());for(let y=-5;y<110;y+=30){g.save();g.translate(fx(fa+.95),fy(y));g.rotate(-Math.PI/2);g.fillText(name,0,0);g.restore()}g.restore()}
+   /* the press box on the visitors' side: dark glass with lit windows */
+   if(side>0){const pa=rowX(side,UD+2),pb=rowX(side,UD+7);g.fillStyle='#0b0f13';g.fillRect(fx(pa),fy(PB[1]),(pb-pa)*s,(PB[1]-PB[0])*s);
+    g.fillStyle=dayT==='day'?'rgba(170,200,220,.55)':'rgba(255,232,170,.75)';for(let y=PB[0]+1;y<PB[1]-1;y+=1.6)g.fillRect(fx(pa)+s*.2,fy(y+1),s*.55,s*1.1);
+    g.fillStyle='#e9e6df';g.fillRect(fx(pa),fy(PB[1]),Math.max(1,s*.12),(PB[1]-PB[0])*s)}}}
+ for(let y=B;y<T;y+=.95){const sec=Math.floor((y+100)/12)%2;if(isA(y))continue;for(const side of[-1,1]){for(let i=0;i<60;i++){const x=rowX(side,i),px=fx(x);if(px<-s||px>Wp+s)break;
+   if(i===UD||i===UD+1||(side>0&&i>=UD+2&&i<UD+7&&y>PB[0]&&y<PB[1]))continue;
+   const stu=!V.neutral&&side<0&&i<UD&&y>16&&y<46;let c=fan();
+   if(stu)c=SR()<.7?hm.c:sec2;
+   else if(SIG==='ore'&&side<0)c=(Math.floor(i/3)+Math.floor((y+100)/6))%2?'#fee123':'#154733';
+   else if(SIG==='mich'&&SR()<.55)c='#ffcb05';
+   else if(SIG==='lsu'&&SR()<.3)c='#fdd023';
+   else if(SIG==='tenn'&&SR()<.25)c='#ffffff';
+   dots.push({x,y,c,a:stu?.72:sec?.55:.42,stu,side})}}}
  const TURF={blue:['#2552bd','#1f46a4','#2d5fd2','#2753bb'],teal:['#0f7d7c','#0c6b6a','#15908e','#117f7e'],gray:['#686c71','#5c6065','#777b80','#6a6e73']}[look];
  g.fillStyle=TURF?TURF[1]:'#255a2f';g.fillRect(left,0,right-left,H);
  /* behind each end line: a padded wall in the home color, then the student section */
- const crowdRow=(y0,y1)=>{for(let y=y0;y<y1;y+=.95)for(let x=-6.6-60*.95;x<W+6.6+60*.95;x+=.95){const px=fx(x);if(px<-s||px>Wp+s)continue;
+ const crowdRow=(y0,y1)=>{for(let y=y0;y<y1;y+=.95)for(let x=-6.6-60*.95;x<W+6.6+60*.95;x+=.95){const px=fx(x);if(px<-s||px>Wp+s)continue;if(Math.abs(((x-MID+6)%12+12)%12-6)>5.3&&!(y<-13&&y>-19.5&&Math.abs(x-MID)<7.5))continue;
    /* the band sits in the middle of the bottom student section */
    if(y<-13&&y>-19.5&&Math.abs(x-MID)<7.5){dots.push({x,y,c:'#f4f2ec',a:.95,band:1,col:Math.round(x)});continue}
    dots.push({x:x+(SR()-.5)*.2,y,c:fan(),a:.5+SR()*.2})}};
@@ -821,6 +857,13 @@ function fieldCache(){
    for(let i=0;i<22;i++){const y=rnd()*120-10,h=(.25+rnd()*.7)*s;const gr=g.createLinearGradient(fx(0),0,fx(W),0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.3+rnd()*.4,'rgba(220,235,255,.07)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(fx(0),fy(y),W*s,h)}}
   if(wxK==='snow'){g.fillStyle='rgba(236,241,248,.62)';g.fillRect(fx(-12),fy(112),(W+24)*s,124*s);
    for(let i=0;i<200;i++){const y=rnd()*100,x=17+rnd()*(W-34),rr=(.3+rnd()*.8)*s;g.fillStyle=`rgba(70,110,80,${.07+rnd()*.12})`;g.beginPath();g.ellipse(fx(x),fy(y),rr*1.3,rr,rnd()*3,0,7);g.fill()}}}
+ /* Georgia: the hedges run along the front of both stands */
+ if(SIG==='uga'&&ox>2.5*s)for(const x0 of[-6.4,W+5.6]){g.fillStyle='#1f4a22';g.fillRect(fx(x0),fy(T),.8*s,(T-B)*s);
+  for(let y=B;y<T;y+=.6){g.fillStyle=R()<.5?'#2d6b2f':'#173a19';g.beginPath();g.arc(fx(x0+.4),fy(y),s*(.3+R()*.2),0,7);g.fill()}}
+ /* light towers at the back of both stands: a pole and a bank of lamps (glowing at night) */
+ if(left>s)for(const side of[-1,1])for(const y of[8,50,92]){const tx=rowX(side,UD+9);g.strokeStyle='#3a4148';g.lineWidth=Math.max(1.5,s*.3);g.beginPath();g.moveTo(fx(tx),fy(y-3));g.lineTo(fx(tx),fy(y+3));g.stroke();
+  g.fillStyle='#22282e';g.fillRect(fx(tx)-s*1.1,fy(y+4.2),s*2.2,s*1.6);g.fillStyle=dayT==='day'?'#c8ccd0':'#fff6d8';for(let k=0;k<4;k++)for(let j=0;j<2;j++)g.fillRect(fx(tx)-s*.95+k*s*.5,fy(y+4.0)+j*s*.7,s*.38,s*.5);
+  if(dayT!=='day'){g.save();g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(fx(tx),fy(y+3.4),0,fx(tx),fy(y+3.4),s*5);rg.addColorStop(0,'rgba(255,246,216,.45)');rg.addColorStop(1,'rgba(255,246,216,0)');g.fillStyle=rg;g.fillRect(fx(tx)-s*5,fy(y+8.4),s*10,s*10);g.restore()}}
  /* the padded wall in front of the side stands, and each team's bench area: a white box with players standing in it */
  if(ox>2.5*s){for(const [x0,t] of [[-6.6,hm],[W+5.9,aw]]){g.fillStyle='#0f1418';g.fillRect(fx(x0),fy(T),.7*s,(T-B)*s);g.fillStyle=t===hm?hm.c:hm.c;g.fillRect(fx(x0)+.12*s,fy(T),.46*s,(T-B)*s)}
   const bench=(bx,t,kit0)=>{g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=Math.max(1,s*.12);g.setLineDash([s*.6,s*.4]);g.strokeRect(fx(bx),fy(75),3.4*s,50*s);g.setLineDash([]);
@@ -864,11 +907,11 @@ function fieldCache(){
  const sg=g.createLinearGradient(left,0,right,0);sg.addColorStop(0,'rgba(5,10,14,.38)');sg.addColorStop(.18,'rgba(5,10,14,0)');sg.addColorStop(.82,'rgba(5,10,14,0)');sg.addColorStop(1,'rgba(5,10,14,.38)');g.fillStyle=sg;g.fillRect(left,0,right-left,H);}
  /* two crowd layers: sitting, and on its feet (fans pop up and brighten, the band sways) */
  /* (drawn at a lower resolution than the field: they're small dots, and it keeps phone memory down) */
- crowdC=[0,1].map(fr=>{const cd=Math.min(dpr,1.25),cc=document.createElement('canvas');cc.width=Math.ceil(Wp*cd);cc.height=Math.ceil(H*cd);cc.cd=cd;const q=cc.getContext('2d');q.setTransform(cd,0,0,cd,0,0);
-  for(const d of dots){const px=fx(d.x),up=fr&&!d.band&&Math.abs((d.x*7+d.y*13)|0)%5<2;
+ crowdC=[0,1,2].map(fr=>{const cd=Math.min(dpr,1.25),cc=document.createElement('canvas');cc.width=Math.ceil(Wp*cd);cc.height=Math.ceil(H*cd);cc.cd=cd;const q=cc.getContext('2d');q.setTransform(cd,0,0,cd,0,0);
+  for(const d of dots){const px=fx(d.x),up=fr===2?!d.band:fr&&!d.band&&(d.stu||Math.abs((d.x*7+d.y*13)|0)%5<2);
    if(d.band){const bx=px+(fr?Math.sin(d.col)*s*.3:0),by=fy(d.y);q.fillStyle=hm.c;q.beginPath();q.arc(bx,by,s*.38,0,7);q.fill();q.fillStyle='#f4f2ec';q.beginPath();q.arc(bx,by-s*.08,s*.22,0,7);q.fill();continue}
    q.fillStyle=hexA(d.c.startsWith('#')?d.c:'#ffffff',Math.min(1,d.a+(up?.25:0)));q.beginPath();q.arc(px,fy(d.y)-(up?s*.22:0),s*(up?.38:.34),0,7);q.fill();
-   if(up){q.fillStyle='rgba(255,255,255,.55)';q.fillRect(px-s*.06,fy(d.y)-s*.6,s*.12,s*.3)}}
+   if(up){q.fillStyle=fr===2&&d.stu?hexA(d.c.startsWith('#')?d.c:'#ffffff',.9):'rgba(255,255,255,.55)';q.fillRect(px-s*.06,fy(d.y)-s*.6,s*.12,s*.3);if(fr===2){q.fillRect(px-s*.3,fy(d.y)-s*.55,s*.1,s*.25);q.fillRect(px+s*.2,fy(d.y)-s*.55,s*.1,s*.25)}}}
   return cc});
  fcache=c;fkey=key;return c;
 }
@@ -1037,7 +1080,15 @@ function draw(){
  else{zoomT();if(shk)cx.translate(shk[0],shk[1])}
  try{
  const fc=fieldCache();cx.drawImage(fc,0,0,fc.width,fc.height,0,Y(124),Wp,fc.height/dpr);
- {rock=Math.max(0,rock-fdt);const cc=crowdC&&crowdC[rock>0&&Math.floor(performance.now()/170)%2?1:0];if(cc)cx.drawImage(cc,0,0,cc.width,cc.height,0,Y(124),Wp,cc.height/cc.cd)}
+ /* the crowd: sitting; bouncing on big moments (the bigger the moment, the more of them up); a wave that rolls around the stadium now and then
+    between plays; camera flashes at night games when they're on their feet */
+ {rock=Math.max(0,rock-fdt);const now=performance.now();
+  if(crowdC){const fi=rock>0?(Math.floor(now/170)%2?(rock>2.5?2:1):(rock>2.5?1:0)):0,cc=crowdC[fi];cx.drawImage(cc,0,0,cc.width,cc.height,0,Y(124),Wp,cc.height/cc.cd);
+   if(!rock&&!(venue&&venue.neutral)&&(st.phase==='pre'||st.phase==='dead'||st.phase==='idle')){if(waveT<=0&&R()<fdt/45)waveT=6;}
+   if(waveT>0){waveT-=fdt;const wy=-20+(1-waveT/6)*150,c2=crowdC[2],y0=Math.max(-24,wy-4),y1=Math.min(124,wy+4);
+    if(y1>y0){const sy=(124-y1)*s*c2.cd,sh=(y1-y0)*s*c2.cd;cx.drawImage(c2,0,sy,c2.width,sh,0,Y(y1),Wp,(y1-y0)*s)}}
+   drawBoard(120.6);drawBoard(-21.4);
+   if(rock>0&&dayT!=='day'&&ox>3*s){for(let i=0;i<6;i++){if(R()>.5)continue;const side=R()<.5?-1:1,x=side<0?-7-R()*24:W+7+R()*24,y=-20+R()*140;cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(X(x),Y(y),Math.max(1,s*.28),0,7);cx.fill()}}}}
  if(wxK==='snow'||wxK==='rain'){cx.fillStyle=wxK==='snow'?'rgba(240,245,255,.17)':'rgba(15,30,45,.16)';cx.fillRect(X(-6),0,(W+12)*s,Hp)}
  const L=st.los;
  cx.lineWidth=Math.max(2,s*.32);
@@ -1211,5 +1262,5 @@ function setCtl(v){ctlPos=CTL[v]?v:null}
 let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 function setTime(v){dayT=v==='day'?'day':'night';fcache=null}
-return {_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {setBoard,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();
