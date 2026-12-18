@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.4';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.5';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -116,8 +116,8 @@ function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<
  const row=(l,f)=>`<div class="hr"><b>${f(g.T[0])}</b><span>${l}</span><b>${f(g.T[1])}</b></div>`;
  const el=document.createElement('div');el.className='moment half';el.style.setProperty('--mc',me.t.c);
  el.innerHTML=`<div class="mbox"><small>Halftime</small><b>${esc(g.T[0].t.ab)} ${g.T[0].pts} · ${esc(g.T[1].t.ab)} ${g.T[1].pts}</b>
-  <div class="hgrid">${row('Total yards',yd)}${row('Passing',t=>t.py)}${row('Rushing',t=>t.ry)}${row('Turnovers',t=>t.to)}${row('First downs',t=>t.fd)}</div>
-  <div class="hkeys">${keys.map(k=>`<p>${k}</p>`).join('')}</div><button>Second half</button></div>`;
+  ${lineScore(g,2)}<div class="hgrid">${row('Total yards',yd)}${row('Passing',t=>t.py)}${row('Rushing',t=>t.ry)}${row('Turnovers',t=>t.to)}${row('First downs',t=>t.fd)}</div>
+  ${leaders(g)}<div class="hkeys">${keys.map(k=>`<p>${k}</p>`).join('')}</div><button>Second half</button></div>`;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(.6)}catch(e){}}
 /* road to glory: a call the coach makes for you, shown for a beat and then played */
 function coachStep(msg,run){$('call').innerHTML=`<p class="cpu">${msg}</p>`;acts('');if(!E.g.kick)F.idle(info());
@@ -323,7 +323,7 @@ function render(){
  const f=E.takeFlash();if(f>=0){const el=f?$('bH'):$('bA');el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');const T=g.T[f];wipe(T.t,`${T.t.ab} ${T.pts}`)}
  else if(!g.over&&!g.kick&&lastPoss!==null&&lastPoss!==g.poss)wipe(g.T[g.poss].t,`${g.T[g.poss].t.ab} ball`);
  if(!g.kick)lastPoss=g.poss;
- momPaint(g);paTick();
+ momPaint(g);paTick();try{bcTick(g,f)}catch(e){}
  $('bQ').textContent=g.over?'Final':qName(g.q,g.ot);$('bC').textContent=g.over||g.ot?'':clockTxt(g.clock);
  try{F.setBoard({a:[g.T[0].t.ab,g.T[0].pts,g.T[0].t.c],h:[g.T[1].t.ab,g.T[1].pts,g.T[1].t.c],q:g.over?'FINAL':qName(g.q,g.ot),c:g.over||g.ot?'':clockTxt(g.clock)})}catch(e){}
  $('dd').textContent=g.over||g.kick?'':`${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo}`;
@@ -340,6 +340,52 @@ function momPaint(g){const el=$('mom');if(!el)return;const m=Math.round(g.mo||0)
  el.setAttribute('aria-label',Math.abs(m)<10?'Momentum: even':`Momentum: ${T.t.ab}`);el.title=el.getAttribute('aria-label');
  try{SFX.level&&SFX.level(1+.7*m/100)}catch(e){}
  const sw=E.takeMoSwing();if(sw>=0&&!watchFast&&!g.over){const c=document.createElement('div');c.className='mochip';c.style.background=g.T[sw].t.c;c.textContent=`Momentum · ${g.T[sw].t.ab}`;$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
+/* ---------- TV broadcast package: down-and-distance banner, big-play and scoring-drive lower thirds, linescore and leaders ---------- */
+const BC={g:null,key:'',snap:{},t3:[{a:0,c:0},{a:0,c:0}],p3:-1,p3pts:0,rz:null,two:0,dShown:null};
+function bcSnap(g){const s={};g.T.forEach((T,i)=>{for(const n in T.pl){const p=T.pl[n];s[i+'|'+n]=[(p.ry||0)+(p.recy||0),(p.rtd||0)+(p.rtd2||0)]}});return s}
+function bcShow(cls,html,ms,c){if(watchFast)return;const st=$('stage');st.querySelectorAll('.bc.'+cls).forEach(e=>e.remove());
+ const el=document.createElement('div');el.className='bc '+cls;el.style.setProperty('--tc',c);el.style.animationDuration=ms+'ms';el.innerHTML=html;
+ if(/l3/.test(cls)){/* sit just above the buttons at the bottom of the visible field: on phones the play panel covers the lower part of the stage */
+  const sr=st.getBoundingClientRect(),sd=document.querySelector('#game .side');let vb=sr.bottom;
+  if(sd){const r=sd.getBoundingClientRect();if(r.height&&r.top>sr.top+80&&r.top<sr.bottom&&r.left<sr.right&&r.right>sr.left)vb=r.top}
+  el.style.bottom=Math.round(sr.bottom-vb+Math.min(90,Math.max(56,(vb-sr.top)*.14)))+'px'}
+ st.appendChild(el);setTimeout(()=>el.remove(),ms)}
+function bcSpot(g){const b=g.ball,o=g.T[g.poss].t,d=g.T[1-g.poss].t;return b===50?'Midfield':b<50?`${o.ab} ${b}`:`${d.ab} ${100-b}`}
+function bcTick(g,f){
+ if(BC.g!==g){Object.assign(BC,{g,key:'',snap:bcSnap(g),t3:[{a:0,c:0},{a:0,c:0}],p3:-1,rz:null,two:0,dShown:null});return}
+ if(g.over)return;
+ /* big play: anyone who just ran or caught for 20+ yards, or scored */
+ const now=bcSnap(g);let best=null;
+ for(const k in now){const o=BC.snap[k]||[0,0],n=now[k],dy=n[0]-o[0],dt=n[1]-o[1];if(dy>=20||dt>0){const sc=dy+dt*40;if(!best||sc>best.sc)best={k,sc}}}
+ BC.snap=now;let wait=f>=0?1250:150;
+ if(best){const ti=+best.k[0],name=best.k.slice(2),T=g.T[ti],p=T.pl[name],r=T.ro[p.pos],num=r&&r.num!=null?'#'+r.num+' ':'',pos=String(p.pos||'').replace(/\d+$/,'');
+  const td=(p.rtd||0)+(p.rtd2||0),line=[p.rec?`${p.rec} rec, ${p.recy} yds`:'',p.car?`${p.car} car, ${p.ry} yds`:'',td?`${td} TD`:''].filter(Boolean).join(' · ');
+  setTimeout(()=>bcShow('l3',`<div class="t"><b>${esc(num+name)}</b><span>${esc(pos)} · ${esc(T.t.ab)}</span></div><p><small>Today</small>${esc(line)}</p>`,3400,T.t.c),wait);wait+=3500}
+ /* scoring drive summary */
+ const d=g.drive;
+ if(f>=0&&d&&d.team===f&&d.plays>=2&&BC.dShown!==d){BC.dShown=d;
+  const last=[...g.log].reverse().find(l=>l.kind==='td'||l.kind==='fg'),isTD=!last||last.kind==='td',yd=Math.max(0,(isTD?100:g.ball)-d.start),el=d.ot||g.ot?null:Math.max(0,(g.q-d.q)*g.qlen+d.clock-g.clock),T=g.T[f];
+  setTimeout(()=>bcShow('l3 drv',`<div class="t"><b>Scoring drive</b><span>${esc(T.t.ab)}</span></div><p>${d.plays} plays · ${yd} yards${el==null?'':' · '+clockTxt(el)}</p>`,3400,T.t.c),wait)}
+ /* down and distance: slides in on third and fourth down, goal to go, the red zone and the two-minute drill */
+ if(g.kick||!g.down)return;
+ const key=[g.poss,g.down,g.togo,g.ball,g.q,g.ot].join('|');if(key===BC.key)return;BC.key=key;
+ if(BC.p3>=0){const t=BC.t3[BC.p3];t.a++;if((g.poss===BC.p3&&g.down===1)||g.T[BC.p3].pts>BC.p3pts)t.c++;BC.p3=-1}
+ if(g.down===3){BC.p3=g.poss;BC.p3pts=g.T[g.poss].pts}
+ const T=g.T[g.poss],goal=g.ball+g.togo>=100,dd=`${['','1st','2nd','3rd','4th'][g.down]} & ${goal?'Goal':g.togo}`;let tag='';
+ if(g.down===3){const t=BC.t3[g.poss];tag=t.a?`3rd down today: ${t.c} of ${t.a}`:'Third down'}
+ else if(g.down===4)tag='Fourth down';
+ else if(!g.ot&&(g.q===2||g.q===4)&&g.clock<=120&&BC.two!==g.q){BC.two=g.q;tag='Two-minute drill'}
+ else if(goal&&g.down===1)tag='Goal to go';
+ else if(g.ball>=80&&BC.rz!==d){BC.rz=d;tag='Red zone'}
+ if(!tag)return;
+ setTimeout(()=>{if(E.g===g&&BC.key===key)bcShow('dd',`<b>${dd}</b><div><span>${esc(T.t.ab)} ball · ${esc(bcSpot(g))}</span><em>${esc(tag)}</em></div>`,2600,T.t.c)},f>=0?1250:250)
+}
+function lineScore(g,cols){const sw=c=>`<span class="sw" style="background:${c}"></span>`;
+ return `<table class="lsc"><tr><th></th>${[...Array(cols)].map((_,i)=>`<th>${i<4?i+1:'OT'}</th>`).join('')}<th>T</th></tr>${g.T.map(T=>`<tr><td>${sw(T.t.c)}${esc(T.t.ab)}</td>${T.qs.slice(0,cols).map(v=>`<td>${v}</td>`).join('')}<td class="tot">${T.pts}</td></tr>`).join('')}</table>`}
+function leaders(g){const top=k=>{let b=null;g.T.forEach(T=>{for(const n in T.pl){const p=T.pl[n];if((p[k]||0)>0&&(!b||p[k]>b.p[k]))b={T,n,p}}});return b};
+ const row=(lbl,b,f)=>b?`<div><small>${lbl}</small><span><u class="tm" style="background:${b.T.t.c}">${esc(b.T.t.ab)}</u>${esc(E.sh?E.sh(b.n):b.n)} <em>${f(b.p)}</em></span></div>`:'';
+ const h=row('Passing',top('py'),p=>`${p.cmp}/${p.att}, ${p.py} yds${p.ptd?`, ${p.ptd} TD`:''}${p.int?`, ${p.int} INT`:''}`)+row('Rushing',top('ry'),p=>`${p.car} car, ${p.ry} yds${p.rtd?`, ${p.rtd} TD`:''}`)+row('Receiving',top('recy'),p=>`${p.rec} rec, ${p.recy} yds${p.rtd2?`, ${p.rtd2} TD`:''}`);
+ return h?`<div class="lead"><div class="lh">Game leaders</div>${h}</div>`:''}
 /* extra panel on bigger screens: drive, team stat bars, QB line, scoring */
 let drive=null;
 function info2(){
@@ -404,9 +450,9 @@ function final(){
  d.innerHTML=`<div class="fwrap">
   <div class="fh2">Final${g.ot?' · '+qName(0,g.ot):''}</div>
   <div class="fsc">${[A,H].map((t,i)=>`<div class="ft${i?' r':''}${t===w?' w':''}"><b>${esc(t.t.ab)}</b><span>${esc(t.t.m)}</span><em>${t.pts}</em></div>`).join('')}</div>
-  <div class="fline">${esc(head)}${g.ot&&!you?' in overtime':''}</div>${rtgLine(g)}
+  <div class="flsc">${lineScore(g,g.ot?5:4)}</div><div class="fline">${esc(head)}${g.ot&&!you?' in overtime':''}</div>${rtgLine(g)}
   ${pg?`<div class="potg"><div class="sh">Player of the game<span>${esc(pg.t.ab)}</span></div><div class="pg"><b>${pg.num!==''?'#'+pg.num+' ':''}${esc(pg.name)}</b><span>${esc(pg.pos)} · ${esc(pg.t.n)}</span><p>${esc(pg.line)}</p></div></div>`:''}
-  <div class="fbtn">${cur&&cur.season?`<button class="go" id="again">${cur.season.label||'Back to season'}</button><button id="toMenu">Replay game</button>`:`<button class="go" id="again">Play again</button><button id="toMenu">Menu</button>`}</div></div>`;
+  ${leaders(g)}<div class="fbtn">${cur&&cur.season?`<button class="go" id="again">${cur.season.label||'Back to season'}</button><button id="toMenu">Replay game</button>`:`<button class="go" id="again">Play again</button><button id="toMenu">Menu</button>`}</div></div>`;
  $('stage').appendChild(d);
  if(cur&&cur.season){const sn=cur.season,G=E.g;$('again').onclick=()=>{d.remove();sn.done(G)};$('toMenu').onclick=()=>{d.remove();sn.replay()}}
  else{$('again').onclick=()=>startGame(cur);$('toMenu').onclick=()=>{d.remove();show('menu')}}

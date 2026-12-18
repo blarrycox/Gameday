@@ -22,6 +22,9 @@ async def main():
         if el:
           try: await el.click(timeout=800)
           except Exception: pass
+      if await pg.evaluate("!!document.querySelector('#call button[data-d]')"):
+        try: await pg.click('#call button[data-d]',timeout=800)
+        except Exception: pass
       if await pg.evaluate("!!document.querySelector('#call button[data-p=iz]')"):
         try:
           await pg.click('#call button[data-p=iz]',timeout=800);await pg.wait_for_timeout(150);await pg.click('#aCoach',timeout=800)

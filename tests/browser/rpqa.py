@@ -14,6 +14,9 @@ async def main():
     for i in range(300):
       await pg.wait_for_timeout(200)
       if await pg.evaluate("!!document.getElementById('aDeep')"):await pg.click('#aDeep');continue
+      if await pg.evaluate("!!document.querySelector('#call button[data-d]')"):
+        try: await pg.click('#call button[data-d]',timeout=800)
+        except Exception: pass
       if await pg.evaluate("!!document.querySelector('#call button[data-p=iz]')"):
         if done:
           ok=await pg.query_selector('#rpBtn');print('button',bool(ok))
