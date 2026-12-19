@@ -419,7 +419,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
   <nav class="htabs" id="hTabs" aria-label="Season sections"></nav>
   <div class="hbody" id="hBody"></div>
 </section>
-<div class="dlg" id="setDlg" hidden><div class="sheet"><div class="sh">Settings<button id="setClose">Close</button></div><div class="setl" id="setList"></div><p class="verl" id="ver2"></p></div></div>
+<div class="dlg" id="setDlg" hidden><div class="sheet"><div class="sh">Settings<button id="setClose">Close</button></div><div class="setl" id="setList"></div><p class="verl" id="ver2"></p><p class="verl" id="offl"></p></div></div>
 <div class="dlg" id="howDlg" hidden><div class="sheet"><div class="sh">How to play<button id="howClose">Close</button></div><div class="how">
 <h3>Your offense</h3><p>Pick a play from the sheet, then tap <b>Hike</b>. In the pocket, put your finger down and drag: the dotted line shows the throw and the ring shows where it lands. Faint dots show where each receiver will be when the ball gets there, so lead him. Let go to throw. Green ring = a receiver will be there and open, yellow = he'll be there but covered, red = nobody there. The ring around your quarterback is the pocket clock: when it runs out, the rush is on him. How you let go matters: flick your finger as you release for a <b>bullet</b> (fast and flat), or hold still for a beat until the ring says TOUCH and the ball floats over the underneath defenders. Your quarterback slides toward the side you're aiming and steps up on deep throws, and on PA boot he rolls out. Prefer the old way? Switch <b>Passing</b> to “tap a receiver” at the bottom of the play sheet. <b>Scramble</b> or <b>Throw away</b> if nothing's there.</p>
 <p>Running: drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S, <b>Stiff arm</b> = D (or the buttons on screen). Keys 1–5 throw to receivers on a computer.</p>
@@ -624,20 +624,22 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.9.7"></script>
-<script src="world.js?v=0.9.7"></script>
-<script src="engine.js?v=0.9.7"></script>
-<script src="sfx.js?v=0.9.7"></script>
-<script src="field.js?v=0.9.7"></script>
-<script src="season.js?v=0.9.7"></script>
-<script src="dynasty.js?v=0.9.7"></script>
-<script src="awards.js?v=0.9.7"></script>
-<script src="news.js?v=0.9.7"></script>
-<script src="lz.js?v=0.9.7"></script>
-<script src="firebase-config.js?v=0.9.7"></script>
-<script src="store.js?v=0.9.7"></script>
-<script src="app.js?v=0.9.7"></script>
-<script src="hub.js?v=0.9.7"></script>
+<script src="teams.js?v=0.9.8"></script>
+<script src="world.js?v=0.9.8"></script>
+<script src="engine.js?v=0.9.8"></script>
+<script src="sfx.js?v=0.9.8"></script>
+<script src="field.js?v=0.9.8"></script>
+<script src="season.js?v=0.9.8"></script>
+<script src="dynasty.js?v=0.9.8"></script>
+<script src="awards.js?v=0.9.8"></script>
+<script src="news.js?v=0.9.8"></script>
+<script src="lz.js?v=0.9.8"></script>
+<script src="firebase-config.js?v=0.9.8"></script>
+<script src="store.js?v=0.9.8"></script>
+<script src="app.js?v=0.9.8"></script>
+<script src="hub.js?v=0.9.8"></script>
+<script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
 <style>
 /* ===== Saturday night TV skin: black glass panels, chrome buttons, TV stat graphics ===== */

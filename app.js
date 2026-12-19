@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.7';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.8';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -471,7 +471,14 @@ function boot(data){
  show(data&&data.cfg&&data.cfg.screen==='setup'?'setup':'menu');paintSetup();
 }
 /* ---------- settings: everything you can change, in one place ---------- */
-function paintSet(){const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b><small>${sub}</small></div><div class="seg2">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(k==='snd'?String(SFX.on)===String(v):k==='voice'?String(SFX.voice)===String(v):String(PREF[k])===String(v))}">${l}</button>`).join('')}</div></div>`;
+/* Settings: is this device ready to play offline? (the game files and the announcer clips saved by sw.js) */
+async function offlineStatus(){const el=$('offl');if(!el)return;
+ if(!('serviceWorker' in navigator)||!window.caches){el.textContent='Offline play: not available in this browser';return}
+ try{const ks=await caches.keys(),core=ks.includes('gameday-core-'+VERSION);let n=0,tot=0;
+  const vk=ks.find(k=>k.startsWith('gameday-voice-')&&k!=='gameday-voice-extra');if(vk)n=(await (await caches.open(vk)).keys()).length;
+  try{const L=await (await fetch('voice/files.json')).json();tot=L.files.length}catch(e){tot=n}
+  el.textContent=!core?'Offline play: open Gameday once with internet to save it on this device':n<tot?`Offline play: saving announcer clips… ${n} of ${tot}`:'Offline play: ready. The game and announcer are saved on this device'}catch(e){el.textContent=''}}
+function paintSet(){offlineStatus();const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b><small>${sub}</small></div><div class="seg2">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(k==='snd'?String(SFX.on)===String(v):k==='voice'?String(SFX.voice)===String(v):String(PREF[k])===String(v))}">${l}</button>`).join('')}</div></div>`;
  document.getElementById('setList').innerHTML=
   row('Sound','Crowd, hits and whistles','snd',[[true,'On'],[false,'Off']])+
   row('Voices','Play-by-play and the stadium announcer (needs Sound on)','voice',[[true,'On'],[false,'Off']])+
