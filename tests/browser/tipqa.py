@@ -21,7 +21,7 @@ async def main():
       if await pg.evaluate("!!document.querySelector('#call button[data-p=iz]')") and not await pg.evaluate("!!document.querySelector('.tip')"):
         await pg.click('#call button[data-p=iz]');await pg.wait_for_timeout(200);await pg.click('#aSnap')
       elif await pg.evaluate("!!document.querySelector('#call button[data-d]')&&!document.querySelector('.tip')&&Field.phase!=='live'"):
-        await pg.click('#call button[data-d]')  # the other team's snap waits for your call
+        await pg.evaluate("document.querySelector('#call button[data-d]')&&document.querySelector('#call button[data-d]').click()")  # the other team's snap waits for your call (the panel can change under the click)
     print(log[:20],errs)
     # perf at 4x throttle during a run
     cdp=await pg.context.new_cdp_session(pg)

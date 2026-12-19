@@ -737,7 +737,7 @@ function replay(done){if(!hasReplay()||rp)return false;const keep=st,P=lastPlay,
  /* the key moment for the second angle: the catch, else the frame the ball carrier goes down */
  let K=-1;const RC=P.rec||[],L=P.O.concat(P.D);
  for(let i=1;i<RC.length&&K<0;i++)if(RC[i].c&&!RC[i-1].c&&RC[i-1].b.state==='air')K=i;
- for(let i=1;i<RC.length&&K<0;i++){const j=L.indexOf(RC[i-1].c);if(j>=0&&RC[i].fd[2*j]==null&&RC[i].fd[2*j+1]==null)continue;if(j>=0&&(RC[i].fd[2*j]!=null||RC[i].fd[2*j+1]!=null)&&RC[i-1].fd[2*j]==null)K=i}
+ for(let i=1;i<RC.length&&K<0;i++){const j=L.indexOf(RC[i-1].c||(RC[i-1].b.state==='held'&&RC[i-1].b.by));/* the ball carrier, or a quarterback being sacked */if(j>=0&&RC[i].fd[2*j]==null&&RC[i].fd[2*j+1]==null)continue;if(j>=0&&(RC[i].fd[2*j]!=null||RC[i].fd[2*j+1]!=null)&&RC[i-1].fd[2*j]==null)K=i}
  rp={i:0,K,p2:false,done:()=>{P.O.concat(P.D).forEach((p,k)=>{[p.x,p.y,p.vx,p.vy,p.fall,p.dive]=pos[k]});Object.assign(P,saved);st=keep;if(st)camY=camTarget();rp=null;zf=1;done&&done()}};return true}
 const sfx=(n,a)=>{try{window.SFX&&SFX[n]&&SFX[n](a)}catch(e){}};
 function burst(x,y,n,pow){rings.push({x,y,t:0,k:pow});for(let i=0;i<n;i++){const a=R()*Math.PI*2,v=rand(1,4)*pow;parts.push({x,y,z:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:rand(3,9)*pow,l:rand(.4,.9),c:R()<.6?'#3f8a3f':'#6b4a2a'})}}

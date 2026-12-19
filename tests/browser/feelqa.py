@@ -12,7 +12,10 @@ async def main():
     await pg.click('#mEx');await pg.wait_for_timeout(300);await pg.click('#start');await pg.wait_for_timeout(1500)
     async def to_offense():
       for i in range(60):
-        if await pg.evaluate("!!document.querySelector('#call button[data-p]')"):return True
+        if await pg.evaluate("!!document.querySelector('#call button[data-p=\"dagger\"]')"):return True
+        if await pg.evaluate("!!document.querySelector('#call button[data-p]')&&!document.querySelector('#call button[data-p=\"dagger\"]')"):
+          await pg.evaluate("document.querySelector('#call button[data-p]').click()");await pg.wait_for_timeout(200)
+          await pg.evaluate("document.getElementById('aSnap')&&document.getElementById('aSnap').click()")
         for sel in ['#aXP','#aDeep','#call button[data-d]','#aSkip','#call button[data-p]']:
           x=await pg.query_selector(sel)
           if x and sel!='#call button[data-p]':

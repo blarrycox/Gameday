@@ -83,7 +83,7 @@ function startSeason(L){
 /* weather by home state and time of year (neutral-site postseason games are mostly indoors or warm) */
 const COLD=new Set(['MI','OH','IN','IL','WI','MN','IA','NE','ND','PA','NY','NJ','MA','CT','CO','WY','UT','ID','WA','OR','KS','MO','WV','MD','DE','VA','KY','NV','NM']);
 const isCold=id=>COLD.has(World.ST[id]);
-function wxFor(home,wk,neutral){if(neutral)return R()<.12?'rain':'clear';const st=World.ST[home],x=R(),sth=['TX','FL','LA','AL','MS','GA','SC','AZ','OK','AR'].includes(st);
+function wxFor(home,wk,neutral){if(neutral)return R()<.12?'rain':'clear';const sd=World.STAD&&World.STAD[home];if(sd&&/Dome$|Alamodome|Allegiant Stadium/.test(sd.n))return 'clear';/* indoor home stadiums */const st=World.ST[home],x=R(),sth=['TX','FL','LA','AL','MS','GA','SC','AZ','OK','AR'].includes(st);
  if(wk<=3&&sth&&x<.3)return 'heat';if(wk>=11&&COLD.has(st)&&x<.2)return 'snow';if(x<.14)return 'rain';if(x<.21)return 'wind';return 'clear'}
 function schedule(L){
  const s=L.s,games=[],count={};

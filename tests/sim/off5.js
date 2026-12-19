@@ -7,7 +7,7 @@ src=src.replace("/* ---------- loop + draw ---------- */",ai+"\n/* ---------- lo
  .replace("    if(pl.pa&&t<.55)moveTo(p,MID-1.2,L-5.2,3,dt);else moveTo(p,MID,L-7.2,4.5,dt);\n   }","    if(pl.pa&&t<.55)moveTo(p,MID-1.2,L-5.2,3,dt);else moveTo(p,MID,L-7.2,4.5,dt);\n    if(st.ai)aiQB(t);\n   }")
  .replace("function runCarrier(p,dt){\n","function runCarrier(p,dt){\n if(st.ai)aiSteer(p);\n");
 if(!/if\(st\.ai\)aiQB/.test(src)||!/if\(st\.ai\)aiSteer/.test(src))throw 'inject failed';
-src=src.replace("d.stun=.9;st.slow=.3;","global.BRK=(global.BRK||0)+1;d.stun=.9;st.slow=.3;").replace("return finishRun(c,'tackle',d);","global.TKL=(global.TKL||0)+1;return finishRun(c,'tackle',d);");eval(ld(src));
+src=src.replace("'BROKEN TACKLE',t:.8,T:.8,k:'good',team:oT,mini:1};","'BROKEN TACKLE',t:.8,T:.8,k:'good',team:oT,mini:1};global.BRK=(global.BRK||0)+1;").replace("return finishRun(c,'tackle',d);","global.TKL=(global.TKL||0)+1;return finishRun(c,'tackle',d);");eval(ld(src));
 const F=window.Field,FB=window.FBS,N=+process.argv[2]||600;const K={};let ad=0,ar=0,n=0,rt=[],td=0,big=0;
 const pairs=[['lsu','uga'],['uga','lsu'],['tex','ala'],['osu','mich'],['ore','usc']];
 for(let i=0;i<N;i++){const [a,b]=pairs[i%pairs.length];const A=FB.byId[a],B=FB.byId[b];const down=1+Math.floor(Math.random()*3),togo=down===1?10:1+Math.floor(Math.random()*10);

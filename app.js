@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.8';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.9';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -57,13 +57,15 @@ function startGame(opt){
  /* exhibition uses the real league: your loaded season or dynasty if there is one, otherwise a fresh league */
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
  cur=opt;clearTimeout(timer);watchFast=false;
- const wx=opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,cold:Season.isCold?Season.isCold(opt.H.id):false});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
+ /* indoor stadiums (domes and closed roofs): no weather, no cold, always lit */
+ const vn0=venueFor(opt),indoor=INDOOR.test(vn0.n);curIndoor=indoor;
+ const wx=indoor?'clear':opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
+ F.setDiff(opt.diff??cfg.diff);E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,indoor,cold:!indoor&&(Season.isCold?Season.isCold(opt.H.id):false)});E.g.rtg=!!opt.rtg;E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};try{F.setWind(E.g.wind)}catch(e){}
- {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id)].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);kickSlot=rv0||opt.night||h%3===0?'night':h%3===1?'noon':'late';todNow='';todSet(1);
+ {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=[...(opt.A.id+opt.H.id+(opt.seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7);kickSlot=rv0||opt.night||h%3===0?'night':h%3===1?'noon':'late';todNow='';todSet(1);
   /* the home team wears an alternate in some games: throwbacks for rivalries, blackout or color rush under the lights, color rush now and then by day */
   const u2=(h>>3)%12;uniStyle=opt.site?'':rv0?(u2<5?'throw':''):kickSlot==='night'?(u2<3?'black':u2<5?'rush':''):(u2<2?'rush':'');try{F.setUniform(opt.H.id,uniStyle)}catch(e){}}
- const rv=World.rivalry(opt.A.id,opt.H.id),vn=venueFor(opt);F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];paPrev=null;E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · Weather: ${E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
+ const rv=World.rivalry(opt.A.id,opt.H.id),vn=vn0;F.setVenue(vn);curV=vn;paSeen=0;paFd=[0,0];paPrev=null;E.g.log.push({text:`${rv?rv.n+' · ':''}${vn.n}${vn.nick?` (“${vn.nick}”)`:''} · ${indoor?'Indoors':'Weather: '+E.WX[wx].n}.`,kind:'info',q:1,ot:0,clock:E.g.clock,team:0});
  show('game');
  const g=E.g;$('bAb').textContent=g.T[0].t.ab;$('bHb').textContent=g.T[1].t.ab;
  $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
@@ -87,8 +89,9 @@ function venueFor(opt){const W=World;
  const S=W.STAD[opt.H.id];if(S)return {n:S.n,nick:S.nick,cap:S.cap,look:S.look};
  return {n:`${opt.H.n} Stadium`,sub:'Friday night lights',look:''}}
 /* time of day: noon games stay in daylight, late-afternoon games turn golden in the 3rd quarter and the lights come on in the 4th, night games are under the lights */
-let kickSlot='night',todNow='',uniStyle='';
-function todSet(q,ot){const t=kickSlot==='noon'?'day':kickSlot==='night'?'night':ot||q>=4?'dusk':q===3?'gold':'day';if(t===todNow)return;const was=todNow;todNow=t;F.setTime(t);
+let kickSlot='night',todNow='',uniStyle='',curIndoor=false;
+const INDOOR=/Dome$|Superdome|Alamodome|AT&T Stadium|State Farm Stadium|Mercedes-Benz Stadium|Lucas Oil Stadium|Allegiant Stadium|Ford Field|U\.S\. Bank Stadium|Caesars/i;
+function todSet(q,ot){const t=curIndoor||kickSlot==='night'?'night':kickSlot==='noon'?'day':kickSlot==='night'?'night':ot||q>=4?'dusk':q===3?'gold':'day';if(t===todNow)return;const was=todNow;todNow=t;F.setTime(t);
  if(was&&t==='dusk'&&!watchFast){const c=document.createElement('div');c.className='mochip';c.style.background='#3a2a5a';c.textContent='Sun is down · lights on';$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
 function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
@@ -374,7 +377,7 @@ function bcTick(g,f){
   setTimeout(()=>bcShow('l3 drv',`<div class="t"><b>Scoring drive</b><span>${esc(T.t.ab)}</span></div><p>${d.plays} plays · ${yd} yards${el==null?'':' · '+clockTxt(el)}</p>`,3400,T.t.c),wait)}
  /* down and distance: slides in on third and fourth down, goal to go, the red zone and the two-minute drill */
  if(g.kick||!g.down)return;
- const key=[g.poss,g.down,g.togo,g.ball,g.q,g.ot].join('|');if(key===BC.key)return;BC.key=key;
+ const key=[g.poss,g.down,g.togo,g.ball].join('|');if(key===BC.key)return;BC.key=key;
  if(BC.p3>=0){const t=BC.t3[BC.p3];t.a++;if((g.poss===BC.p3&&g.down===1)||g.T[BC.p3].pts>BC.p3pts)t.c++;BC.p3=-1}
  if(g.down===3){BC.p3=g.poss;BC.p3pts=g.T[g.poss].pts}
  const T=g.T[g.poss],goal=g.ball+g.togo>=100,dd=`${['','1st','2nd','3rd','4th'][g.down]} & ${goal?'Goal':g.togo}`;let tag='';

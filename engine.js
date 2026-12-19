@@ -33,7 +33,7 @@ function newGame(a,h,opt={}){
  for(const t of [a,h]){const base=t.rosterSrc||t.roster||roster(t);t.rosterSrc=base;t.roster=Object.assign({},base)}
  const T=[a,h].map(t=>({t,ro:roster(t),dq:dq(t),pts:0,qs:[0,0,0,0,0],fd:0,py:0,cmp:0,att:0,ry:0,car:0,to:0,sk:0,pl:{}}));
  const first=R()<.5?0:1,qlen=opt.qlen||900;
- g={mo:0,moT:-1,neutral:!!opt.neutral,inj:[],hurry:false,dcall:'zone',dform:'nickel',diff:opt.diff??2,wx:opt.wx||'clear',cold:!!opt.cold,tos:[3,3],lastRun:0,T,poss:first,ball:25,down:1,togo:10,q:1,clock:qlen,qlen,ot:0,otPoss:0,otFirst:0,over:false,log:[],kick:true,kickTo:first,first,user:opt.user??null};
+ g={mo:0,moT:-1,neutral:!!opt.neutral,inj:[],hurry:false,dcall:'zone',dform:'nickel',diff:opt.diff??2,wx:opt.wx||'clear',indoor:!!opt.indoor,cold:!!opt.cold,tos:[3,3],lastRun:0,T,poss:first,ball:25,down:1,togo:10,q:1,clock:qlen,qlen,ot:0,otPoss:0,otFirst:0,over:false,log:[],kick:true,kickTo:first,first,user:opt.user??null};
  add(`${a.n} at ${h.n}. ${T[first].t.n} receives the opening kickoff.`,'info');
  return g;
 }
@@ -85,7 +85,7 @@ const wx=()=>WX[g.wx]||WX.clear;
 const arc=(t,p)=>{const r=roster(t)[p];return r&&r.a||''};
 const TGB={'Deep threat':{big:.04},'Possession':{cmp:.03},'Route technician':{cmp:.02,big:.01},'Vertical threat':{big:.03,cmp:-.01},'Receiving back':{cmp:.02}};
 /* weather can change at the quarter breaks */
-function wxShift(){if(R()>.22)return;const w=g.wx,cold=g.cold;const nx=w==='clear'?(R()<.6?'rain':'wind'):w==='rain'?(cold&&R()<.5?'snow':'clear'):w==='snow'?(R()<.5?'clear':'snow'):w==='wind'?'clear':w;
+function wxShift(){if(g.indoor||R()>.22)return;const w=g.wx,cold=g.cold;const nx=w==='clear'?(R()<.6?'rain':'wind'):w==='rain'?(cold&&R()<.5?'snow':'clear'):w==='snow'?(R()<.5?'clear':'snow'):w==='wind'?'clear':w;
  if(nx!==w){g.wx=nx;add(`Weather update: ${WX[nx].n.toLowerCase()==='clear'?'skies are clearing':WX[nx].n.toLowerCase()+' rolling in'}.`,'info')}}
 /* team-level defensive talent: the best pass rusher and the coverage group */
 function dq(t){const ro=roster(t),o=p=>ro[p]&&ro[p].o?ro[p].o:72;return {pr:Math.max(o('DE1'),o('DE2'),o('DT1')),cov:(o('CB1')+o('CB2')+o('S1')+o('S2'))/4}}
