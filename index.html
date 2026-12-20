@@ -628,20 +628,20 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.9.11"></script>
-<script src="world.js?v=0.9.11"></script>
-<script src="engine.js?v=0.9.11"></script>
-<script src="sfx.js?v=0.9.11"></script>
-<script src="field.js?v=0.9.11"></script>
-<script src="season.js?v=0.9.11"></script>
-<script src="dynasty.js?v=0.9.11"></script>
-<script src="awards.js?v=0.9.11"></script>
-<script src="news.js?v=0.9.11"></script>
-<script src="lz.js?v=0.9.11"></script>
-<script src="firebase-config.js?v=0.9.11"></script>
-<script src="store.js?v=0.9.11"></script>
-<script src="app.js?v=0.9.11"></script>
-<script src="hub.js?v=0.9.11"></script>
+<script src="teams.js?v=0.9.12"></script>
+<script src="world.js?v=0.9.12"></script>
+<script src="engine.js?v=0.9.12"></script>
+<script src="sfx.js?v=0.9.12"></script>
+<script src="field.js?v=0.9.12"></script>
+<script src="season.js?v=0.9.12"></script>
+<script src="dynasty.js?v=0.9.12"></script>
+<script src="awards.js?v=0.9.12"></script>
+<script src="news.js?v=0.9.12"></script>
+<script src="lz.js?v=0.9.12"></script>
+<script src="firebase-config.js?v=0.9.12"></script>
+<script src="store.js?v=0.9.12"></script>
+<script src="app.js?v=0.9.12"></script>
+<script src="hub.js?v=0.9.12"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -801,6 +801,11 @@ html,body{overscroll-behavior:none}
 .tros{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 10px}
 .tro{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);font:italic 800 14px/1.1 var(--bc);text-transform:uppercase}
 .tro i{font-style:normal}.tro small{font:600 11px var(--pr);text-transform:none;color:var(--sub)}
+.tro.rtro{display:flex;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;text-transform:none;font:inherit}
+.rtro i{width:20px;text-align:center}.rtro span{display:flex;flex-direction:column;min-width:0}.rtro b{font:italic 800 15px var(--bc);text-transform:uppercase}
+.rtro.held b{color:#ffd21f}
+#progSel{width:100%;padding:9px;background:#141a20;color:inherit;border:1px solid var(--line);font:inherit}
+.phr small{white-space:normal}
 .tro.big{background:linear-gradient(180deg,#3a3013,#211b09);border-color:#c9a227;color:#ffe08a;font-size:16px}
 .ctab{padding:0 14px 12px;overflow-x:auto}
 .ctab .cr{display:grid;grid-template-columns:9ch 6ch 3ch 9ch 7ch 3ch 4ch 5ch;gap:6px;min-width:max-content;padding:6px 0;border-bottom:1px solid var(--line);font:600 14px var(--pr);font-variant-numeric:tabular-nums}

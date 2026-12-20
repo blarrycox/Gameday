@@ -537,7 +537,7 @@ function departures(L){
   for(const p of L.ros[t.id]){
    p.inj=0;p.injT=null;p.rush=0;p.se=0;
    if(outOfElig(L,p)||(L.elig!=='classic'&&p.y===4&&R()<(p.o>=80?.7:.35))){pool.push([p,t.id]);if(t.id===me)o.grads.push(p);continue}
-   if(usedSeasons(L,p)>=3&&R()<Math.max(p.o>=86?.75:p.o>=82?.45:p.o>=78?.15:0,star.has(t.id+'|'+nm(p))?.7:0)){pool.push([p,t.id]);if(t.id===me)o.draft.push(p);continue}
+   if(usedSeasons(L,p)>=3&&R()<Math.max(p.o>=86?.75:p.o>=82?.45:p.o>=78?.15:0,star.has(t.id+'|'+nm(p))?.7:0)){pool.push([p,t.id]);if(t.id===me){o.draft.push(p);try{const px=L.progX=L.progX||{},x=px[me+'|'+L.s.year]=px[me+'|'+L.s.year]||{stars:[]};(x.draft=x.draft||[]).push([nm(p),p.g])}catch(e){}}continue}
    const odds=t.id===me?riskOf(L,p,{starters,contender,g6,wp}):portalOdds(p,starters.has(p.id),contender,g6,wp)*(aiOn(L,t.id)?aiMoodF(p.am=aiMood(p,starters.has(p.id),wp,contender)):1);
    if(p.g!=='K'&&p.g!=='P'&&R()<odds){if(p.db==null)p.db=DBS[R()<.3?0:ri(DBS.length)];p.hs=p.hs||World.ST[t.id];portal.push({p,from:t.id});if(t.id===me)o.left.push(p);p.ret=undefined;continue}
    if(t.id===me){p.ret=undefined;p.broken=0;p.kept=0}

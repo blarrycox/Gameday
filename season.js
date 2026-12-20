@@ -177,6 +177,9 @@ function record(L,g,G){
  g.as=A.pts;g.hs=H.pts;g.ot=G.ot||0;g.played=true;
  const ra=s.rec[g.a],rh=s.rec[g.h],aw=g.as>g.hs;
  ra.pf+=g.as;ra.pa+=g.hs;rh.pf+=g.hs;rh.pa+=g.as;
+ /* rivalry trophies and series: who holds it, the streak, the all-time series in this league */
+ if(g.riv)try{const rv=World.rivalry(g.a,g.h);if(rv){const k=World.rivKey(g.a,g.h),RT=L.rivT=L.rivT||{},e=RT[k]=RT[k]||{n:rv.n,tr:rv.tr||'',w:{},h:null,st:0,log:[]},w=aw?g.a:g.h;
+  e.w[w]=(e.w[w]||0)+1;if(e.h===w)e.st++;else{e.prev=e.h;e.h=w;e.st=1}e.log.push([s.year,w,Math.max(g.as,g.hs),Math.min(g.as,g.hs)]);if(e.log.length>12)e.log.shift();g.trW=w;g.trNew=e.st===1&&e.prev!=null}}catch(e){}
  if(aw){ra.w++;rh.l++}else{rh.w++;ra.l++}
  if(g.conf){if(aw){ra.cw++;rh.cl++}else{rh.cw++;ra.cl++}}
  /* elo with margin of victory */
@@ -289,6 +292,12 @@ function endSeason(L){
  const pres=updatePrestige(L);
  if(L.ros){Dyn.afterSeason(L);Awards.season2(L)}
  const me=s.rec[L.follow],mg=s.games.filter(g=>g.played&&(g.a===L.follow||g.h===L.follow)&&g.type!=='reg'&&g.type!=='ccg');
+ /* program history: every school's season line (year, wins, losses, final rank, flags 1 conf title 2 playoff 4 national title) */
+ try{L.prog=L.prog||{};const fin=s.polls.at(-1)||[];for(const t of F.teams){const r=s.rec[t.id],fl=(Object.values(s.champs||{}).includes(t.id)?1:0)|(s.cfp&&s.cfp.seeds.includes(t.id)?2:0)|(s.champ===t.id?4:0);
+  (L.prog[t.id]=L.prog[t.id]||[]).push([s.year,r.w,r.l,fin.indexOf(t.id)+1,fl])}
+  /* your team's stars that year */
+  const me=L.follow,st=s.stats&&s.stats[me];if(st){const top=k=>Object.entries(st).filter(([,p])=>(p[k]||0)>0).sort((a,b)=>b[1][k]-a[1][k])[0];const px=L.progX=L.progX||{},x=px[me+'|'+s.year]={stars:[]};
+   const q=top('py'),rb=top('ry'),wr=top('recy');if(q)x.stars.push([q[0],'QB',`${q[1].py} pass yds, ${q[1].ptd} TD`]);if(rb)x.stars.push([rb[0],rb[1].pos||'RB',`${rb[1].ry} rush yds, ${rb[1].rtd} TD`]);if(wr)x.stars.push([wr[0],wr[1].pos||'WR',`${wr[1].recy} rec yds, ${wr[1].rtd2||0} TD`])}}catch(e){console.error(e)}
  L.history.push({year:s.year,champ:s.champ,runner:f.a===s.champ?f.h:f.a,score:[Math.max(f.as,f.hs),Math.min(f.as,f.hs)],top:s.polls.at(-1).slice(0,10),
   aw:(s.awards||[]).filter(a=>a.win).map(a=>[a.k,a.n,a.win.nm,a.win.tid,a.win.pos||'',a.win.line||'']),aa:(s.aa||[]).map(x=>[x.slot,x.nm,x.tid]),
   confChamps:{...s.champs},me:{w:me.w,l:me.l,rank:rankOf(L,L.follow),pres:pres[L.follow],post:mg.map(g=>({n:g.name,won:winner(g)===L.follow}))}});

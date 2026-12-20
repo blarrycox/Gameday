@@ -85,8 +85,29 @@ function week(L,wk,prev){
   const p4=F.P4.map(c=>s.champs[c]).filter(Boolean);
   push(L,{type:'head',t:'Conference champions crowned',b:F.order.filter(c=>s.champs[c]).map(c=>`${F.confs[c].n}: ${nm(s.champs[c])}`).join(' · ')+'.',tm:p4,pri:2})}}
   if(s.vote&&!s.awNews)awardsNews(L);
+ try{stories(L,wk)}catch(e){console.error(e)}
  if(s.cfp&&s.cfp.seeds&&!s.cfpNews){s.cfpNews=1;const sd=s.cfp.seeds;
   push(L,{type:'head',t:`Playoff field set: ${nm(sd[0])} is the No. 1 seed`,b:`The 12-team bracket: ${sd.map((id,i)=>`${i+1}. ${nm(id)}`).join(', ')}.${sd.includes(L.follow)?` ${nm(L.follow)} is in as the No. ${sd.indexOf(L.follow)+1} seed.`:''}`,tm:sd.slice(0,4),pri:3})}
+}
+/* storylines around your team: rivalry trophies, a freshman QB taking over, the injury bug, the hot seat, schools calling */
+function stories(L,wk){const s=L.s,me=L.follow,D=window.Dyn,done=s.stl=s.stl||{};const once=(k,it)=>{if(done[k])return;done[k]=1;push(L,Object.assign({type:'head',me:1},it))};
+ /* trophies that changed hands this week (yours, or between two ranked teams) */
+ for(const g of s.games.filter(g=>g.wk===wk&&g.played&&g.trNew)){const e=(L.rivT||{})[window.World.rivKey(g.a,g.h)];if(!e)continue;const mine=g.a===me||g.h===me,rk=id=>S().rankOf(L,id);
+  if(!mine&&!(rk(g.a)&&rk(g.h)))continue;const w=g.trW,l=w===g.a?g.h:g.a;
+  once('tr'+wk+g.a,{t:`${nm(w)} takes back the ${e.tr||e.n}`,b:`${nm(w)} beat ${nm(l)} ${Math.max(g.as,g.hs)}-${Math.min(g.as,g.hs)}${e.tr?` and the ${e.tr} changes hands`:''}. The series in this league: ${nm(w)} ${e.w[w]||0}, ${nm(l)} ${e.w[l]||0}.`,tm:[w,l],pri:mine?3:2})}
+ if(s.phase!=='reg')return;
+ /* next week: your rivalry game, with the trophy on the line */
+ const ng=s.games.find(g=>g.wk===wk+1&&(g.a===me||g.h===me)&&g.riv);
+ if(ng){const e=(L.rivT||{})[window.World.rivKey(ng.a,ng.h)],op=ng.a===me?ng.h:ng.a;
+  once('rv'+(wk+1),{t:`Rivalry week: ${ng.riv}`,b:e&&e.h?`${e.tr?`The ${e.tr} is on the line. `:''}${nm(e.h)} ${e.st===1?'won it last time':(e.tr?'has held it ':'has won ')+e.st+' straight'}. Series in this league: ${nm(me)} ${e.w[me]||0}, ${nm(op)} ${e.w[op]||0}.`:`${nm(me)} and ${nm(op)} meet for the first time in this league${ng.riv?', '+ng.riv:''}. ${'Bragging rights for a year.'}`,tm:[me,op],pri:3})}
+ if(!L.ros||!D)return;
+ /* a freshman quarterback takes over */
+ try{const u=D.lineup(L,me),q=u.QB;if(q){if(s.qbPrev&&s.qbPrev!==q.id&&q.y===1)once('fqb'+q.id,{t:`Freshman ${D.nm(q)} takes over at quarterback`,b:`${nm(me)} hands the offense to a true freshman. ${D.nm(q)} (${q.o} ovr) gets the start${wk>1?' the rest of the way':''}.`,tm:[me],pri:3});s.qbPrev=q.id}}catch(e){}
+ /* the injury bug */
+ try{const out=(L.ros[me]||[]).filter(p=>p.inj&&p.o>=75);if(out.length>=3)once('inj'+Math.floor(wk/3),{t:`Injury bug hits ${nm(me)}`,b:`${out.length} key players are out: ${out.slice(0,4).map(p=>`${D.nm(p)} (${p.g})`).join(', ')}. The depth chart gets a test.`,tm:[me],pri:2})}catch(e){}
+ /* hot seat and schools calling (Dynasty) */
+ if(L.mode==='dynasty')try{const ls=D.liveSec(L);if(ls&&ls.proj<30&&wk>=5)once('hot',{t:`The heat is on ${L.coach.name}`,b:`${nm(me)} is ${recTxt(L,me)} and the athletic director has gone quiet. Job security is heading for ${ls.proj}/100.`,tm:[me],pri:3});
+  const w=D.watching(L);if(w.length&&wk>=8)once('watch',{t:`${nm(w[0])} has eyes on ${L.coach.name}`,b:`With ${nm(me)} at ${recTxt(L,me)}, ${w.map(nm).join(' and ')} ${w.length>1?'are':'is'} said to be watching. Their coach${w.length>1?'es are':' is'} on the hot seat.`,tm:[me,...w],pri:2})}catch(e){}
 }
 /* ---------- end of the season ---------- */
 function season(L){const s=L.s;

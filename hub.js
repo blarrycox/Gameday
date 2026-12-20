@@ -76,15 +76,15 @@ function render(){
  const groups=isDyn()?GRP_D:GRP_S;if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
  const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;
  $('hTabs').innerHTML=groups.map(([k,n,subs])=>`<button data-g="${k}" aria-selected="${k===cur[0]}">${n}</button>`).join('');
- const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week']]));
+ const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program']]));
  const subBar=cur[2].length>1?`<div class="cchips subtabs">${cur[2].map(k=>`<button data-t="${k}" aria-pressed="${k===tab}">${subN[k]}</button>`).join('')}</div>`:'';
- const f={week,news:newsTab,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats}[tab];
+ const f={week,news:newsTab,prog,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats}[tab];
  $('hBody').innerHTML=(toast?`<div class="toastd" role="status">${esc(toast)}</div>`:'')+subBar+f();toast='';bind();
  {const ac=$('hBody').querySelector('.rtgc .avc');if(ac&&L.rtg)ac.onclick=e=>{const b=e.target.closest('[data-av]');if(!b)return;const v=b.dataset.v;L.rtg.av[b.dataset.av]=v==='true'?true:v==='false'?false:+v;Store.save('auto',L);render()}}
  if(tab==='news'||tab==='week')try{autoStory()}catch(e){}
 }
-const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['awards','records']]];
-const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['career','awards','records']]];
+const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['prog','awards','records']]];
+const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['career','prog','awards','records']]];
 const lastSub={};
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('.subtabs [data-t]');if(b){tab=b.dataset.t;render();$('hBody').scrollTop=0}});
 $('hTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const g=(isDyn()?GRP_D:GRP_S).find(x=>x[0]===b.dataset.g);tab=lastSub[g[0]]||g[2][0];render();$('hBody').scrollTop=0;tabIn()}});
@@ -176,8 +176,15 @@ function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===
  const kind=mg.type&&/^(p1|q|s|f)/.test(mg.id||'')?'College Football Playoff':mg.type==='ccg'?'Conference championship':mg.type==='bowl'||mg.name&&/Bowl/.test(mg.name)?'Bowl game':rv?'Rivalry week':rkM&&rkO?'Top 25 showdown':home?'Home game':'Road game';
  const st=[];
  if(s.phase==='reg'){if(r.w===5)st.push('A win makes you bowl eligible.');if(rkO&&!rkM)st.push(`Beat a ranked team and you'll likely enter the Top 25.`);if(rkM&&!rkO)st.push(`You're ranked and they're not. A loss would hurt.`);if(rkM&&rkO)st.push(rkO<rkM?'Win and you jump them in the poll.':'Hold serve and stay ahead of them.');
-  if(r.l===0&&r.w>=6)st.push(`Still unbeaten. ${12-r.w-r.l} to go.`);if(rv)st.push(`${rv.n}. Bragging rights for a year.`)}
+  if(r.l===0&&r.w>=6)st.push(`Still unbeaten. ${12-r.w-r.l} to go.`);
+  if(rv){const e=(L.rivT||{})[World.rivKey(mg.a,mg.h)];
+   st.unshift(e&&e.h?`${rv.n}.${rv.tr?` The ${rv.tr} is on the line:`:''} ${T(e.h).n} ${e.st===1?'won it last time':rv.tr?'has held it '+e.st+' straight':'has won '+e.st+' straight'}. Series in your league: ${tM.ab} ${e.w[me]||0}, ${tO.ab} ${e.w[op]||0}.`:`${rv.n}${rv.tr?`, for the ${rv.tr}`:''}. Bragging rights for a year.`)}}
  else if(kind==='College Football Playoff')st.push('Win or go home.');
+ /* the big-game buildup: the national pregame show comes to campus, upset alerts */
+ const big=(rkM&&rkO&&rkM<=12&&rkO<=12)||(rv&&(rkM&&rkM<=10||rkO&&rkO<=10))||(s.phase!=='reg'&&kind!=='Bowl game');
+ if(big&&s.phase==='reg')st.unshift(`The national pregame show is live from ${home?'your campus':mg.neutral?'the game site':T(mg.h).n+"'s campus"} this morning. Everyone is watching.`);
+ if(rkO&&rkO<=10&&(!rkM||rkM>rkO+10))st.push(`Upset alert: nobody outside your building gives you a chance. Win this and you're the story of the week.`);
+ else if(rkM&&rkM<=10&&(!rkO||rkO>rkM+10)&&ro.w>=r.w-2&&s.phase==='reg')st.push(`Trap game: they're better than their ranking. Don't look ahead.`);
  if(isDyn()&&L.s.ad&&s.phase==='reg'){const g=(L.s.ad.goals||[]).find(x=>x.k==='wins');if(g){const need=g.v-r.w,left=12-r.w-r.l;if(need>0&&need>=left-1)st.push(`Your AD wants ${g.v} win${(g.v)===1?'':'s'}. You need ${need} of your last ${left}.`)}}
  /* keys: their best player, the matchup on each side of the ball */
  const keys=[];
@@ -188,7 +195,7 @@ function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===
  keys.push(tO.o>=tM.d+4?'Their offense can hurt you. Mix up your coverages.':tO.o<=tM.d-4?'Your defense has the edge. Bring pressure.':'Even matchup when they have the ball.');
  return `<div class="sheet pg" style="--tc:${tO.c}"><div class="sh y">${kind}${home?'<span>Home</span>':mg.neutral?'<span>Neutral site</span>':'<span>Away</span>'}</div>
   ${(()=>{try{const v=App.venueFor({site:mg.neutral?(mg.site||mg.name||'Neutral site'):null,H:T(mg.h)});return `<div class="pgv">${esc(v.n)}${v.nick?` · “${esc(v.nick)}”`:''}${v.sub?` · ${esc(v.sub)}`:''}${v.cap?` · ${v.cap.toLocaleString('en-US')} seats`:''}</div>`}catch(e){return ''}})()}
-  ${st.length?`<div class="pgst">${st.slice(0,2).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
+  ${st.length?`<div class="pgst">${st.slice(0,3).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
   <div class="pgk"><small>Keys to the game</small>${keys.map((k,i)=>`<div><i>${i+1}</i><span>${k}</span></div>`).join('')}</div>
   <div class="pgm"><div><small>Your O / their D</small><b>${tM.o} <em>vs</em> ${tO.d}</b></div><div><small>Their O / your D</small><b>${tO.o} <em>vs</em> ${tM.d}</b></div><div><small>${esc(tO.ab)}</small><b>${ro.w}-${ro.l}</b></div></div></div>`}
 /* your stars: who's carrying your team this year */
@@ -404,6 +411,22 @@ function legacyCard(){const me=coachLg(),bd=coachBoard(),i=bd.findIndex(x=>x.me)
  ${L.retired?'':`<div class="pad"><button class="sbtn x" data-act="retire">${retireArm?'Tap again to retire for good':'Retire'}</button></div>`}</div>`}
 function retiredView(){const r=L.retired;return `<div class="coach"><span>Retired · ${r.y}</span><b>${esc(L.coach.name)}</b><small>${r.w}-${r.l} career · ${r.t} national title${r.t===1?'':'s'} · legacy ${r.lg}</small></div>
  <div class="sheet"><div class="sh ${r.hof?'y':''}">${r.hof?'Inducted into the Hall of Fame':'Not a Hall of Famer, this time'}</div><div class="pad note">${r.hof?'Your name goes up next to the greats in the record book.':'Coaches need a legacy of 230 or more to be inducted.'} You can still browse everything: your trophy case, the record book and the league's history.</div></div>${legacyCard()}`}
+/* rivalry trophies your school holds, and every series you play */
+function trophyShelf(){const me=L.follow,RT=L.rivT||{},mine=Object.entries(RT).filter(([k])=>k.split('|').includes(me));if(!mine.length)return '';
+ return `<div class="sheet"><div class="sh y">Rivalry trophies</div>${mine.map(([k,e])=>{const op=k.split('|').find(x=>x!==me),held=e.h===me;
+  return `<div class="tro rtro${held?' held':''}"><i>${held?'🏆':''}</i>${chip(op)}<span><b>${esc(e.tr||e.n)}</b><small>${held?`Yours${e.st>1?`, ${e.st} straight`:''}`:`${esc(T(e.h).ab)} holds it${e.st>1?`, ${e.st} straight`:''}`} · series ${e.w[me]||0}-${e.w[op]||0}</small></span></div>`}).join('')}</div>`}
+/* program history: every season for your school in this league, its stars, titles and draft picks */
+let progSel=null;
+function prog(){const id=progSel&&L.prog&&L.prog[progSel]?progSel:L.follow,rows=(L.prog&&L.prog[id])||[],px=L.progX||{};
+ const w=rows.reduce((a,r)=>a+r[1],0),l=rows.reduce((a,r)=>a+r[2],0),cnt=b=>rows.filter(r=>r[4]&b).length,top10=rows.filter(r=>r[3]&&r[3]<=10).length;
+ const draft=Object.entries(px).filter(([k])=>k.startsWith(id+'|')).reduce((a,[,x])=>a+((x.draft||[]).length),0);
+ const opts=F.teams.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(t=>`<option value="${t.id}"${t.id===id?' selected':''}>${esc(t.n)}</option>`).join('');
+ const fl=r=>[r[4]&4?'National champions':'',r[4]&2&&!(r[4]&4)?'Playoff':'',r[4]&1?'Conference champions':''].filter(Boolean).join(' · ');
+ return `<div class="coach"><span>Program history · ${esc(F.confs[T(id).conf].n)}</span><b>${esc(T(id).n)}</b><small>${rows.length?`${rows.length} season${rows.length===1?'':'s'} in this league · ${w}-${l} all-time`:'No seasons finished yet'}</small></div>
+ <div class="sheet"><div class="pad"><select id="progSel" aria-label="School">${opts}</select></div>
+  <div class="shelf">${[[cnt(4),'National titles'],[cnt(2),'Playoff trips'],[cnt(1),'Conference titles'],[top10,'Top-10 finishes'],[draft,'Players drafted']].map(([n,t])=>`<div><b class="${n?'':'z'}">${n}</b><small>${t}</small></div>`).join('')}</div></div>
+ <div class="sheet"><div class="sh">Season by season</div>${rows.slice().reverse().map(r=>{const x=px[id+'|'+r[0]]||{};
+  return `<div class="hr phr"><i>${r[0]}</i><b>${r[1]}-${r[2]}${r[3]?' · No. '+r[3]:''}</b><small>${esc(fl(r)||'')}${x.stars&&x.stars.length?`${fl(r)?' · ':''}${x.stars.map(s=>`${esc(s[0])} (${esc(s[1])}): ${esc(s[2])}`).join(' · ')}`:''}${x.draft&&x.draft.length?` · Drafted: ${x.draft.map(d=>`${esc(d[0])} (${esc(d[1])})`).join(', ')}`:''}</small></div>`}).join('')||'<div class="pad note">Finish a season and it shows up here.</div>'}</div>`}
 function career(){
  const c=L.coach,s=L.s,cur=s.rec[L.follow];
  const hw=c.hist.reduce((a,h)=>a+h.w,0)+(s.phase!=='done'?cur.w:0),hl=c.hist.reduce((a,h)=>a+h.l,0)+(s.phase!=='done'?cur.l:0);
@@ -415,7 +438,7 @@ function career(){
  <div class="dcols"><div>
  <div class="sheet"><div class="sh y">Trophy case</div><div class="shelf">${shelf}</div>${tro||'<div class="pad note">Win a bowl, a conference or a national title and it goes up here.</div>'}</div>
  </div><div>
- ${legacyCard()}${adCard()}${staffCard()}
+ ${legacyCard()}${trophyShelf()}${adCard()}${staffCard()}
  <div class="sheet"><div class="sh">Job security</div><div class="sec"><div class="secl"><span>${esc(T(L.follow).n)}</span><span>${sec}/100</span></div><div class="tr"><i style="width:${sec}%;background:${sc}"></i></div><p>${st} Contract: ${c.yrs??5} year${(c.yrs??5)===1?'':'s'} left.</p></div></div>
  <div class="sheet"><div class="sh">Your seasons</div>${c.hist.slice().reverse().map(h=>`<div class="hr"><i>${h.y}</i>${chip(h.team)}<b>${h.w}-${h.l}${h.rank?' · No. '+h.rank:''}</b><small>${esc(h.post.join(', ')||'No postseason')}</small>${h.moved?`<em>Left for ${esc(T(h.moved).n)}</em>`:h.coy?'<em>Coach of the Year</em>':''}</div>`).join('')||'<div class="pad note">Your first season is under way.</div>'}</div>
  </div></div>`;
@@ -686,7 +709,7 @@ function dAct(a,b){
  Store.save('auto',L);render();
 }
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&L&&!b.disabled)dAct(b.dataset.act,b)});
-$('hBody').addEventListener('change',e=>{const rs=e.target.closest('select[data-act="rschool"]');if(rs&&L){if(rs.value){recSc=rs.value;render()}return}
+$('hBody').addEventListener('change',e=>{if(e.target.id==='progSel'&&L){progSel=e.target.value;render();return}const rs=e.target.closest('select[data-act="rschool"]');if(rs&&L){if(rs.value){recSc=rs.value;render()}return}
  const sel=e.target.closest('select[data-slot]');if(!sel||!L)return;
  const slot=sel.dataset.slot,pid=+sel.value,u=D.lineup(L,L.follow),prev=u[slot].id;
  /* picking someone who starts elsewhere swaps the two */
