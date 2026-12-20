@@ -423,7 +423,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
   <nav class="htabs" id="hTabs" aria-label="Season sections"></nav>
   <div class="hbody" id="hBody"></div>
 </section>
-<div class="dlg" id="setDlg" hidden><div class="sheet"><div class="sh">Settings<button id="setClose">Close</button></div><div class="setl" id="setList"></div><p class="verl" id="ver2"></p><p class="verl" id="offl"></p></div></div>
+<div class="dlg" id="setDlg" hidden><div class="sheet"><div class="sh">Settings<button id="setClose">Close</button></div><div class="setl" id="setList"></div><p class="verl" id="ver2"></p><p class="verl" id="offl"></p><p class="verl">Stadium sounds: real recordings from Freesound (CC0), referee whistle by joedeshon (CC BY 4.0). Details in sound/CREDITS.txt</p></div></div>
 <div class="dlg" id="howDlg" hidden><div class="sheet"><div class="sh">How to play<button id="howClose">Close</button></div><div class="how">
 <h3>Your offense</h3><p>Pick a play from the sheet, then tap <b>Hike</b>. In the pocket, put your finger down and drag: the dotted line shows the throw and the ring shows where it lands. Faint dots show where each receiver will be when the ball gets there, so lead him. Let go to throw. Green ring = a receiver will be there and open, yellow = he'll be there but covered, red = nobody there. The ring around your quarterback is the pocket clock: when it runs out, the rush is on him. How you let go matters: flick your finger as you release for a <b>bullet</b> (fast and flat), or hold still for a beat until the ring says TOUCH and the ball floats over the underneath defenders. Your quarterback slides toward the side you're aiming and steps up on deep throws, and on PA boot he rolls out. Prefer the old way? Switch <b>Passing</b> to “tap a receiver” at the bottom of the play sheet. <b>Scramble</b> or <b>Throw away</b> if nothing's there.</p>
 <p>Running: drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S, <b>Stiff arm</b> = D (or the buttons on screen). Keys 1–5 throw to receivers on a computer.</p>
@@ -489,6 +489,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <div class="flag" id="dd"></div>
       <div class="mom" id="mom" role="img" aria-label="Momentum: even"><i></i></div>
     </div>
+    <button class="qsb" id="qsBtn" aria-label="Game stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
   </div>
   <div class="main">
     <div class="stage" id="stage"><canvas id="cv"></canvas><div class="acts" id="acts"></div></div>
@@ -628,20 +629,20 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.9.12"></script>
-<script src="world.js?v=0.9.12"></script>
-<script src="engine.js?v=0.9.12"></script>
-<script src="sfx.js?v=0.9.12"></script>
-<script src="field.js?v=0.9.12"></script>
-<script src="season.js?v=0.9.12"></script>
-<script src="dynasty.js?v=0.9.12"></script>
-<script src="awards.js?v=0.9.12"></script>
-<script src="news.js?v=0.9.12"></script>
-<script src="lz.js?v=0.9.12"></script>
-<script src="firebase-config.js?v=0.9.12"></script>
-<script src="store.js?v=0.9.12"></script>
-<script src="app.js?v=0.9.12"></script>
-<script src="hub.js?v=0.9.12"></script>
+<script src="teams.js?v=0.9.13"></script>
+<script src="world.js?v=0.9.13"></script>
+<script src="engine.js?v=0.9.13"></script>
+<script src="sfx.js?v=0.9.13"></script>
+<script src="field.js?v=0.9.13"></script>
+<script src="season.js?v=0.9.13"></script>
+<script src="dynasty.js?v=0.9.13"></script>
+<script src="awards.js?v=0.9.13"></script>
+<script src="news.js?v=0.9.13"></script>
+<script src="lz.js?v=0.9.13"></script>
+<script src="firebase-config.js?v=0.9.13"></script>
+<script src="store.js?v=0.9.13"></script>
+<script src="app.js?v=0.9.13"></script>
+<script src="hub.js?v=0.9.13"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -875,6 +876,22 @@ html,body{overscroll-behavior:none}
 #info .bars{grid-template-columns:minmax(0,1fr);font:inherit;text-transform:none;color:inherit}
 .venue{position:absolute;left:0;right:0;top:26%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 16px 16px;background:linear-gradient(90deg,transparent,rgba(8,11,14,.88) 18%,rgba(8,11,14,.88) 82%,transparent);border-top:3px solid var(--y);border-bottom:3px solid var(--y);color:#fff;cursor:pointer;animation:venue .35s ease both;z-index:3;text-align:center}
 .venue small{font:700 13px var(--pr);text-transform:uppercase;letter-spacing:.14em;color:var(--y)}
+.venue.ro{top:auto;bottom:18%}
+.qsb{flex:none;width:44px;height:44px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:inherit;margin-left:6px}
+.qsb svg{width:20px;height:20px}.qsb[aria-pressed="true"]{background:var(--y);color:#111}
+.qst{position:absolute;left:8px;right:8px;top:8px;z-index:30;color:#fff;background:rgba(8,11,14,.94);will-change:transform;border-top:3px solid var(--y);padding:10px 12px 12px;max-width:560px;margin:0 auto;font:600 13px var(--pr);animation:ctin2 .2s ease-out}
+@keyframes ctin2{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.qst table{width:100%;border-collapse:collapse}.qst td,.qst th{padding:4px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08)}
+.qst td:first-child,.qst th:first-child{text-align:left;color:var(--sub);font-weight:600}.qst th{font:italic 800 14px var(--bc);text-transform:uppercase}
+.qst .ql{margin-top:8px;display:grid;gap:3px}.qst .ql div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qst .ql b{font:italic 800 13px var(--bc);text-transform:uppercase;margin-right:4px}
+.qst .qx{margin-top:8px;color:var(--sub);font-size:11px;text-align:center}
+.ctoss{position:absolute;left:50%;top:30%;transform:translateX(-50%);color:#fff;z-index:30;will-change:transform;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 22px;background:rgba(8,11,14,.86);border-top:3px solid var(--y);text-align:center;pointer-events:none;animation:ctin .3s ease-out}
+@keyframes ctin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translateX(-50%)}}
+.ctoss b{font:italic 800 22px/1.1 var(--bc);text-transform:uppercase}.ctoss small{font:600 13px var(--pr);color:var(--sub)}
+.coin{width:54px;height:54px;perspective:300px;margin-bottom:6px}
+.coin i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c2,#e0b23a 45%,#a77a14);box-shadow:0 0 0 3px #7a5a10 inset;animation:cflip 1.1s cubic-bezier(.2,.7,.3,1) both}
+@keyframes cflip{0%{transform:translateY(30px) rotateX(0)}50%{transform:translateY(-34px) rotateX(1080deg)}100%{transform:translateY(0) rotateX(1980deg)}}
+@media (prefers-reduced-motion:reduce){.coin i{animation:none}}
 .venue b{font:italic 800 clamp(26px,6vw,44px)/1 var(--bc);text-transform:uppercase;letter-spacing:.01em}
 .venue span{font:700 14px var(--pr);color:#c9d0d6}
 @keyframes venue{0%{opacity:0;transform:scaleY(.2)}100%{opacity:1;transform:none}}

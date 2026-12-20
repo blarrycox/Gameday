@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.12';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.13';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -56,7 +56,7 @@ let cur=null;
 function startGame(opt){
  /* exhibition uses the real league: your loaded season or dynasty if there is one, otherwise a fresh league */
  if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
- cur=opt;clearTimeout(timer);watchFast=false;
+ cur=opt;clearTimeout(timer);watchFast=false;try{qstat(false)}catch(e){}
  /* indoor stadiums (domes and closed roofs): no weather, no cold, always lit */
  const vn0=venueFor(opt),indoor=INDOOR.test(vn0.n);curIndoor=indoor;
  const wx=indoor?'clear':opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
@@ -94,9 +94,17 @@ const INDOOR=/Dome$|Superdome|Alamodome|AT&T Stadium|State Farm Stadium|Mercedes
 function todSet(q,ot){const t=curIndoor||kickSlot==='night'?'night':kickSlot==='noon'?'day':kickSlot==='night'?'night':ot||q>=4?'dusk':q===3?'gold':'day';if(t===todNow)return;const was=todNow;todNow=t;F.setTime(t);
  if(was&&t==='dusk'&&!watchFast){const c=document.createElement('div');c.className='mochip';c.style.background='#3a2a5a';c.textContent='Sun is down · lights on';$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
-function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();done()}});
  /* the game starts when the card is done (or tapped), so it never covers a live play */
- const go=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();next()};$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6)}catch(e){}el.addEventListener('click',go);timer=setTimeout(go,2600);
+ /* three beats: the stadium shot, the home team running out of the tunnel, the coin toss. A tap skips straight to kickoff */
+ let beat=0;const done=()=>{if(!el.isConnected)return;clearTimeout(timer);el.remove();const ct=document.querySelector('#stage .ctoss');if(ct)ct.remove();next()};
+ const go=()=>{if(!el.isConnected)return;clearTimeout(timer);beat++;
+  if(beat===1&&!watchFast){el.classList.add('ro');el.innerHTML=`<small>Here they come</small><b>${esc(opt.H.n)} ${esc(opt.H.m)}</b>`;try{F.runOut(info(),2.8);SFX.crowd&&SFX.crowd(1.2)}catch(e){}timer=setTimeout(go,2800)}
+  else if(beat===2&&!watchFast){el.style.display='none';const g=E.g,rec=g.first,wn=1-rec,T=i=>g.T[i].t;
+   const c=document.createElement('div');c.className='ctoss';c.style.setProperty('--c1',T(wn).c);c.style.setProperty('--c2',T(rec).c);
+   c.innerHTML=`<div class="coin"><i></i></div><b>${esc(T(wn).n)} wins the toss</b><small>and defers. ${esc(T(rec).n)} will receive.</small>`;$('stage').appendChild(c);timer=setTimeout(done,2000)}
+  else done()};
+ el.addEventListener('click',e=>{e.stopPropagation();done()});$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6);SFX.band&&SFX.band(.5)}catch(e){}timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:'',`Kickoff ${{noon:'12:00',late:'3:30',night:'7:30'}[kickSlot]} PM`,uniStyle?`${esc(opt.H.m)} in ${{black:'blackout',rush:'color rush',throw:'throwback'}[uniStyle]} uniforms`:''].filter(Boolean).join(' · ')}</span>`;
  $('stage').appendChild(el);
  const vn=/ Bowl$|dome$/i.test(v.n)?'the '+v.n:v.n;
@@ -127,7 +135,7 @@ function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<
  el.innerHTML=`<div class="mbox"><small>Halftime</small><b>${esc(g.T[0].t.ab)} ${g.T[0].pts} · ${esc(g.T[1].t.ab)} ${g.T[1].pts}</b>
   ${lineScore(g,2)}<div class="hgrid">${row('Total yards',yd)}${row('Passing',t=>t.py)}${row('Rushing',t=>t.ry)}${row('Turnovers',t=>t.to)}${row('First downs',t=>t.fd)}</div>
   ${leaders(g)}<div class="hkeys">${keys.map(k=>`<p>${k}</p>`).join('')}</div><button>Second half</button></div>`;
- el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(.6)}catch(e){}}
+ el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(.6);SFX.band&&SFX.band(1.2)}catch(e){}}
 /* road to glory: a call the coach makes for you, shown for a beat and then played */
 function coachStep(msg,run){$('call').innerHTML=`<p class="cpu">${msg}</p>`;acts('');if(!E.g.kick)F.idle(info());
  timer=setTimeout(()=>{run();F.clear();next()},watchFast?0:1300)}
@@ -431,6 +439,19 @@ function box(){
  <table style="margin-top:10px"><thead><tr><th></th><th>${esc(A.t.ab)}</th><th>${esc(H.t.ab)}</th></tr></thead><tbody>${rows.map(([n,f])=>`<tr><td>${n}</td><td>${f(A)}</td><td>${f(H)}</td></tr>`).join('')}</tbody></table>
  <div class="ldr">${ldr.map(x=>`<div>${x}</div>`).join('')}</div>`;
 }
+/* quick stats over the field: team numbers and the key players, without leaving the play. Tap anywhere to close */
+function qstat(show){const ex=document.querySelector('#stage .qst');const b=$('qsBtn');if(ex||show===false){if(ex)ex.remove();if(b)b.setAttribute('aria-pressed','false');return}
+ const g=E.g;if(!g)return;const [A,H]=g.T,t3=t=>{const i=g.T.indexOf(t),x=(BC.t3||[])[i];return x&&x.a?`${x.c} of ${x.a}`:'–'};
+ const rows=[['Total yards',t=>t.py+t.ry],['Passing',t=>`${t.cmp}/${t.att} · ${t.py}`],['Rushing',t=>`${t.car} · ${t.ry}`],['First downs',t=>t.fd],['3rd down',t3],['Turnovers',t=>t.to]];
+ const best=(t,k)=>Object.entries(t.pl).filter(([,p])=>(p[k]||0)>0).sort((a,b)=>b[1][k]-a[1][k])[0];
+ const lines=[];g.T.forEach(t=>{const q=best(t,'att'),r=best(t,'car'),w=best(t,'recy');
+  if(q)lines.push(`<div><b>${esc(t.t.ab)}</b>${esc(E.sh(q[0]))}: ${q[1].cmp}/${q[1].att}, ${q[1].py} yds, ${q[1].ptd} TD${q[1].int?', '+q[1].int+' INT':''}</div>`);
+  if(r)lines.push(`<div><b>${esc(t.t.ab)}</b>${esc(E.sh(r[0]))}: ${r[1].car} car, ${r[1].ry} yds${r[1].rtd?', '+r[1].rtd+' TD':''}</div>`);
+  if(w)lines.push(`<div><b>${esc(t.t.ab)}</b>${esc(E.sh(w[0]))}: ${w[1].rec} rec, ${w[1].recy} yds${w[1].rtd2?', '+w[1].rtd2+' TD':''}</div>`)});
+ const el=document.createElement('div');el.className='qst';el.setAttribute('role','dialog');el.setAttribute('aria-label','Game stats');
+ el.innerHTML=`<table><thead><tr><th></th><th>${esc(A.t.ab)}</th><th>${esc(H.t.ab)}</th></tr></thead><tbody>${rows.map(([n,f])=>`<tr><td>${n}</td><td>${f(A)}</td><td>${f(H)}</td></tr>`).join('')}</tbody></table><div class="ql">${lines.join('')}</div><div class="qx">Tap to close</div>`;
+ el.addEventListener('click',()=>qstat(false));$('stage').appendChild(el);if(b)b.setAttribute('aria-pressed','true')}
+$('qsBtn').onclick=()=>qstat();
 function tab(which){$('tFeed').setAttribute('aria-selected',String(which==='feed'));$('tBox').setAttribute('aria-selected',String(which==='box'));
  $('feed').hidden=which!=='feed';$('box').hidden=which!=='box';if(which==='box')box()}
 $('tFeed').onclick=()=>tab('feed');$('tBox').onclick=()=>tab('box');

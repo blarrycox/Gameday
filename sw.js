@@ -2,12 +2,14 @@
    after one visit online. tests/bump-version.sh updates V, so each new version replaces the saved copy.
    - The page itself: network first (you get updates when online), the saved copy when offline or the network is slow.
    - Scripts, icons: saved copy first (their links carry ?v=, so a new version is a new file).
+   - Crowd, band and whistle recordings (sound/): saved with the game.
    - Announcer clips: all saved in the background from voice/files.json, kept across versions until the clips change.
    - Fonts: saved the first time they load.
    - Google sign-in and synced saves need the internet; local saves work offline as always. */
-const V='0.9.12',CORE='gameday-core-'+V,FONT='gameday-fonts';
+const V='0.9.13',CORE='gameday-core-'+V,FONT='gameday-fonts';
 const JS=['teams','world','engine','sfx','field','season','dynasty','awards','news','lz','firebase-config','store','app','hub'];
 const FILES=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','voice/phon.json',
+ ...['bed','roar1','roar2','roar3','band','drums','whistle'].map(n=>'sound/'+n+'.mp3'),
  'vendor/firebase-app-compat.js','vendor/firebase-auth-compat.js','vendor/firebase-firestore-compat.js',...JS.map(f=>f+'.js?v='+V)];
 
 async function voices(){

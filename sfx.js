@@ -1,4 +1,6 @@
-/* Game sounds, made on the fly with Web Audio (no audio files). */
+/* Game sounds. Real stadium recordings (sound/*.mp3: crowd, roars, marching band, drumline, referee whistle;
+   free licenses, credits in sound/CREDITS.txt) when they've loaded; sounds made on the fly with Web Audio until then
+   or if a file can't load. */
 window.SFX=(function(){
  let ac=null,on=true,nb=null;
  try{on=localStorage.getItem('gd-sound')!=='off'}catch(e){}
@@ -13,10 +15,23 @@ window.SFX=(function(){
   const s=a.createBufferSource();s.buffer=nb;return s;
  }
  function env(g,t,at,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+dec)}
- function whistle(){const a=ctx();if(!a)return;const t=a.currentTime,o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=a.createGain();
+ const RS={},RL={};
+ function rload(n){const a=ctx();if(!a||n in RS||RL[n])return;RL[n]=fetch('sound/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(b=>{RS[n]=b;if(n==='bed'&&amb&&!amb.rec)ambient(true)}).catch(()=>{RS[n]=null})}
+ function rall(){['bed','roar1','roar2','roar3','band','drums','whistle'].forEach(rload)}
+ /* play a recording: v = loudness, off = seconds in, dur = how long before it fades out */
+ function rplay(n,v,off,dur){const a=ctx(),b=RS[n];if(!a||!b)return null;const s=a.createBufferSource(),g=a.createGain(),t=a.currentTime;s.buffer=b;
+  g.gain.setValueAtTime(v,t);s.connect(g);g.connect(a.destination);s.start(t,off||0);
+  if(dur){g.gain.setValueAtTime(v,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+1.2);s.stop(t+dur+1.3)}return {s,g}}
+ let rr=0,bandOn=null;
+ /* the crowd going up on a play: a real roar, bigger plays get the bigger roars */
+ let rT=0;function roarRec(k){const a=ctx();if(!a||!RS.roar1)return null;if(a.currentTime-rT<.9)return {};rT=a.currentTime;const n=k>=1.3?'roar3':['roar1','roar2'][rr++%2];return rplay(n,Math.min(.9,.28*k),k>=1.3?0:.2*Math.random(),1.2+1.6*Math.min(1.5,k))}
+ /* the band: plays after scores, before kickoff and at halftime; never two at once */
+ function band(k=1){if(bandOn)return;const n=Math.random()<.5?'band':'drums',b=RS[n];if(!b)return;const d=Math.min(b.duration-4,6+6*k),off=Math.random()*Math.max(0,b.duration-d-3);
+  const p=rplay(n,.42,off,d);if(p){bandOn=p;setTimeout(()=>{bandOn=null},(d+1.3)*1000)}}
+ function whistle(){if(RS.whistle&&rplay('whistle',.4))return;const a=ctx();if(!a)return;const t=a.currentTime,o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=a.createGain();
   o.type='sine';o.frequency.value=2850;l.frequency.value=34;lg.gain.value=160;l.connect(lg);lg.connect(o.frequency);o.connect(g);g.connect(a.destination);
   env(g,t,.02,.08,.34);o.start(t);l.start(t);o.stop(t+.42);l.stop(t+.42)}
- function crowd(k=1){const a=ctx();if(!a)return;const t=a.currentTime,s=noise(a),f=a.createBiquadFilter(),f2=a.createBiquadFilter(),g=a.createGain();
+ function crowd(k=1){if(k>=.6&&roarRec(k))return;const a=ctx();if(!a)return;const t=a.currentTime,s=noise(a),f=a.createBiquadFilter(),f2=a.createBiquadFilter(),g=a.createGain();
   s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.5;f2.type='lowpass';f2.frequency.value=2400;
   s.connect(f);f.connect(f2);f2.connect(g);g.connect(a.destination);env(g,t,.35,.16*k,1.6*k);s.start(t);s.stop(t+2.4*k+.5)}
  function hit(k=1){const a=ctx();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain(),s=noise(a),f=a.createBiquadFilter(),g2=a.createGain();
@@ -32,13 +47,19 @@ window.SFX=(function(){
  let amb=null;
  function ambient(v){const a=ctx();if(!a)return;
   if(!v){if(amb){try{amb.g.gain.setTargetAtTime(.0001,a.currentTime,.4);const s0=amb.s;setTimeout(()=>{try{s0.stop()}catch(e){}},1500)}catch(e){}amb=null}return}
-  if(amb)return;const s0=noise(a),f=a.createBiquadFilter(),f2=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+  rall();if(amb&&(amb.rec||!RS.bed))return;
+  if(RS.bed){const old=amb,s=a.createBufferSource(),g=a.createGain();s.buffer=RS.bed;s.loop=true;g.gain.value=.0001;s.connect(g);g.connect(a.destination);s.start();
+   const base=old?old.base:.028;g.gain.setTargetAtTime(base*REC_M,a.currentTime,1.2);amb={s,g,base,rec:true};
+   if(old){try{old.g.gain.setTargetAtTime(.0001,a.currentTime,.6);setTimeout(()=>{try{old.s.stop()}catch(e){}},2500)}catch(e){}}return}
+  const s0=noise(a),f=a.createBiquadFilter(),f2=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
   s0.loop=true;f.type='bandpass';f.frequency.value=520;f.Q.value=.35;f2.type='lowpass';f2.frequency.value=1500;g.gain.value=.0001;
   l.frequency.value=.13;lg.gain.value=.008;l.connect(lg);lg.connect(g.gain);
-  s0.connect(f);f.connect(f2);f2.connect(g);g.connect(a.destination);s0.start();l.start();g.gain.setTargetAtTime(.028,a.currentTime,1.2);amb={s:s0,g,base:.028}}
- function roar(k=1){const a=ctx();if(!a)return;crowd(k);if(amb){const t=a.currentTime;amb.g.gain.cancelScheduledValues(t);amb.g.gain.setTargetAtTime(amb.base*(1+k*1.6),t,.15);amb.g.gain.setTargetAtTime(amb.base,t+1.4*k,.9)}}
+  s0.connect(f);f.connect(f2);f2.connect(g);g.connect(a.destination);s0.start();l.start();g.gain.setTargetAtTime(.028,a.currentTime,1.2);amb={s:s0,g,base:.028,rec:false}}
+ /* the recorded bed is mixed louder than the made-up one, so the same 'base' numbers work for both */
+ const REC_M=9;const am=()=>amb&&amb.rec?REC_M:1;
+ function roar(k=1){const a=ctx();if(!a)return;crowd(k);if(amb){const t=a.currentTime;amb.g.gain.cancelScheduledValues(t);amb.g.gain.setTargetAtTime(amb.base*am()*(1+k*1.6),t,.15);amb.g.gain.setTargetAtTime(amb.base*am(),t+1.4*k,.9)}}
  /* how loud the crowd bed is: the home crowd gets louder when the home team has the momentum */
- function level(k){if(!amb||!ac)return;const nb=.028*Math.max(.3,Math.min(1.8,k));if(Math.abs(nb-amb.base)<.002)return;amb.base=nb;amb.g.gain.setTargetAtTime(nb,ac.currentTime,.8)}
+ function level(k){if(!amb||!ac)return;const nb=.028*Math.max(.3,Math.min(1.8,k));if(Math.abs(nb-amb.base)<.002)return;amb.base=nb;amb.g.gain.setTargetAtTime(nb*am(),ac.currentTime,.8)}
  /* voices: the browser's own speech voice calls the play-by-play, and a deeper, slower one is the stadium PA announcer.
     Play-by-play lines replace each other (the newest call wins); PA lines wait their turn. Needs Sound on */
  const SS=window.speechSynthesis;let von=true,vs=[],cur=null;try{von=localStorage.getItem('gd-voice')!=='off'}catch(e){}
@@ -88,6 +109,6 @@ window.SFX=(function(){
  /* iPhone only lets a page speak after a tap: say nothing once on the first tap */
  function voiceUnlock(){if(!SS)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
  function setVoice(n){if(n==='@rec'){vmode='rec'}else{vmode='dev';vname=n||'';try{localStorage.setItem('gd-vname',vname)}catch(e){}vs=[];pickVoices()}try{localStorage.setItem('gd-vmode',vmode)}catch(e){}}
- return {speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();voiceUnlock()},
+ return {speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,band,_rs:()=>Object.keys(RS).filter(k=>RS[k]).join(),_amb:()=>!!(amb&&amb.rec),hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();rall();voiceUnlock()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on){hush();if(ac)ac.suspend().catch(()=>{})}else ctx()}};
 })();

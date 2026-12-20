@@ -1,0 +1,12 @@
+Stadium sounds in this folder are real recordings from Freesound.org (via the LAION Freesound dataset),
+cut, leveled and converted to MP3 for Gameday. Each one's license was checked; all allow free use.
+
+bed.mp3      Crowd background loop  "Soccer Stadium 01" by Sandermotions (freesound 494351), CC0 1.0 (public domain)
+roar1.mp3    Crowd roar             "crowd roar" by jonsept (freesound 449915), CC0 1.0
+roar2.mp3    Crowd roar             "S004 Crowd Roar Clapping Mono" by Pól (freesound 385920), CC0 1.0
+roar3.mp3    Big college crowd      "College Football Game" by timmyg62 (freesound 328623), CC0 1.0
+band.mp3     Marching band          "High School Marching Band 02" by thepodcastdoctor (freesound 486665), CC0 1.0
+drums.mp3    Drumline               "Drum Line at Parade" by thepodcastdoctor (freesound 486661), CC0 1.0
+whistle.mp3  Referee whistle        "referee whistle 01" by joedeshon (freesound 78508), CC BY 4.0
+             https://freesound.org/s/78508/  License: https://creativecommons.org/licenses/by/4.0/
+             (CC BY requires this credit; the clip was trimmed and leveled)
