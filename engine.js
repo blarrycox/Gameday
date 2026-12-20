@@ -277,7 +277,7 @@ function play(opt){
 /* Result of a snap the user played on the field.
    r = {kind:'pass'|'inc'|'run'|'sack'|'int'|'fumble', y, secs, text, passer, target, targetPos, carrier, carrierPos, newBall} */
 function userPlay(r){
- moTick();const o=off(),pre=ddText(),QB=nm(o.t,'QB'),qb=P(o,QB,'QB');
+ moTick();const o=off(),pre=ddText(),QB=r.passerPos?nm(o.t,r.passerPos):nm(o.t,'QB'),qb=P(o,QB,r.passerPos||'QB');
  const y=Math.round(clamp(r.y||0,-99,100-g.ball));
  const td=g.ball+y>=100;
  if(r.kind==='int'){o.att++;qb.att++;qb.int++;o.to++;swing(1-g.poss,22);dstat(INTW,'dint');add(`${pre} · ${r.text}`,'to');change(r.newBall);useClock(r.secs);return}
@@ -324,7 +324,7 @@ function userTurn(){return g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==nu
 function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickTo}
 function userConv(){return g&&!g.over&&!!g.conv}
 /* coach mode: you call it, the sim runs it */
-function coachPlay(pl){moTick();const b={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{}}[pl.id]||{};
+function coachPlay(pl){moTick();const b={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08}}[pl.id]||{};
  play({force:pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true})}
 function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)return convert(autoTwo());if(g.kick)kickoff();else{cpuTimeouts();moTick();play();injuryCheck()}}
 function takeFlash(){const f=flashed;flashed=-1;return f}

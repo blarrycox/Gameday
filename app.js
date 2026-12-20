@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.10';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.11';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -179,14 +179,16 @@ function next(){
 }
 
 /* clock management: kneel, spike and hurry-up late in each half */
-function clockBtns(){const g=E.g;if(g.ot||!(g.q===2||g.q===4))return '';const late=g.clock<=300;if(!late)return '';
- return `<button id="aKneel">Kneel</button>${g.down<4?'<button id="aSpike">Spike</button>':''}<button id="aHurry" aria-pressed="${!!g.hurry}">Hurry-up: ${g.hurry?'on':'off'}</button>`}
+function clockBtns(){const g=E.g;if(g.ot)return '';const late=(g.q===2||g.q===4)&&g.clock<=300;
+ /* hurry-up (no huddle) works any time, as a tempo offense; kneel and spike only late in a half */
+ if(!late)return `<button id="aHurry" aria-pressed="${!!g.hurry}">No huddle: ${g.hurry?'on':'off'}</button>`;
+ return `<button id="aKneel">Kneel</button>${g.down<4?'<button id="aSpike">Spike</button>':''}<button id="aHurry" aria-pressed="${!!g.hurry}">No huddle: ${g.hurry?'on':'off'}</button>`}
 function bindClock(){const k=$('aKneel'),sp=$('aSpike'),h=$('aHurry');
  if(k)k.onclick=()=>{chosen=null;F.setPlay({k:'none'});E.kneel();F.clear();next()};
  if(sp)sp.onclick=()=>{chosen=null;F.setPlay({k:'none'});E.spike();F.clear();next()};
- if(h)h.onclick=()=>{E.g.hurry=!E.g.hurry;h.textContent=`Hurry-up: ${E.g.hurry?'on':'off'}`;h.setAttribute('aria-pressed',String(E.g.hurry))}}
+ if(h)h.onclick=()=>{E.g.hurry=!E.g.hurry;h.textContent=`No huddle: ${E.g.hurry?'on':'off'}`;h.setAttribute('aria-pressed',String(E.g.hurry))}}
 /* timeouts: late in each half, stop the clock */
-function toBtn(){const g=E.g;return g.user!==null&&!g.ot&&(g.q===2||g.q===4)&&g.clock<=300&&g.tos[g.user]>0?`<button id="aTO">Timeout · ${g.tos[g.user]}</button>`:''}
+function toBtn(){const g=E.g;return g.user!==null&&!g.ot&&g.tos[g.user]>0&&!g.kick?`<button id="aTO">Timeout · ${g.tos[g.user]}</button>`:''}
 function bindTO(){const b=$('aTO');if(b)b.onclick=()=>{if(E.timeout(E.g.user)){SFX.whistle&&SFX.whistle();render();b.remove()}}}
 /* ---------- play calling ---------- */
 function art(pl){
@@ -199,7 +201,7 @@ function art(pl){
  else{const o=F.OFF.find(q=>q[0]===(pl.k==='qbrun'?'QB':'RB')),hx=pl.hole<0?MID:MID+pl.hole;paths=`<path d="M${o[1].toFixed(1)} ${(23-o[2]).toFixed(1)} L${hx.toFixed(1)} 22 L${hx.toFixed(1)} 13"/>`}
  return `<svg viewBox="0 0 54 30" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="los" d="M0 23H54"/>${paths}${dots}</svg>`;
 }
-const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen','stick','curlflat']],['drop','Dropback','b',['dagger','flood','fade','outs']],['shot','Shots','r',['verts','posts']],['pa','Play action and RPO','g',['pa','rpo','boot','pashot']],['run','Runs','o',['iz','oz','toss','power','counter','draw','keep','qbpower','sneak']]];
+const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen','stick','curlflat']],['drop','Dropback','b',['dagger','flood','fade','outs']],['shot','Shots','r',['verts','posts']],['pa','Play action and RPO','g',['pa','rpo','boot','pashot']],['run','Runs','o',['iz','oz','toss','power','counter','draw','keep','qbpower','sneak']],['trick','Trick plays','r',['flea','hbpass','hooklat','reverse']]];
 function callSheet(rd){
  document.body.classList.remove('inplay');
  setTimeout(()=>tip('call'),300);

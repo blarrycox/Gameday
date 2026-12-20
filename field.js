@@ -28,6 +28,7 @@ const RT={
  sail:[[0,11],[-9,15],[-16,16]],
  cross:[[0,9],[26,15],[40,16]],
  check:[[-4,2],[-8,4,1]],
+ trail:[[-5,2],[-12,7],[-14,9.5],[-15,40]],
  block:null
 };
 const PLAYS=[
@@ -57,7 +58,12 @@ const PLAYS=[
  {id:'pashot',n:'PA shot',k:'pass',pa:1,tip:'Sell the run, then throw it deep',r:{WR1:'go',WR2:'post',SL:'dig',TE:'block',RB:'block'}},
  {id:'counter',n:'Counter',k:'run',hole:-4,tip:'Step one way, cut back the other'},
  {id:'keep',n:'QB keep',k:'qbrun',hole:10,tip:'Read the end, QB takes it outside'},
- {id:'qbpower',n:'QB power',k:'qbrun',hole:3,tip:'QB follows the pulling guard'}
+ {id:'qbpower',n:'QB power',k:'qbrun',hole:3,tip:'QB follows the pulling guard'},
+ /* trick plays: big gambles. Each one can fool the defense, or not (st.trick.read) */
+ {id:'flea',n:'Flea flicker',k:'pass',pa:1,trick:'flea',tip:'Hand it off, the back pitches it back, throw deep',r:{WR1:'post',WR2:'go',SL:'seam',TE:'block',RB:'block'}},
+ {id:'hbpass',n:'HB pass',k:'pass',trick:'hbp',tip:'Toss to the back. He pulls up and throws',r:{WR1:'go',WR2:'corner',SL:'seam',TE:'flat',RB:'block'}},
+ {id:'hooklat',n:'Hook and lateral',k:'pass',trick:'hook',tip:'Outside receiver curls, then pitches to the trailing back',r:{WR1:'curl',WR2:'go',SL:'seam',TE:'drag',RB:'trail'}},
+ {id:'reverse',n:'Reverse',k:'run',trick:'rev',hole:-16,tip:'Fake the sweep one way, the slot takes it back the other'}
 ];
 const OFF=[['QB',MID,-5],['RB',MID-2.3,-5],['C',MID,-.6],['LG',MID-2.1,-.8],['RG',MID+2.1,-.8],['LT',MID-4.2,-1],['RT',MID+4.2,-1],['TE',MID-6.4,-1],['WR1',4.5,-.6],['SL',MID+12,-1.4],['WR2',W-4.5,-.6]];
 const OLNUM={C:55,LG:64,RG:68,LT:72,RT:77};
@@ -204,6 +210,8 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
  if(st.motion&&!st.motion.done)endMotion(true);
  buildRoutes();
  st.phase='live';st.t=0;st.ball={state:'held',by:st.qb};
+ /* trick plays: about a third of the time the defense has seen it on film and doesn't bite */
+ st.trick=pl.trick?{k:pl.trick,read:R()<.32}:null;
  const oe=(oT.o-dT.d);
  for(const d of st.D){
   d.react=d.dl?0:.15+R()*.15;
@@ -220,6 +228,8 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
   const blitz=rushers.filter(d=>!d.dl),win=extra>0&&blitz.length?blitz[Math.floor(R()*blitz.length)]:rushers[Math.floor(R()*rushers.length)];
   for(const d of rushers)d.arrive=d===win?st.rushT:st.rushT+rand(.5,1.4);
   if(pl.pa)for(const d of st.D){if(d.pos[0]==='L')d.bite=.75;else if(d.pos[0]==='S'&&R()<.6)d.bite=.4}
+  if(st.trick&&(st.trick.k==='flea'||st.trick.k==='hbp')){st.rushT+=.5;for(const d of rushers)d.arrive+=.5;
+   if(!st.trick.read)for(const d of st.D){if(d.pos[0]==='L')d.bite=1.05;else if(d.pos[0]==='S')d.bite=st.trick.k==='flea'?.85:.6;else if(d.pos[0]==='C'&&R()<.5)d.bite=.45}}
  }else{
   for(const d of st.D){if(d.dl)d.engaged=clamp(rand(1.2,2.6)-oe*.02,.6,3);if(d.pos[0]==='L')d.engaged=clamp(rand(.6,1.4)-oe*.02,.3,1.8);d.role=d.dl?'pursue':d.role;if(d.role==='rush')d.arrive=rand(1.2,1.8)}
   const rb=st.O.find(p=>p.pos==='RB');
@@ -227,10 +237,36 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
    /* a man who motioned away from his assignment picks up the closest defender on his new side */
    if(hyp(d.x-op.x,d.y-op.y)>9){let bd=1e9;for(const q of st.D){if(q.dl||tk.has(q))continue;const k=hyp(q.x-op.x,q.y-op.y);if(k<bd){bd=k;d=q}}}
    tk.add(d);op.blk=d;op.lock=false}
-  st.hand={who:pl.k==='qbrun'?st.qb:rb,at:pl.k==='qbrun'?.65:.42,hole:pl.hole===-1?MID:mx(pl.hole)+rand(-1.5,1.5)};
+  if(st.trick&&st.trick.k==='rev'){const sl=st.O.find(p=>p.pos==='SL');sl.blk=null;
+   /* everybody flows to the fake sweep: linebackers and safeties are a step late coming back */
+   if(!st.trick.read)for(const d of st.D){if(d.pos[0]==='L'||d.pos[0]==='S')d.react=1.25+R()*.3;else if(d.dl)d.engaged=(d.engaged||1)+.9;else if(d.pos[0]==='C')d.react=.5}}
+  const rev=st.trick&&st.trick.k==='rev';
+  st.hand={who:pl.k==='qbrun'?st.qb:rev?st.O.find(p=>p.pos==='SL'):rb,at:pl.k==='qbrun'?.65:rev?.8:.42,hole:pl.hole===-1?MID:mx(pl.hole)+rand(-1.5,1.5)};
  }
  hooks.phase(pl.k==='pass'?'pocket':'handoff');
 }
+
+/* ---------- trick plays ---------- */
+function trickMove(p,t,dt){const tr=st.trick,qb=st.qb,L=st.los,rb=st.O.find(q=>q.pos==='RB');
+ if(tr.k==='flea'){
+  if(p===rb&&t<1.2){if(t<.38)moveTo(p,qb.x+.4,L-4.4,6.5,dt);else if(t<.8)moveTo(p,p.x,L-2.6,4.5,dt);else moveTo(p,p.x,p.y,1,dt);return true}
+  if(p===qb&&st.ball.state==='held'&&st.ball.by!==qb&&t<1.2){moveTo(p,t<.4?qb.x:MID,t<.4?L-5:L-8.2,3.4,dt);return true}}
+ if(tr.k==='hbp'){
+  if(p===rb&&!tr.a){moveTo(p,mx(5.5),L-5.8,6.5,dt);return true}
+  if(p===tr.qb0){moveTo(p,t<.5?mx(-.6):mx(4),t<.5?L-5:L-2.5,t<.5?3:4,dt);return true}}
+ if(tr.k==='rev'){const sl=st.hand&&st.hand.who;
+  if(p===sl&&!st.carrier){moveTo(p,qb.x+(sl.x>qb.x?1.3:-1.3),L-4.6,7.8,dt);return true}
+  if(p===rb){moveTo(p,mx(11),L-2.2,6.5,dt);return true}}
+ return false}
+function trickEvents(t){const tr=st.trick,rb=st.O.find(q=>q.pos==='RB'),b=st.ball;
+ if(tr.k==='flea'){
+  if(!tr.a&&t>=.38&&b.state==='held'&&b.by===st.qb){st.ball={state:'held',by:rb};tr.a=1}
+  else if(tr.a===1&&t>=.95&&st.ball.state==='held'&&st.ball.by===rb){st.ball={state:'held',by:st.qb};tr.a=2;st.banner={txt:'FLEA FLICKER',t:.8,T:.8,k:'good',team:st.info.off.t,mini:1}}}
+ if(tr.k==='hbp'&&!tr.a&&t>=.42&&b.state==='held'&&b.by===st.qb){tr.qb0=st.qb;st.qb=rb;rb.route=null;rb.block=false;st.ball={state:'held',by:rb};tr.a=1}
+ if(tr.k==='hook'&&!tr.a&&st.caught&&st.carrier===st.caught&&st.caught.pos==='WR1'){if(tr.ct==null)tr.ct=t;
+  const c=st.carrier;if(t-tr.ct>=.4&&!c.fall){if(rb&&!rb.fall&&hyp(rb.x-c.x,rb.y-c.y)<8&&rb.y<=c.y+1.5){
+    tr.a=1;tr.from=c;rb.route=null;st.carrier=rb;st.ball={state:'held',by:rb};st.caught=rb;st.steer=null;st.steerDefault=null;
+    st.banner={txt:'HOOK AND LATERAL',t:.9,T:.9,k:'good',team:st.info.off.t,mini:1};sfx('crowd',.7)}else tr.a=-1}}}
 
 /* ---------- update ---------- */
 function hist(p){p.hist.push({t:st.t,x:p.x,y:p.y});while(p.hist.length&&p.hist[0].t<st.t-1)p.hist.shift()}
@@ -265,12 +301,13 @@ function update(dt){
  /* offense */
  for(const p of st.O){
   if(p===car){runCarrier(p,dt);continue}
+  if(st.trick&&trickMove(p,t,dt))continue;
   if(p.blk&&(car||pl.k!=='pass')&&t>.15){blockFor(p,dt);continue}
   if(car&&p!==car){p.vx*=.9;p.vy*=.9;continue}
   if(p===qb){
    if(st.hand&&st.hand.who!==qb&&t<st.hand.at)moveTo(p,mx(-.6),L-5.2,3,dt);
    else if(pl.k==='pass'&&ball.state==='held'&&ball.by===qb){
-    const boot=pl.id==='boot',bx=boot&&t>=.55?mx(6.5):MID,by=boot&&t>=.55?L-4.6:L-7.2;
+    const boot=pl.id==='boot'||(st.trick&&st.trick.k==='hbp'),bx=boot&&t>=.55?mx(6.5):MID,by=boot&&t>=.55?L-4.6:L-7.2;
     if(pl.pa&&t<.55)moveTo(p,mx(-1.2),L-5.2,3,dt);
     else if(hold&&hold.aim&&aimPt&&!st.ai)moveTo(p,clamp(bx+(aimPt.x-bx)*.22,bx-3.2,bx+3.2),by+(aimPt.y-L>14?1.4:0),boot?4.6:3.2,dt);
     else moveTo(p,bx,by,boot?5.4:4.5,dt);
@@ -292,6 +329,7 @@ function update(dt){
   else if(p.block)moveTo(p,p.x,L+.3,2,dt);
  }
  if(t<.1&&!st.O[3].mate){/* pair each lineman with the nearest pass rusher */for(const p of st.O.filter(q=>q.ol)){let b=null,bd=1e9;for(const d of st.D.filter(d=>d.role==='rush'||d.dl)){const k=Math.abs(d.x-p.x);if(k<bd){bd=k;b=d}}p.mate=b}}
+ if(st.trick)trickEvents(t);
  /* handoff */
  if(st.hand&&!car&&t>=st.hand.at&&ball.state==='held'){st.carrier=st.hand.who;st.ball={state:'held',by:st.hand.who};st.steerDefault=st.hand.hole;hooks.phase('run')}
  /* ball in the air */
@@ -498,7 +536,7 @@ function finishRun(c,how,tk){
  const L=st.los,y=Math.round(Math.max(c.y,how==='td'?100:-10)-L),qb=st.qb,ys=CFB.yds(Math.min(y,100-L));
  let text,kind;
  const tail=how==='oob'?', out of bounds':tk?`, brought down by ${sh(tk.name)}`:'';
- if(st.caught){kind='pass';text=`${sh(qb.name)} ${st.lob?'lofts it':'fires'} to ${sh(c.name)} for ${ys}${tail}.`}
+ if(st.caught){kind='pass';text=st.trick&&st.trick.from?`${sh(qb.name)} hits ${sh(st.trick.from.name)}, who pitches to ${sh(c.name)}! Hook and lateral for ${ys}${tail}.`:`${sh(qb.name)} ${st.lob?'lofts it':'fires'} to ${sh(c.name)} for ${ys}${tail}.`}
  else{kind='run';text=c===qb&&st.play.k==='pass'?`${sh(qb.name)} scrambles for ${ys}${tail}.`:`${sh(c.name)} runs for ${ys}${tail}.`}
  if(st.fumNote){text+=st.fumNote;st.fumNote=null}
  if(how==='td'){confetti([st.info.off.t.c,'#ffffff',st.info.off.t.c,'#ffd21f']);sfx('crowd',1.4);
@@ -508,6 +546,7 @@ function finishRun(c,how,tk){
 }
 function end(r,banner,k,text){
  if(st.phase!=='live')return;
+ if(st.trick&&st.trick.k==='hbp'&&st.trick.a&&/pass|inc|int|sack/.test(r.kind))r.passerPos='RB';/* the halfback threw it: his passing line, not the QB's */
  st.phase='dead';st.deadT=0;st.whistle=.3;
  const bad=k==='bad'&&(r.kind==='int'||r.kind==='fumble'||r.kind==='sack');
  const big=/TOUCHDOWN|INTERCEPT|FUMBLE|SAFETY|PICK/.test(banner||'');

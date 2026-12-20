@@ -18,6 +18,7 @@ Run from the repo root:
 Setup once: `pip install playwright && python -m playwright install chromium`
 Then start a server from the repo root: `python3 -m http.server 8765` and run, for example:
 - `python3 tests/browser/devqa.py` — every screen size (phone, iPhone Duo folded/open, iPad, laptop, phone landscape): menu, call sheet, live play, hub.
+- `trickqa.py [rounds]` — trick plays (flea flicker, HB pass, hook and lateral, reverse): ball path and result on real snaps; the HB pass must credit the RB's passing line.
 - `seatqa.py [sizes]` — coach career: the Your seat card (job security trend, contract, Coach of the Year race, schools watching you) and signing a contract extension.
 - `dynqa.py` — dynasty flows.  `dyn2qa.py [sizes]` — deeper dynasty: injury report and rush back, transfer request, mood and chemistry, scouting trips, coordinator budget and contracts.  `formqa.py [sizes]` — defensive formations: personnel line, five formations, matchup text, field alignment, the call snaps.  `voteqa.py [sizes]` — awards voted after championship week: Heisman card during the bowls, envelope, full Awards tab (1st, 2nd and freshman teams) before the title game.  `rtgqa.py`, `rtg2.py`, `avqa.py`, `keepqa.py`, `s2qa.py`, `s2b.py` — Road to Glory (setup, high school, visits, suit up, 4th down, ceremony, portal, draft, save protection).
 - `deepqa.py` — flip, motion, hot routes, return wall, defender control.
