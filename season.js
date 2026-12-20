@@ -300,6 +300,7 @@ function nextSeason(L){if(window.News)try{News.archive(L)}catch(e){}
  L.year++;startSeason(L)}
 /* dynasty offseason without the player making choices (used by tests and "sim the offseason") */
 function autoOffseason(L){const o=L.off;
+ if(o.ext)Dyn.extend(L,true);/* an offered extension is signed when the offseason is simmed */
  if(!o.filled){if(o.fired&&o.offers.length)Dyn.takeJob(L,o.offers[o.offers.length-1]);Dyn.fillOpenings(L)}
  if(L.staff&&L.mode==='dynasty')Dyn.staffAuto(L);
  if(!o.dep)Dyn.departures(L);

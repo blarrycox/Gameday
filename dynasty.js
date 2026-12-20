@@ -45,7 +45,7 @@ function genRoster(L,pr){
 function init(L,o){
  L.pid=1;L.ros={};L.depth={};L.coaches={};L.aisec={};L.elig=o.elig||'2026';
  for(const t of F.teams){L.ros[t.id]=genRoster(L,t.p);L.coaches[t.id]={n:coachName(),y:ri(8)};L.aisec[t.id]=60}
- L.coach={name:o.coachName||'Coach',start:L.year,hist:[],troph:[],sec:70,tenure:0,teams:[o.follow]};
+ L.coach={name:o.coachName||'Coach',start:L.year,hist:[],troph:[],sec:70,tenure:0,yrs:5,teams:[o.follow]};
  L.coaches[o.follow]={n:L.coach.name,y:0,me:true};
  {const pr=F.byId[o.follow].p,l=()=>Math.round(clamp(1.5+pr/30+norm(0,.8),1,5));L.staff={oc:newCoord('oc',l()),dc:newCoord('dc',l())}}
 }
@@ -347,6 +347,30 @@ function statLine(c){const q=csObj(c),gr=q.att>=40?'QB':q.car>=20&&q.car>=q.rec*
  if(gr==='D')return `${q.tk||0} tackles, ${q.sk||0} sacks, ${q.dint||0} INT`;if(gr==='K')return `${q.fgm}/${q.fga} FG`;
  return gr==='QB'?`${q.cmp}/${q.att}, ${f(q.py)} yds, ${q.ptd} TD, ${q.int} INT`:gr==='RB'?`${q.car} car, ${f(q.ry)} yds, ${q.rtd} TD`:`${q.rec} rec, ${f(q.recy)} yds, ${q.rtd2} TD`}
 const awName=k=>AWN[k]||k;
+/* ---------- in-season coaching view: live hot seat, Coach of the Year race, schools watching you ---------- */
+/* how a team is doing against what was expected of it (preseason prestige rank vs current strength rank), -100..100 */
+function perfNow(L){const s=L.s,N=F.teams.length,ids=F.teams.map(t=>t.id);
+ const byP=ids.slice().sort((a,b)=>(s.startPres?s.startPres[b]:P(L,b))-(s.startPres?s.startPres[a]:P(L,a))),byE=ids.slice().sort((a,b)=>s.rec[b].elo-s.rec[a].elo);
+ return id=>(byP.indexOf(id)-byE.indexOf(id))/N*100}
+function gamesIn(L,id){const r=L.s.rec[id];return r?r.w+r.l:0}
+/* where your job security is heading this season, before the AD's year-end review */
+function liveSec(L){const c=L.coach;if(!c||L.mode!=='dynasty')return null;const s=L.s,me=L.follow,r=s.rec[me],gp=gamesIn(L,me),f=Math.min(1,gp/12);
+ const p=perfNow(L)(me);let goals=0;const ad=s.ad;
+ if(ad)for(const g of ad.goals){if(g.k==='wins'){const need=g.v-r.w,left=Math.max(0,12-gp);goals+=need<=0?g.w*.6:need>left?-g.w*.55:0}}
+ const proj=Math.round(clamp(c.sec+(p*.2+(r.w<=3&&gp>=10?-6:0))*f+goals*.6,0,100));
+ return {now:c.sec,proj,trend:proj-c.sec,yrs:c.yrs??5}}
+/* the Coach of the Year race so far: the same scoring the end-of-season vote uses, without the luck */
+function coyRace(L,n=5){const s=L.s,pf=perfNow(L);
+ return F.teams.map(t=>{const r=s.rec[t.id],inC=s.cfp&&s.cfp.seeds.includes(t.id),g6=F.G6.includes(t.conf);
+  return {id:t.id,n:L.coaches[t.id]?L.coaches[t.id].n:'Coach',me:t.id===L.follow,w:r.w,l:r.l,v:pf(t.id)*1.2+r.w*2.5+(inC?(g6?45:15):0)+(r.l===0&&r.w?12:0)}})
+ .sort((a,b)=>b.v-a.v).slice(0,n)}
+/* schools whose coach is on the hot seat and who would call you if the season ended today */
+function watching(L){const s=L.s,me=L.follow,c=L.coach;if(L.mode!=='dynasty'||!c||s.week<6)return [];const r=s.rec[me];
+ if(r.w<5||r.w/((r.w+r.l)||1)<.6)return [];const pf=perfNow(L),mine=P(L,me);
+ const cw=c.hist.reduce((a,h)=>a+h.w,0)+r.w,cl=c.hist.reduce((a,h)=>a+h.l,0)+r.l,titles=c.troph.filter(x=>x.k==='natl').length;
+ const rep=clamp(25+cw/((cw+cl)||1)*45+titles*10+(c.sec-50)/5+mine*.15,10,99);
+ return F.teams.filter(t=>t.id!==me&&L.coaches[t.id]&&!L.coaches[t.id].me).map(t=>({id:t.id,heat:(L.aisec[t.id]??60)+pf(t.id)*.45*Math.min(1,gamesIn(L,t.id)/12)}))
+  .filter(x=>x.heat<22&&P(L,x.id)<=rep+6&&P(L,x.id)>mine-6).sort((a,b)=>P(L,b.id)-P(L,a.id)).slice(0,3).map(x=>x.id)}
 function afterSeason(L){
  careerLog(L);if(L.mode==='dynasty')askLapse(L,true);
  const s=L.s,N=F.teams.length,me=L.follow,c=L.coach,rec=s.rec[me];
@@ -387,7 +411,9 @@ function afterSeason(L){
  const titles=c.troph.filter(x=>x.k==='natl').length,cfps=c.troph.filter(x=>x.k==='cfp').length;
  const cw=c.hist.reduce((a,h)=>a+h.w,0),cl=c.hist.reduce((a,h)=>a+h.l,0),wp=cw/((cw+cl)||1);
  const rep=clamp(25+wp*45+titles*10+cfps*3+(c.sec-50)/5+P(L,me)*.15,10,99);
- const fired=L.mode==='dynasty'&&c.tenure>=3&&c.sec<15;
+ if(c.yrs==null)c.yrs=5;c.yrs--;
+ /* fired: a long bad run, or a contract that runs out while the AD is unhappy */
+ const fired=L.mode==='dynasty'&&((c.tenure>=3&&c.sec<15)||(c.yrs<=0&&c.sec<40));
  const good=rec.w>=8&&rec.w/(rec.w+rec.l)>=.6;
  let offers=openings.filter(id=>{const pp=P(L,id),mine=P(L,me);return fired?pp<mine+5:pp<=rep+6&&pp>mine-12&&(pp<=mine+3||good)}).sort((a,b)=>P(L,b)-P(L,a)).slice(0,fired?4:3);
  if(fired&&offers.length<2){const pool=shuffle(F.teams.filter(t=>t.id!==me&&P(L,t.id)<P(L,me)-5).map(t=>t.id));for(const id of pool){if(offers.length>=2)break;if(!offers.includes(id)){offers.push(id);if(!openings.includes(id))openings.push(id)}}}
@@ -402,12 +428,13 @@ function afterSeason(L){
   if(rk<=30&&lvlOf(x)>=3&&bigger.length&&R()<.3)asks.push({side:k,n:x.n,kind:'bid',from:bigger[ri(bigger.length)].id,pay:Math.round(Math.max(x.pay,pay(x))*1.25/10)*10,yrs:3});
   else if(x.yrs<=0)asks.push({side:k,n:x.n,kind:'contract',pay:Math.round(Math.max(x.pay,pay(x))*(rk<=25?1.15:1.05)/10)*10,yrs:3})}}
  const cmoves=aiStaffOff(L);
- L.off={step:'awards',cmoves,fired,offers,openings,poached,asks,goals:s.ad?s.ad.goals:[],rep:Math.round(rep),portalOffers:8,portal:[],portalLog:[],grads:[],draft:[],left:[],signedIn:[]};
+ const ext=L.mode==='dynasty'&&!fired&&(c.yrs<=2||(good&&c.sec>=70&&c.yrs<=4))&&c.sec>=45?{yrs:c.sec>=80?6:c.sec>=60?5:3}:null;
+ L.off={step:'awards',cmoves,fired,ext,offers,openings,poached,asks,goals:s.ad?s.ad.goals:[],rep:Math.round(rep),portalOffers:8,portal:[],portalLog:[],grads:[],draft:[],left:[],signedIn:[]};
 }
 function takeJob(L,id){
  const old=L.follow,c=L.coach;
  L.coaches[old]={n:coachName(),y:0};L.aisec[old]=60;
- L.coaches[id]={n:c.name,y:0,me:true};L.follow=id;L.depth={};c.sec=70;c.tenure=0;c.teams.push(id);
+ L.coaches[id]={n:c.name,y:0,me:true};L.follow=id;L.depth={};c.sec=70;c.tenure=0;c.yrs=5;c.teams.push(id);
  c.hist.at(-1).moved=id;
  L.off.offers=[];L.off.fired=false;L.off.took=id;
  /* your commits signed with the old school; a new coach gets two extra portal offers to patch the class */
@@ -415,6 +442,8 @@ function takeJob(L,id){
  L.off.portalOffers+=3;
 }
 function stay(L){L.off.offers=[]}
+/* sign (or pass on) the contract extension your AD offered: more years, and a vote of confidence */
+function extend(L,yes){const o=L.off,c=L.coach;if(!o||!o.ext)return;if(yes){c.yrs=o.ext.yrs;c.sec=Math.min(100,c.sec+8)}o.ext=null;o.extDone=yes?'signed':'passed'}
 /* coaching carousel: big jobs poach proven winners from smaller schools; nobody hires a .500 coach for a blue-blood job */
 function coachScore(ac){const r=ac.r||[];if(r.length<2)return 0;let w=0,l=0;for(const x of r){w+=x[0];l+=x[1]}const wp=w/((w+l)||1),last=r[r.length-1];
  return wp*100+(last[0]>=10?8:0)+(ac.t||0)*15}
@@ -580,5 +609,5 @@ function signingDay(L){
 function startSeasonHook(L){newPool(L);adGoals(L);L.s.startPres={};for(const t of F.teams)L.s.startPres[t.id]=P(L,t.id)}
 
 return {aiStaff,aiLean,aiMood,uniqNames,canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
- afterSeason,takeJob,stay,fillOpenings,departures,portalOffer,signingDay,startSeasonHook,nm,short,coachName};
+ afterSeason,takeJob,stay,extend,liveSec,coyRace,watching,fillOpenings,departures,portalOffer,signingDay,startSeasonHook,nm,short,coachName};
 })();

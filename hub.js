@@ -132,6 +132,7 @@ function week(){
   ${L.rtg?watchCard():''}
   ${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
+  ${isDyn()?seatCard():''}
   ${isDyn()?injCard():''}
   ${s.vote&&s.phase!=='done'?awardsBlock(1):''}
   ${seasonCard()}
@@ -140,6 +141,15 @@ function week(){
   <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button></div>
   <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?'<button class="more" data-act="tab" data-v="sched">All games</button>':''}</div></div>`;
 }
+/* coaching seat: where your job security is heading, your contract, the Coach of the Year race and schools that are watching you */
+function seatCard(){const s=L.s;if(s.phase==='done'||L.mode!=='dynasty')return '';let ls,race,wat;try{ls=D.liveSec(L);race=D.coyRace(L,5);wat=D.watching(L)}catch(e){return ''}if(!ls)return '';
+ const v=ls.proj,col=v<25?'#d93025':v<55?'#f2a900':'#1e9e4a',arrow=ls.trend>=3?'▲':ls.trend<=-3?'▼':'▶';
+ const msg=v<25?'Hot seat. Your AD is talking to other coaches.':v<40?'Your AD wants to see wins, now.':v<55?'The athletic director is watching.':v<80?'Your job is safe.':'Untouchable. Expect an extension.';
+ const played=s.games.some(g=>g.played&&g.type==='reg');
+ return `<div class="sheet seat"><div class="sh">Your seat<span>Contract: ${ls.yrs} year${ls.yrs===1?'':'s'} left</span></div>
+  <div class="sec"><div class="secl"><span>Job security, heading for</span><span>${v}/100 <i class="ar" style="color:${col}">${arrow}</i></span></div><div class="tr"><i style="width:${v}%;background:${col}"></i></div><p>${msg}</p></div>
+  ${wat.length?`<div class="pad note"><b>Schools watching you:</b> ${wat.map(id=>chip(id)+' '+esc(T(id).n)).join(' · ')}. Their coaches are on the hot seat; win and they may call after the season.</div>`:''}
+  ${played?`<div class="coyr"><div class="sh2">Coach of the Year race</div>${race.map((x,i)=>`<div class="cy${x.me?' me':''}"><i>${i+1}</i>${chip(x.id)}<b>${esc(x.n)}${x.me?' (you)':''}</b><small>${esc(T(x.id).ab)} · ${x.w}-${x.l}</small></div>`).join('')}</div>`:''}</div>`}
 /* the dynasty to-do list: what needs you this week, in plain words */
 function todoCard(mg,played){
  const m=man(),s=L.s,it=[],rc=L.rc;
@@ -406,7 +416,7 @@ function career(){
  <div class="sheet"><div class="sh y">Trophy case</div><div class="shelf">${shelf}</div>${tro||'<div class="pad note">Win a bowl, a conference or a national title and it goes up here.</div>'}</div>
  </div><div>
  ${legacyCard()}${adCard()}${staffCard()}
- <div class="sheet"><div class="sh">Job security</div><div class="sec"><div class="secl"><span>${esc(T(L.follow).n)}</span><span>${sec}/100</span></div><div class="tr"><i style="width:${sec}%;background:${sc}"></i></div><p>${st}</p></div></div>
+ <div class="sheet"><div class="sh">Job security</div><div class="sec"><div class="secl"><span>${esc(T(L.follow).n)}</span><span>${sec}/100</span></div><div class="tr"><i style="width:${sec}%;background:${sc}"></i></div><p>${st} Contract: ${c.yrs??5} year${(c.yrs??5)===1?'':'s'} left.</p></div></div>
  <div class="sheet"><div class="sh">Your seasons</div>${c.hist.slice().reverse().map(h=>`<div class="hr"><i>${h.y}</i>${chip(h.team)}<b>${h.w}-${h.l}${h.rank?' · No. '+h.rank:''}</b><small>${esc(h.post.join(', ')||'No postseason')}</small>${h.moved?`<em>Left for ${esc(T(h.moved).n)}</em>`:h.coy?'<em>Coach of the Year</em>':''}</div>`).join('')||'<div class="pad note">Your first season is under way.</div>'}</div>
  </div></div>`;
 }
@@ -414,7 +424,7 @@ function career(){
 /* steps the coach handed to the staff run on their own, so you only see the ones you chose to run */
 function autoSteps(){const o=L.off,m=man();if(m==='deep')return;let n=0;
  while(n++<6){const st=o.step||'awards';
-  if(st==='carousel'&&!o.fired&&!(o.offers||[]).length){D.stay(L);D.fillOpenings(L);o.step='staff'}
+  if(st==='carousel'&&!o.fired&&!o.ext&&!(o.offers||[]).length){D.stay(L);D.fillOpenings(L);o.step='staff'}
   else if(st==='staff'){(o.autoHire=o.autoHire||[]).push(...D.staffAuto(L));o.step='retain'}
   else if(st==='retain'){if(!o.dep)D.departures(L);o.step='portal'}
   else if(st==='portal'&&m==='light'){autoPortal();D.signingDay(L);o.step='signing'}
@@ -458,8 +468,9 @@ function oCarousel(){
  const o=L.off,c=L.coach,me=L.follow,sec=c.sec;
  const offers=o.offers.map(id=>`<div class="offer">${chip(id)}<div><b>${esc(T(id).n)}</b><small>${esc(F.confs[T(id).conf].n)} · ${L.s.rec[id].w}-${L.s.rec[id].l} this year</small></div>${pips(S.stars(S.prestige(L,id)))}<button class="sbtn go" data-act="take" data-id="${id}">Take job</button></div>`).join('');
  return `<div class="dcols"><div>
- ${o.fired?`<div class="champ" style="--cc:#8a1c14"><span>${esc(T(me).n)}</span><b>You've been fired</b><small>Pick a new job to keep your career going</small></div>`
+ ${o.fired?`<div class="champ" style="--cc:#8a1c14"><span>${esc(T(me).n)}</span><b>You've been fired</b><small>${(c.yrs??1)<=0?'Your contract ran out and the school chose not to renew it. ':''}Pick a new job to keep your career going</small></div>`
   :`<div class="sheet"><div class="sh">Job security</div><div class="sec"><div class="secl"><span>${esc(T(me).n)}</span><span>${sec}/100</span></div><div class="tr"><i style="width:${sec}%;background:${sec<25?'#d93025':sec<55?'#f2a900':'#1e9e4a'}"></i></div><p>${sec<25?'You survived, barely. Next year has to be better.':sec<55?'The athletic director is watching.':'Your job is safe.'}</p></div></div>`}
+ ${o.ext?`<div class="sheet"><div class="sh y">Contract extension offered</div><div class="pad note">Your athletic director wants to keep you: <b>${o.ext.yrs} more years</b> at ${esc(T(me).n)}. Signing also shows the school's confidence (job security +8). You have ${c.yrs??0} year${(c.yrs??0)===1?'':'s'} left now.</div><div class="row2 pad"><button class="sbtn go" data-act="ext" data-id="1">Sign it</button><button class="sbtn dk" data-act="ext" data-id="0">Not now</button></div></div>`:o.extDone?`<div class="sheet"><div class="pad note">${o.extDone==='signed'?`Extension signed: ${c.yrs} years left on your contract.`:'You passed on the extension.'}</div></div>`:''}
  ${(o.goals||[]).length?`<div class="sheet"><div class="sh">Athletic director's review</div>${o.goals.map(x=>`<div class="news"><b>${esc(x.txt)}</b><span class="${x.ok?'ok':'no'}">${x.ok?'Met':'Missed'}</span></div>`).join('')}</div>`:''}
  <div class="sheet"><div class="sh y">Job offers<span>Coaching reputation ${o.rep}/100</span></div>${offers||'<div class="pad note">No schools called this year. Bigger jobs call coaches who win at least 8 games.</div>'}
   ${o.fired?'':`<div class="pad"><button class="sbtn dk" data-act="stay">Stay at ${esc(T(me).n)}</button></div>`}</div>
@@ -662,6 +673,7 @@ function dAct(a,b){
  else if(a==='man'){L.manage=b.dataset.v;if(L.rc){L.rc.auto=L.manage==='light'?true:L.rc.auto;L.staffAuto=L.rc.auto}toast=`You run: ${MAN[L.manage][0]}. ${MAN[L.manage][1]}`}
  else if(a==='ostep')L.off.step=b.dataset.v;
  else if(a==='osim'){S.autoOffseason(L);L.off.finished=false;L.off.step='signing'}
+ else if(a==='ext'){D.extend(L,id==='1');toast=id==='1'?'Extension signed':''}
  else if(a==='take'||a==='stay'){if(a==='take'){D.takeJob(L,id);toast=`You're the new head coach at ${T(id).n}`}else D.stay(L);D.fillOpenings(L);L.off.step='staff'}
  else if(a==='staffok'){if(D.staffAsks(L).length)toast='Answer your coordinator first: re-sign him or let him go';else if(!L.staff.oc||!L.staff.dc){toast='Hire both coordinators first';}else L.off.step='retain'}
  else if(a==='meet'){if(!D.meet(L,+b.dataset.pid,b.dataset.k))toast='No meetings left this offseason'}
