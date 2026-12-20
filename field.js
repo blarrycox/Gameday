@@ -87,13 +87,13 @@ function resize(){
  try{sprC.clear()}catch(e){}Wp=r.width;Hp=r.height;dpr=Math.max(.75,Math.min(window.devicePixelRatio||1,Math.min(Wp,Hp)<600?2:2.5)*qS);
  cv.width=Math.round(Wp*dpr);cv.height=Math.round(Hp*dpr);
  /* wider screens pull back to show the sidelines and both benches; phones stay tight so players stay big */
- const mg=Wp>=700?(Hp/Wp<1.25?6:9):Wp>=560?5:2;s=Math.min(Wp/(W+mg),Hp/40);ox=(Wp-W*s)/2;viewH=Hp/s;
+ const mg=Wp>=700?(Hp/Wp<1.25?6:9):Wp>=560?5:2;s=Math.min(Wp/(W+mg),Hp/40);ox=(Wp-W*s)/2;viewH=Hp/s;psz=Wp<560?1.3:Wp<1000?1.18:1.12;
  if(st)camY=camTarget();
 }
 const X=x=>ox+x*s, Y=y=>Hp-(y-camY)*s;
 /* broadcast camera: the flat field is tilted away from you, so the far end shrinks and players stand up and scale with distance.
    pk = tilt (0 = the old straight-down view), pg = overall zoom so the middle of the screen stays about the same size */
-let pk=.55,camMode='3d';
+let pk=.62,camMode='3d',psz=1;/* psz: players drawn bigger than life on small screens so they read like a TV broadcast */
 const PKD=()=>camMode==='3d'?pk:0,PG=()=>1+PKD()*.4;
 function proj(fx,fy){const k=PKD();if(!k)return [fx,fy,1];const g=PG(),t=(Hp-fy)/Hp,z=Math.max(.35,1+k*t),c=Wp/2;return [c+(fx-c)*g/z,Hp-Hp*(1+k)*t/z,g/z]}
 function unproj(sx,sy){const k=PKD();if(!k)return [sx,sy];const g=PG(),q=(Hp-sy)/(Hp*(1+k)),t=q/Math.max(.05,1-k*q),z=1+k*t,c=Wp/2;return [c+(sx-c)*z/g,Hp-t*Hp]}
@@ -1007,13 +1007,18 @@ function ell(x,y,rx,ry){cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);cx.fill()}
    Drawing only: positions, speeds and tackles are the same as before */
 const sprC=new Map();let sprN=0,sprOK=true;
 function drawPlayer(p,k){
- const hop=p.hop||0,[px,pyg,psc]=proj(X(p.x),Y(p.y)),py=pyg-hop*s*.9*psc,u=Math.max(8,s*1.5)*psc*(1+hop*.45)*.92,sp=hyp(p.vx,p.vy);
+ const hop=p.hop||0,[px,pyg,psc]=proj(X(p.x),Y(p.y)),py=pyg-hop*s*.9*psc,u=Math.max(8,s*1.5)*psc*(1+hop*.45)*.92*psz,sp=hyp(p.vx,p.vy);
  const tf=sp>.5?Math.atan2(-p.vy,p.vx):(p.side==='O'?-Math.PI/2:Math.PI/2);
  p.face=p.face==null?tf:angLerp(p.face,tf,Math.min(1,fdt*10));
  p.ph=(p.ph||0)+(sp>.5?(4+sp*1.3):0)*fdt;
  /* turn rate in screen space: he leans into a cut and dips on a hard plant */
  {const svx=X(p.x+p.vx*.1)-X(p.x),svy=Y(p.y+p.vy*.1)-Y(p.y),va=sp>1?Math.atan2(svy,svx):null;let tr=0;
   if(va!=null&&p._va!=null&&fdt>0){let d=va-p._va;d=Math.atan2(Math.sin(d),Math.cos(d));tr=d/fdt}p.turn=(p.turn||0)*.82+clamp(tr,-12,12)*.18;p._va=va}
+ /* effects: turf kicks up when a player plants hard, and a fast ball carrier leaves speed streaks */
+ if(st.phase==='live'&&!(p.fall||p.dive)&&sp>4&&Math.abs(p.turn||0)>5.5&&R()<fdt*14)for(let i=0;i<2;i++)parts.push({x:p.x,y:p.y,z:0,vx:-p.vx*.25+rand(-1.5,1.5),vy:-p.vy*.25+rand(-1.5,1.5),vz:rand(3,7),l:rand(.35,.6),c:R()<.65?'#3f8a3f':'#6b4a2a'});
+ if(p===st.carrier&&!(p.fall||p.dive)&&sp>6.2&&(st.phase==='live'||st.phase==='replay')){const k=clamp((sp-6.2)/2.5,0,1)*.4;cx.save();cx.lineCap='round';
+  for(const [o,w] of [[-.35,.5],[0,.75],[.35,.5]]){const nx=-p.vy/sp,ny=p.vx/sp,ax=p.x+nx*o,ay=p.y+ny*o+.4,[x1,y1]=proj(X(ax-p.vx*.12),Y(ay-p.vy*.12)),[x2,y2,q2]=proj(X(ax-p.vx*.42),Y(ay-p.vy*.42));
+   cx.strokeStyle=`rgba(255,255,255,${k*w})`;cx.lineWidth=Math.max(1,s*.18*q2);cx.beginPath();cx.moveTo(x1,y1-u*.9);cx.lineTo(x2,y2-u*.9);cx.stroke()}cx.restore()}
  const sw=sp>.5?Math.sin(p.ph):0,str=clamp(sp/7,0,1);
  const fl=p.fall||p.dive;if(fl){fl.t=Math.min(fl.t+(st.phase==='replay'?fdt*.5:fdt),1)}
  const lie=fl?1-Math.pow(1-Math.min(1,fl.t/.32),3):0,lerp=(a2,b2,k2)=>a2+(b2-a2)*k2,ez=x=>x*x*(3-2*x);
@@ -1021,13 +1026,15 @@ function drawPlayer(p,k){
  /* which way he shows: screen "up" (math angle +90°) is away from you, so you see his back */
  let fa=p.face+(p.spinC||0);if(p===st.carrier&&st.spin>0)fa+=(1-st.spin/.5)*Math.PI*2;
  const ddx=X(p.x+Math.cos(fa))-X(p.x),ddy=Y(p.y-Math.sin(fa))-Y(p.y),dl=Math.hypot(ddx,ddy)||1,sy=ddy/dl,sx=ddx/dl,view=sy<-.45?'back':sy>.45?'front':'side',dir=sx>=0?1:-1;
- /* shadow on the grass */
+ /* shadow on the grass: a dark contact patch right under his feet, then the cast shadow from the sun or the light towers */
+ {const a0=lie?.22:.34;cx.fillStyle=`rgba(0,0,0,${a0})`;cx.beginPath();cx.ellipse(px,pyg+u*.02,u*(.52+lie*.7),u*.15,0,0,7);cx.fill()}
  if(tod==='gold'){cx.fillStyle='rgba(30,10,0,.24)';cx.beginPath();cx.ellipse(px+u*1.35,pyg-u*.05,u*(1.9+lie*.6),u*.2,-.16,0,7);cx.fill()}/* low sun: long shadows */
  else if(dayT==='day'){cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(px+u*.55,pyg+u*.02,u*(.95+lie*.6),u*.22,-.32,0,7);cx.fill()}
  else if(u>=6){cx.fillStyle='rgba(0,0,0,.1)';for(const [dx2,an] of [[-.6,.42],[.6,-.42],[-.5,-.35],[.5,.35]]){cx.beginPath();cx.ellipse(px+dx2*u,pyg+(an>0?-1:1)*Math.abs(dx2)*u*.18,u*.8,u*.16,an,0,7);cx.fill()}}
  cx.fillStyle='rgba(0,0,0,.24)';ell(px,pyg+u*.08,u*(.62+lie*.9),u*.24);
  /* breath in the cold, splashes in the rain */
  if(st.phase!=='replay'&&!lie){if(wxCold&&R()<fdt*.55&&puffs.length<60)puffs.push({x:p.x,y:p.y,h:2.05,t:0,k:'b',d:p.face||0});
+  if(wxCold&&st.phase==='dead'&&st.deadT>.6&&R()<fdt*.35&&puffs.length<70)puffs.push({x:p.x,y:p.y,h:2.35,t:0,k:'b',d:R()*6.28});/* steam rising off players after a play */
   if(wxK==='rain'&&sp>3&&R()<fdt*sp*.35&&puffs.length<80)puffs.push({x:p.x,y:p.y,h:0,t:0,k:'s'})}
  let ox=0,oy=fl?0:-Math.abs(Math.cos(p.ph||0))*u*.07*str+cutK*u*.1;
  if(fl){const e=1-Math.pow(1-Math.min(1,fl.t/.5),3),sdx=X(p.x+Math.cos(fl.a))-X(p.x),sdy=Y(p.y-Math.sin(fl.a))-Y(p.y),sd=Math.hypot(sdx,sdy)||1;

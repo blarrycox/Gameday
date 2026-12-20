@@ -241,7 +241,15 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 @media(min-width:900px){.wk{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.wk>*{grid-column:1}.wk>.sheet:last-child{grid-column:2;grid-row:1/span 30}}
 .mu2{position:relative;color:#fff;background:var(--th);box-shadow:0 14px 30px rgba(0,0,0,.35);overflow:hidden}
 .mu2::before{content:"";position:absolute;inset:0;background:var(--ta);clip-path:polygon(0 0,55% 0,45% 100%,0 100%)}
-.mu2>*{position:relative}
+.mu2>*{position:relative;z-index:1}
+/* matchup card: stadium-light sheen and a fine stripe texture over both team colors; the helmets slide in and meet */
+.mu2::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 70% at 50% -10%,rgba(255,255,255,.28),transparent 60%),repeating-linear-gradient(115deg,rgba(255,255,255,.045) 0 2px,transparent 2px 9px),linear-gradient(180deg,transparent 55%,rgba(0,0,0,.28))}
+.mu2 .mhm .hmb{width:clamp(64px,19vw,104px)}
+#hBody.tabin .mu2 .mhm .hmb:first-child{animation:hmA .42s cubic-bezier(.2,1.4,.4,1) both}#hBody.tabin .mu2 .mhm .hmb:last-child{animation:hmH .42s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes hmA{from{opacity:0;transform:translateX(-40px) rotate(-8deg)}}@keyframes hmH{from{opacity:0;transform:translateX(40px) rotate(8deg)}}
+/* every screen fades in; buttons light up when pressed */
+.screen:not([hidden]){animation:scrin .28s ease-out both}@keyframes scrin{from{opacity:0}}
+button:not(:disabled):active{filter:brightness(1.18)}
 .mn{background:var(--y);color:var(--ink);font:italic 800 15px var(--bc);text-transform:uppercase;padding:4px 12px;display:inline-block}
 .mt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px;padding:14px 14px 10px}
 .mt>div{display:flex;flex-direction:column;min-width:0}
@@ -629,20 +637,20 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.9.13"></script>
-<script src="world.js?v=0.9.13"></script>
-<script src="engine.js?v=0.9.13"></script>
-<script src="sfx.js?v=0.9.13"></script>
-<script src="field.js?v=0.9.13"></script>
-<script src="season.js?v=0.9.13"></script>
-<script src="dynasty.js?v=0.9.13"></script>
-<script src="awards.js?v=0.9.13"></script>
-<script src="news.js?v=0.9.13"></script>
-<script src="lz.js?v=0.9.13"></script>
-<script src="firebase-config.js?v=0.9.13"></script>
-<script src="store.js?v=0.9.13"></script>
-<script src="app.js?v=0.9.13"></script>
-<script src="hub.js?v=0.9.13"></script>
+<script src="teams.js?v=0.9.14"></script>
+<script src="world.js?v=0.9.14"></script>
+<script src="engine.js?v=0.9.14"></script>
+<script src="sfx.js?v=0.9.14"></script>
+<script src="field.js?v=0.9.14"></script>
+<script src="season.js?v=0.9.14"></script>
+<script src="dynasty.js?v=0.9.14"></script>
+<script src="awards.js?v=0.9.14"></script>
+<script src="news.js?v=0.9.14"></script>
+<script src="lz.js?v=0.9.14"></script>
+<script src="firebase-config.js?v=0.9.14"></script>
+<script src="store.js?v=0.9.14"></script>
+<script src="app.js?v=0.9.14"></script>
+<script src="hub.js?v=0.9.14"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
