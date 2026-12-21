@@ -24,7 +24,9 @@ async def run(b,name,w,h):
     # play up to the week before LSU's rivalry game
     res['riv']=await pg.evaluate("""(()=>{const L=Hub.L,me=L.follow;const g=L.s.games.find(x=>x.riv&&(x.a===me||x.h===me)&&x.type==='reg');if(!g)return null;let n=0;while(L.s.week<g.wk&&n++<20)Season.advance(L);Hub.go('week');return [g.riv,g.wk,L.s.week]})()""")
     await pg.wait_for_timeout(300)
+    if await pg.query_selector('#hPlay'):await pg.click('#hPlay');await pg.wait_for_timeout(300)  # the big-game lines are on the ticket now
     res['pregame']=await pg.evaluate("(()=>{const t=document.body.innerText.toLowerCase();const i=t.indexOf('on the line');return i<0?(/bragging rights/.test(t)?'bragging':null):t.slice(Math.max(0,i-80),i+120)})()")
+    if await pg.query_selector('.tkx'):await pg.click('.tkx')
     res['stories']=await pg.evaluate("(Hub.L.s.news||[]).filter(x=>x.me).map(x=>x.t)")
     await pg.screenshot(path=SHOT+name+'_week.png',full_page=False)
     await pg.evaluate("Hub.go('prog')");await pg.wait_for_timeout(300)

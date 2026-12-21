@@ -36,7 +36,7 @@ async def main():
     await pg.screenshot(path=f'{OUT}/s2_home.png',full_page=True)
     print('play label',await pg.evaluate("document.getElementById('hPlay')&&document.getElementById('hPlay').textContent"))
     # suit up: force a blowout-friendly situation is random; just run it
-    await pg.click('#hPlay');await pg.wait_for_timeout(1500)
+    await pg.click('#hPlay');await pg.click('#tkGo');await pg.wait_for_timeout(1500)
     st=await pg.evaluate("[CFB.g.over,CFB.g.rtgIn,CFB.g.user,!!document.querySelector('.moment.half')]");print('suit up',st)
     await pg.screenshot(path=f'{OUT}/s2_in.png')
     if st[3]:

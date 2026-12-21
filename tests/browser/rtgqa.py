@@ -32,7 +32,7 @@ async def main():
     await pg.screenshot(path=f'{OUT}/r5_home2.png',full_page=True)
     pl=await pg.query_selector('#hPlay')
     if pl:
-      await pl.click();await pg.wait_for_timeout(2500)
+      await pl.click();await pg.click('#tkGo');await pg.wait_for_timeout(2500)
       print('qb in game',await pg.evaluate("[CFB.g.T[0].ro.QB.name,CFB.g.T[1].ro.QB.name]"))
     print(errs)
 asyncio.run(main())

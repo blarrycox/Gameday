@@ -69,25 +69,28 @@ function moments(){if(!L||!L.s)return;const s=L.s,me=L.follow,t=T(me),y=L.year;
  if(isDyn()&&L.off&&L.off.step==='signing'){const cl=(L.off.signedIn||[]).slice().sort((a,b)=>(b.st||0)-(a.st||0)||b.o-a.o),top=cl[0],d=(L.off.devRep||[])[0];
   moment('sd'+y,t.c,'Signing day',`${esc(t.n)} · Class of ${y+1}`,[`${cl.length} new players.`,top?`Headliner: ${esc(D.nm(top))}, ${top.tr?'transfer':(top.st||2)+'-star'} ${top.g}, ${top.o} ovr.`:'',d&&d.to-d.from>=4?`Biggest offseason jump: ${esc(d.nm)} (${d.g}), ${d.from} to ${d.to}.`:''].filter(Boolean))}}
 function render(){
- if(!L)return;setTimeout(moments,350);const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
+ if(!L)return;const drv=window.Drive&&Drive.on();document.body.classList.toggle('lkd',!!drv);if(drv)try{Drive.sync()}catch(e){console.error(e)}
+ setTimeout(moments,350);const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
  $('hub').style.setProperty('--ch',t.c);
  $('hTeam').innerHTML=`${hchip(L.follow)}<span><b>${esc(t.n)}</b><small>${recTxt(L.follow)}${S.rankOf(L,L.follow)?` · No. ${S.rankOf(L,L.follow)}`:''} · ${esc(F.confs[t.conf].n)}</small></span>${pips(S.stars(S.prestige(L,L.follow)))}`;
  $('hPhase').textContent=`${s.year} · ${phaseTxt()}`;
- const groups=isDyn()?GRP_D:GRP_S;if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
- const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;
+ const groups=GRP();if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
+ const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;const fresh=shown!==tab;shown=tab;
  $('hTabs').innerHTML=groups.map(([k,n,subs])=>`<button data-g="${k}" aria-selected="${k===cur[0]}">${n}</button>`).join('');
- const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program']]));
+ const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program'],['stubs','Ticket stubs']]));
  const subBar=cur[2].length>1?`<div class="cchips subtabs">${cur[2].map(k=>`<button data-t="${k}" aria-pressed="${k===tab}">${subN[k]}</button>`).join('')}</div>`:'';
- const f={week,news:newsTab,prog,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats}[tab];
- $('hBody').innerHTML=(toast?`<div class="toastd" role="status">${esc(toast)}</div>`:'')+subBar+f();toast='';bind();
+ const f={week,news:newsTab,prog,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats,stubs:()=>Drive.stubs()}[tab];
+ $('hBody').innerHTML=(toast?`<div class="toastd" role="status">${esc(toast)}</div>`:'')+subBar+f();toast='';bind();if(drv&&tab==='week')try{Drive.after(fresh)}catch(e){console.error(e)}
  {const ac=$('hBody').querySelector('.rtgc .avc');if(ac&&L.rtg)ac.onclick=e=>{const b=e.target.closest('[data-av]');if(!b)return;const v=b.dataset.v;L.rtg.av[b.dataset.av]=v==='true'?true:v==='false'?false:+v;Store.save('auto',L);render()}}
  if(tab==='news'||tab==='week')try{autoStory()}catch(e){}
 }
 const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['prog','awards','records']]];
 const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['career','prog','awards','records']]];
-const lastSub={};
-$('hBody').addEventListener('click',e=>{const b=e.target.closest('.subtabs [data-t]');if(b){tab=b.dataset.t;render();$('hBody').scrollTop=0}});
-$('hTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const g=(isDyn()?GRP_D:GRP_S).find(x=>x[0]===b.dataset.g);tab=lastSub[g[0]]||g[2][0];render();$('hBody').scrollTop=0;tabIn()}});
+/* the Drive look: the field replaces the schedule page, and the ticket stubs get their own page under Legacy */
+const GRP=()=>{const G=isDyn()?GRP_D:GRP_S;return window.Drive&&Drive.on()?G.map(([k,n,s])=>k==='week'?[k,'Season',s]:k==='awr'?[k,n,['stubs',...s]]:k==='league'?[k,n,s.filter(x=>x!=='sched')]:[k,n,s]):G};
+const lastSub={};let shown='';
+$('hBody').addEventListener('click',e=>{const b=e.target.closest('.subtabs [data-t]');if(b){tab=b.dataset.t;shown='';render();if(!(tab==='week'&&$('hBody').querySelector('.dvf')))$('hBody').scrollTop=0}});
+$('hTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){const g=GRP().find(x=>x[0]===b.dataset.g);tab=lastSub[g[0]]||g[2][0];shown='';render();if(!(tab==='week'&&$('hBody').querySelector('.dvf')))$('hBody').scrollTop=0;tabIn()}});
 /* switching sections: the new page slides up into place (not on every refresh) */
 function tabIn(){const e=$('hBody');e.classList.remove('tabin');void e.offsetWidth;e.classList.add('tabin');setTimeout(()=>e.classList.remove('tabin'),450)}
 $('hBack').addEventListener('click',()=>App.show('menu'));
@@ -125,6 +128,13 @@ function week(){
  const label=s.phase==='reg'?'Around the country':S.ROUND_N[wg[0]?.type]||'Games';
  const chk=Store.list().find(x=>x.k==='check'&&x.at);
  const nextBtn=mg?'':`<button class="next" id="hNext">${nextLabel()}</button>`;
+ if(window.Drive&&Drive.on()){const todo=isDyn()?todoCard(mg,played):'',n=Math.max(0,(todo.match(/class="todo(?: tall)?"/g)||[]).length-(mg||(!played&&s.phase!=='reg')?1:0));
+  return `<div class="wk dvwk">${Drive.field({todo:n,next:nextLabel()})}
+  ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
+  ${L.rtg?rtgCard()+watchCard():''}${todo.replace('class="sheet"','class="sheet todoc"')}${isDyn()?seatCard()+injCard():''}
+  ${s.vote&&s.phase!=='done'?awardsBlock(1):''}${seasonCard()}${starsCard()}${topStories()}
+  <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?`<details class="moreg"><summary>${big.length-8} more</summary>${big.slice(8).map(g=>gameRow(g)).join('')}</details>`:''}</div>
+  <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button><button class="ghost" data-act="look" data-v="classic">Use the classic look</button></div></div>`}
  return `<div class="wk">${me}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
   ${nextBtn}
@@ -171,11 +181,11 @@ function todoCard(mg,played){
  return `<div class="sheet"><div class="sh y">To do this week</div>${it.join('')}<div class="pad"><small>Nothing on this list is required. Move on to the next week whenever you're ready.</small></div><div class="pad mfoot2"><small>You run:</small>${seg}</div></div>`;
 }
 /* pregame: what kind of game this is, what's riding on it, and three keys */
-function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===me&&!mg.neutral,r=s.rec[me],ro=s.rec[op],rkM=S.rankOf(L,me),rkO=S.rankOf(L,op),tO=T(op),tM=T(me);
+function pregame(mg,raw){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===me&&!mg.neutral,r=s.rec[me],ro=s.rec[op],rkM=S.rankOf(L,me),rkO=S.rankOf(L,op),tO=T(op),tM=T(me);
  const rv=World.rivalry(mg.a,mg.h);
  const kind=mg.type&&/^(p1|q|s|f)/.test(mg.id||'')?'College Football Playoff':mg.type==='ccg'?'Conference championship':mg.type==='bowl'||mg.name&&/Bowl/.test(mg.name)?'Bowl game':rv?'Rivalry week':rkM&&rkO?'Top 25 showdown':home?'Home game':'Road game';
  const st=[];
- if(s.phase==='reg'){if(r.w===5)st.push('A win makes you bowl eligible.');if(rkO&&!rkM)st.push(`Beat a ranked team and you'll likely enter the Top 25.`);if(rkM&&!rkO)st.push(`You're ranked and they're not. A loss would hurt.`);if(rkM&&rkO)st.push(rkO<rkM?'Win and you jump them in the poll.':'Hold serve and stay ahead of them.');
+ if(s.phase==='reg'){if(r.w===5)st.push('A win makes you bowl eligible.');if(rkO&&!rkM&&r.w>=r.l)st.push(`Beat a ranked team and you'll likely enter the Top 25.`);if(rkM&&!rkO)st.push(`You're ranked and they're not. A loss would hurt.`);if(rkM&&rkO)st.push(rkO<rkM?'Win and you jump them in the poll.':'Hold serve and stay ahead of them.');
   if(r.l===0&&r.w>=6)st.push(`Still unbeaten. ${12-r.w-r.l} to go.`);
   if(rv){const e=(L.rivT||{})[World.rivKey(mg.a,mg.h)];
    st.unshift(e&&e.h?`${rv.n}.${rv.tr?` The ${rv.tr} is on the line:`:''} ${T(e.h).n} ${e.st===1?'won it last time':rv.tr?'has held it '+e.st+' straight':'has won '+e.st+' straight'}. Series in your league: ${tM.ab} ${e.w[me]||0}, ${tO.ab} ${e.w[op]||0}.`:`${rv.n}${rv.tr?`, for the ${rv.tr}`:''}. Bragging rights for a year.`)}}
@@ -193,6 +203,7 @@ function pregame(mg){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===
  /* their coordinators (Dynasty): what to expect and how to line up */
  try{if(isDyn()&&op!==me){const S=D.aiStaff(L,op),ot={air:`Their OC (${esc(S.oc.n)}) runs the air raid: lots of 4 and 5 wide. Nickel and Dime.`,power:`Their OC (${esc(S.oc.n)}) runs power: heavy sets. Line up in the 4-3 or goal line.`}[S.oc.sty],dt={blitz:`Their DC (${esc(S.dc.n)}) blitzes a lot. Get the ball out quick.`,soft:`Their DC (${esc(S.dc.n)}) plays bend-don't-break. Take the short stuff.`}[S.dc.sty];if(ot||dt)keys.push(ot||dt)}}catch(e){}
  keys.push(tO.o>=tM.d+4?'Their offense can hurt you. Mix up your coverages.':tO.o<=tM.d-4?'Your defense has the edge. Bring pressure.':'Even matchup when they have the ball.');
+ if(raw)return {kind,st,keys,rv,m:[tM.o,tO.d,tO.o,tM.d]};
  return `<div class="sheet pg" style="--tc:${tO.c}"><div class="sh y">${kind}${home?'<span>Home</span>':mg.neutral?'<span>Neutral site</span>':'<span>Away</span>'}</div>
   ${(()=>{try{const v=App.venueFor({site:mg.neutral?(mg.site||mg.name||'Neutral site'):null,H:T(mg.h)});return `<div class="pgv">${esc(v.n)}${v.nick?` · “${esc(v.nick)}”`:''}${v.sub?` · ${esc(v.sub)}`:''}${v.cap?` · ${v.cap.toLocaleString('en-US')} seats`:''}</div>`}catch(e){return ''}})()}
   ${st.length?`<div class="pgst">${st.slice(0,3).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
@@ -266,7 +277,7 @@ function hist(){
 }
 function bind(){
  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
- on('hPlay',playMine);on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
+ on('hPlay',()=>window.Drive&&Drive.on()?Drive.play():playMine());on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
  on('hNextSeason',()=>{if(L.rtg&&!L.rtg.done){rtgSeasonEnd();if(L.rtg.yr>=4){rtgDraft();S.nextSeason(L);Store.save('auto',L);render();return setTimeout(draftNight,400)}}
   S.nextSeason(L);const rr=L.rtg&&rtgOffseason();Store.save('auto',L);render();if(rr)setTimeout(rr,400)});
  on('hRedo',()=>{const x=Store.load('check');if(x){L=x;Store.save('auto',L);render()}});
@@ -660,6 +671,7 @@ function dAct(a,b){
  const id=b.dataset.id;
  if(a==='tab'){tab=b.dataset.v;render();$('hBody').scrollTop=0;return}
  if(a==='pcard'){playerCard(+b.dataset.pid);return}
+ if(a==='look'){App.setLook(b.dataset.v);$('hBody').scrollTop=0;return}
  if(a==='add')D.addBoard(L,id);
  else if(a==='drop')D.dropBoard(L,id);
  else if(a==='hr')D.setHours(L,id,(L.rc.alloc[id]||0)+ +b.dataset.d);
@@ -966,5 +978,5 @@ function ceremony(h){const r=L.rtg,y=L.s.year;L.seen['rhc'+y]=1;L.seen['rh'+y]=1
   if(me){el.insertAdjacentHTML('beforeend',Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;background:${i%2?'#c9a227':'#fff'}"></i>`).join(''));try{SFX.roar&&SFX.roar(1.8)}catch(e){}}
   b.textContent='Continue';b.onclick=()=>{el.remove();render()}}}
 
-window.Hub={render,openHub,go(t){tab=t;render()},get L(){return L}};
+window.Hub={render,openHub,pregame,playMine,step(){step(false)},go(t){tab=t;render()},get L(){return L}};
 }

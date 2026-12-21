@@ -88,6 +88,7 @@ async def run(b,w,h,name,full):
     if full:
         # play a game start + quit in dynasty
         if await safe(pg,'#hPlay'):
+            await pg.wait_for_timeout(300);await safe(pg,'#tkGo')
             await pg.wait_for_timeout(1500)
             for i in range(25):
                 for sel in ['#aXP','#aDeep','#aDrive','#call button[data-p]','#aSkip']:
