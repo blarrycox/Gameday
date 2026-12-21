@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.9.15';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.9.16';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -73,7 +73,7 @@ function startGame(opt){
  clearOverlays();tab('feed');
  render();voiceLoad(vn,opt);welcome(vn,opt);
 }
-function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe,.venue'))el.remove();kicking=false}
+function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe,.venue,.ctoss,.qst'))el.remove();kicking=false}
 $('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
 
 function info(){
@@ -102,7 +102,7 @@ function welcome(v,opt){const el=document.createElement('div');el.className='ven
   if(beat===1&&!watchFast){el.classList.add('ro');el.innerHTML=`<small>Here they come</small><b>${esc(opt.H.n)} ${esc(opt.H.m)}</b>`;try{F.runOut(info(),2.8);SFX.crowd&&SFX.crowd(1.2)}catch(e){}timer=setTimeout(go,2800)}
   else if(beat===2&&!watchFast){el.style.display='none';const g=E.g,rec=g.first,wn=1-rec,T=i=>g.T[i].t;
    const c=document.createElement('div');c.className='ctoss';c.style.setProperty('--c1',T(wn).c);c.style.setProperty('--c2',T(rec).c);
-   c.innerHTML=`<div class="coin"><i></i></div><b>${esc(T(wn).n)} wins the toss</b><small>and defers. ${esc(T(rec).n)} will receive.</small>`;$('stage').appendChild(c);timer=setTimeout(done,2000)}
+   c.innerHTML=`<div class="coin"><i></i></div><b>${esc(T(wn).n)} wins the toss</b><small>and defers. ${esc(T(rec).n)} will receive.</small>`;c.addEventListener('click',e=>{e.stopPropagation();done()});$('stage').appendChild(c);timer=setTimeout(done,2000)}
   else done()};
  el.addEventListener('click',e=>{e.stopPropagation();done()});$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6);SFX.band&&SFX.band(.5)}catch(e){}timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:'',`Kickoff ${{noon:'12:00',late:'3:30',night:'7:30'}[kickSlot]} PM`,uniStyle?`${esc(opt.H.m)} in ${{black:'blackout',rush:'color rush',throw:'throwback'}[uniStyle]} uniforms`:''].filter(Boolean).join(' · ')}</span>`;

@@ -414,6 +414,8 @@ function afterSeason(L){
  if(c.yrs==null)c.yrs=5;c.yrs--;
  /* fired: a long bad run, or a contract that runs out while the AD is unhappy */
  const fired=L.mode==='dynasty'&&((c.tenure>=3&&c.sec<15)||(c.yrs<=0&&c.sec<40));
+ /* not fired with the contract up: the school keeps you on a one-year deal */
+ if(!fired&&c.yrs<=0){c.yrs=1;c.oneYr=1}
  const good=rec.w>=8&&rec.w/(rec.w+rec.l)>=.6;
  let offers=openings.filter(id=>{const pp=P(L,id),mine=P(L,me);return fired?pp<mine+5:pp<=rep+6&&pp>mine-12&&(pp<=mine+3||good)}).sort((a,b)=>P(L,b)-P(L,a)).slice(0,fired?4:3);
  if(fired&&offers.length<2){const pool=shuffle(F.teams.filter(t=>t.id!==me&&P(L,t.id)<P(L,me)-5).map(t=>t.id));for(const id of pool){if(offers.length>=2)break;if(!offers.includes(id)){offers.push(id);if(!openings.includes(id))openings.push(id)}}}
