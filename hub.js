@@ -129,10 +129,10 @@ function week(){
  const chk=Store.list().find(x=>x.k==='check'&&x.at);
  const nextBtn=mg?'':`<button class="next" id="hNext">${nextLabel()}</button>`;
  if(window.Drive&&Drive.on()){const todo=isDyn()?todoCard(mg,played):'',n=Math.max(0,(todo.match(/class="todo(?: tall)?"/g)||[]).length-(mg||(!played&&s.phase!=='reg')?1:0));
-  const ph=window.Phone&&Phone.on()?Phone.card(manSeg()):'',un=ph?Phone.unread():0;
+  const ph=window.Phone&&Phone.on()?Phone.card(isDyn()?manSeg():''):'',un=ph?Phone.unread():0;
   return `<div class="wk dvwk">${Drive.field({todo:ph?un:n,texts:!!ph,next:nextLabel()})}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
-  ${L.rtg?rtgCard()+watchCard():''}${ph||todo.replace('class="sheet"','class="sheet todoc"')}${isDyn()?seatCard()+injCard():''}
+  ${ph||todo.replace('class="sheet"','class="sheet todoc"')}${L.rtg?rtgCard()+watchCard():''}${isDyn()?seatCard()+injCard():''}
   ${s.vote&&s.phase!=='done'?awardsBlock(1):''}${seasonCard()}${starsCard()}${topStories()}
   <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?`<details class="moreg"><summary>${big.length-8} more</summary>${big.slice(8).map(g=>gameRow(g)).join('')}</details>`:''}</div>
   <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button><button class="ghost" data-act="look" data-v="classic">Use the classic look</button></div></div>`}
