@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.14.0';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.15.0';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -208,7 +208,7 @@ function next(){
  }
  /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
  if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;inf.dform=g.dform;inf.pers=E.persNow();wdInf=inf;F.setup(inf);
-  acts(`<div class="hint">Pick a formation, then your call to snap the ball${F.ctlOn()?` · You're the ${CTLN[PREF.dctl]} (blue ring): drag to move him, let go and he plays his assignment`:''}</div><button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip('dctl'),300);
+  acts(`<div class="hint">Pick a formation, then your call to snap the ball${F.ctlOn()?` · You're the ${CTLN[PREF.dctl]} (blue ring): ${ph('drag to move him, let go and he plays his assignment','left stick moves him, let go and he plays his assignment')}`:''}</div><button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip(ph('dctl','dctlP')),300);
   const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall||inf.dform!==g.dform){inf.dcall=g.dcall;inf.dform=g.dform;F.setup(inf)}wdInf=null;F.cpuRun()}};dWait=go;return}
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
@@ -349,16 +349,18 @@ function bindPre(pl,rd){const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
 
 /* ---------- on-field controls ---------- */
 function acts(html){$('acts').innerHTML=html}
+/* wording for whoever's playing: fingers, or a controller (pad.js) */
+const ph=(touch,pad)=>window.Pad&&Pad.on?pad:touch;
 function onPhase(p){
  if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p)){document.body.classList.add('inplay');F.setCover(0)}return}
  if(['pocket','handoff','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
  F.setCover(!document.body.classList.contains('inplay')&&matchMedia('(max-width:599px)').matches?.2875:0);
- if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip('run');acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
+ if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip(ph('run','runP'));acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
   $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
- if(p==='pocket'){if(PREF.aim)tip('pocket');acts(`<div class="hint">${PREF.aim?'Drag to aim · let go to throw · flick for a bullet, hold still for touch':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
-  $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=PREF.aim?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
+ if(p==='pocket'){if(ph(PREF.aim,true))tip(ph('pocket','pocketP'));acts(`<div class="hint">${ph('',1)?'Tap a receiver\'s button for a bullet · hold it for a lob':PREF.aim?'Drag to aim · let go to throw · flick for a bullet, hold still for touch':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
+  $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=ph(PREF.aim,false)?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
  else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}
- else if(p==='run'){tip('run');acts(`<div class="hint">Drag to steer</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff()}
+ else if(p==='run'){tip(ph('run','runP'));acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff()}
  else if(p==='air'){acts(`<div class="hint">Ball's in the air…</div>`)}
  else if(p==='dead'){acts('')}
 }
@@ -568,12 +570,15 @@ const TIPS={
  run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. They each need a second to recharge.'],
  def:['Your defense','Match their personnel with a formation (more receivers, more DBs; heavy sets, more big guys up front). Then pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. The ball is snapped when you pick (Enter keeps the same call). Your players run it.'],
  dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
+ pocketP:['Throw with a button','Every receiver has a button over his head. Tap it for a bullet, or hold it and let go for a lob over the defense. The throw leads him for you. Rings show who is open: green is open, yellow is tight, red is covered. The ring under your QB is the pocket clock.'],
+ runP:['Run with it','The left stick steers. The buttons show Juke, Spin and Stiff arm, or flick the right stick: left or right to juke, down to spin, up to stiff arm. They each need a second to recharge.'],
+ dctlP:['Control a defender','You have the player in the blue ring. The left stick moves him: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
 function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};PREF.tips[k]=1;savePref();
  /* one tip at a time: a newer tip replaces one still open (it was already marked as seen) */
  document.querySelectorAll('#stage .tip').forEach(o=>{if(!o.dataset.live)o.remove()});
  const el=document.createElement('div');el.className='tip';el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button>Got it</button>`;
- const live=k==='pocket'||k==='run';if(live){F.pause(true);el.dataset.live=1}
+ const live=/^(pocket|run)/.test(k);if(live){F.pause(true);el.dataset.live=1}
  el.querySelector('button').onclick=e=>{e.stopPropagation();el.remove();if(live)F.pause(false)};el.addEventListener('pointerdown',e=>e.stopPropagation());$('stage').appendChild(el)}
 /* kickoff slot for a matchup: also printed on the ticket (drive.js) */
 function kickH(a,h,seed){return [...(a+h+(seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7)}

@@ -439,6 +439,11 @@ button:not(:disabled):active{filter:brightness(1.18)}
 <p><b>Momentum</b> is the thin bar under the scoreboard. Touchdowns, turnovers, big plays, sacks, three-and-outs and fourth-down stops push it toward one team. The team that has it gets a small edge, its quarterback throws a little more accurately, and the home crowd gets louder when the home team has it.</p>
 <p><b>Game day.</b> Every school plays in its real stadium (Boise State's blue turf, Coastal Carolina's teal, Tennessee's checkerboard end zones and more), and the crowd and band jump on big home plays. A play-by-play voice and the stadium announcer talk through the game; turn <b>Voices</b> off in Settings if you'd rather not hear them. Tap the stadium card to skip it.</p>
 <p><b>Audible</b> changes the play after you see the defense. <b>Sim the snap</b> lets your team run the play you called. <b>Coach this drive</b> keeps you calling plays while the sim runs them until the drive ends.</p>
+<h3>Controller</h3><p>Connect a PS5, Xbox or other Bluetooth controller to your phone, iPad or computer, open Gameday and press any button. Touch keeps working too. Names below are PS5 / Xbox.</p>
+<p><b>Menus:</b> left stick or D-pad moves the highlight, <b>✕ / A</b> picks, <b>○ / B</b> goes back, right stick scrolls, <b>L1 R1 / LB RB</b> switch sections, <b>L2 R2 / LT RT</b> switch the pages inside one, and <b>Options / Menu</b> opens Settings anywhere.</p>
+<p><b>Before the snap:</b> ✕ / A hikes, ○ / B audibles, □ / X sends a man in motion, △ / Y flips the play, R1 / RB changes a route. On the play sheet, L1 and R1 jump between groups of plays.</p>
+<p><b>Passing:</b> every receiver has a button over his head. Tap it for a bullet, or hold it and let go for a lob. R2 / RT scrambles and L2 / LT throws it away.</p>
+<p><b>Running and returns:</b> left stick steers. ✕ / A jukes, ○ / B spins, □ / X stiff arms, △ / Y calls a fair catch on punts. Or flick the right stick: sideways to juke, down to spin, up to stiff arm. If you control a defender, the left stick moves him.</p>
 <h3>Kicking</h3><p>Field goals and punts use a meter: stop the needle in the green. After your touchdowns choose the extra point or go for two. On your kickoffs choose deep or onside.</p>
 <h3>Defense</h3><p>When the other team has the ball, the sheet shows their personnel (Heavy, Base, Spread or Empty). Pick a formation to match it: 4-3, 3-4, Nickel, Dime or Goal line. Too few defensive backs against a lot of receivers puts a linebacker on a receiver; too many against a heavy set leaves the box light against the run. Then pick a call: Zone, Man, Blitz, Stop the run or Prevent. They snap the ball once you pick the call (on a keyboard, Enter keeps your last call), and your players do the rest. <b>Skip to my ball</b> sims their drive. Want to get in on it? Turn on <b>Control a defender</b> in Settings (linebacker, safety, corner or edge rusher): on their snaps, drag and he runs to your finger; let go and he plays his assignment. Late in each half you can call a <b>Timeout</b>.</p><h3>Returns</h3><p>When the other team kicks off or punts to you and it isn't a touchback, you steer the returner: drag to cut, <b>Juke</b> and <b>Spin</b> to beat tacklers. On punts you have a moment to call a <b>Fair catch</b>. Your blockers set up a wall: across the field on kickoffs, along one sideline on punts (the field shows which side). Get behind it. To let the sim handle returns, tap <b>Play returns: off</b> on the defense sheet.</p>
 <h3>Season and Dynasty</h3><p>Each week: <b>Play it</b>, <b>Sim it</b>, or sim the whole week. Your save is automatic, and playing a game first saves a "Before your last game" checkpoint so you can redo it.</p>
@@ -637,22 +642,23 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.14.0"></script>
-<script src="world.js?v=0.14.0"></script>
-<script src="engine.js?v=0.14.0"></script>
-<script src="sfx.js?v=0.14.0"></script>
-<script src="field.js?v=0.14.0"></script>
-<script src="season.js?v=0.14.0"></script>
-<script src="dynasty.js?v=0.14.0"></script>
-<script src="awards.js?v=0.14.0"></script>
-<script src="news.js?v=0.14.0"></script>
-<script src="lz.js?v=0.14.0"></script>
-<script src="firebase-config.js?v=0.14.0"></script>
-<script src="store.js?v=0.14.0"></script>
-<script src="app.js?v=0.14.0"></script>
-<script src="hub.js?v=0.14.0"></script>
-<script src="drive.js?v=0.14.0"></script>
-<script src="phone.js?v=0.14.0"></script>
+<script src="teams.js?v=0.15.0"></script>
+<script src="world.js?v=0.15.0"></script>
+<script src="engine.js?v=0.15.0"></script>
+<script src="sfx.js?v=0.15.0"></script>
+<script src="field.js?v=0.15.0"></script>
+<script src="season.js?v=0.15.0"></script>
+<script src="dynasty.js?v=0.15.0"></script>
+<script src="awards.js?v=0.15.0"></script>
+<script src="news.js?v=0.15.0"></script>
+<script src="lz.js?v=0.15.0"></script>
+<script src="firebase-config.js?v=0.15.0"></script>
+<script src="store.js?v=0.15.0"></script>
+<script src="app.js?v=0.15.0"></script>
+<script src="hub.js?v=0.15.0"></script>
+<script src="drive.js?v=0.15.0"></script>
+<script src="phone.js?v=0.15.0"></script>
+<script src="pad.js?v=0.15.0"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -1150,6 +1156,17 @@ body.lkd{--bc:"Saira Condensed","Barlow Condensed","Arial Narrow",sans-serif;--p
 .lkd .potg{background:#efe6cd;color:#241a2e;box-shadow:none;border-radius:8px;--ink:#241a2e;--sub:#574c63}.lkd .potg .sh{background:none;color:#241a2e;box-shadow:none;border:0}.lkd .potg .sh>span{color:#574c63}
 .lkd .fin .lead{background:none;box-shadow:none;width:100%;margin:10px 0}.lkd .fin .lead .lh{background:none;color:#574c63;font-size:15px;letter-spacing:0;padding:4px 2px}.lkd .fin .lead div:not(.lh){background:none;color:#241a2e;font-size:16px;border-top:2px dotted #b9a57a;padding:7px 2px}.lkd .fin .lead small{color:#574c63;font-size:14px;letter-spacing:0}.lkd .fin .lead em{color:#574c63}
 .lkd .fbtn{position:sticky;bottom:-16px;background:#fffaf0;border-radius:0 0 14px 14px;border-top:3px dashed #a8935f;margin:8px -14px -12px;padding:14px}.lkd .fbtn button{border-radius:8px;box-shadow:none;background:#241a2e;font-weight:700}.lkd .fbtn .go{background:var(--y);font-weight:800}
+/* controller (pad.js): the highlight ring, button names on buttons, the pick list and the small message */
+#padRing{position:fixed;left:0;top:0;z-index:120;pointer-events:none;border:4px solid #ffd21f;outline:3px solid #0a0d10;box-shadow:inset 0 0 0 2px #0a0d10;transition:transform .07s linear}#padRing[hidden]{display:none}
+.padon :focus-visible{outline-color:transparent!important}
+.padon [data-pb]::before{content:attr(data-pb);display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;margin-right:7px;border-radius:13px;background:#0a0d10;color:var(--pb,#fff);border:2px solid var(--pb,#fff);font:800 14px/1 system-ui,sans-serif;font-style:normal;text-transform:none;vertical-align:middle;box-sizing:border-box}
+.padp{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:14px;background:rgba(5,8,10,.7)}
+.padb{width:min(100%,420px);max-height:min(86%,640px);display:flex;flex-direction:column;background:#fffaf0;color:#241a2e;border-radius:10px;overflow:hidden}
+.padh{padding:12px 16px;background:#17131f;color:#fff;font:800 20px var(--bc)}
+.padl{overflow-y:auto;padding:8px;display:grid;gap:6px}.padl button{min-height:46px;padding:6px 14px;text-align:left;border-radius:6px;background:#efe6d2;color:#241a2e;font:700 19px var(--bc)}.padl button.on{background:#ffd21f}
+.padg{padding:10px 6px 2px;font:800 17px var(--bc);color:#5b4f66}
+.keys .padl{grid-template-columns:repeat(6,1fr);padding:12px}.keys .padl button{text-align:center;padding:4px}.keys .padl .w{grid-column:span 2}.padt{grid-column:1/-1;min-height:48px;padding:8px 12px;border-radius:6px;background:#fff;font:700 24px/32px var(--bc);white-space:pre;overflow:hidden}
+.padn{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:121;width:max-content;max-width:min(88%,440px);padding:12px 18px;border-radius:8px;background:#0a0d10;color:#fff;font:700 17px/1.3 var(--bc);text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}.padn[hidden]{display:none}
 </style>
 </body>
 </html>
