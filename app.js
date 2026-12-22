@@ -21,6 +21,7 @@ paintLook();
 /* ---------- screens ---------- */
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;if(cfg.screen!==id)scrollTo(0,0);cfg.screen=id;if(id==='menu'&&newLook()&&window.Drive)try{paintSetup()}catch(e){}try{SFX.ambient(id==='game')}catch(e){}}
 document.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.to)));
+$('mPrac').addEventListener('click',()=>startPractice());
 $('mEx').addEventListener('click',()=>{show('setup');paintSetup()});
 
 /* ---------- exhibition setup ---------- */
@@ -100,15 +101,24 @@ function startGame(opt){
  $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
  const gm=$('game');gm.style.setProperty('--ca',g.T[0].t.c);gm.style.setProperty('--ch',g.T[1].t.c);gm.style.setProperty('--tm',g.T[g.user==null?1:g.user].t.c);lastPoss=null;
  clearOverlays();tab('feed');
+ if(opt.prac){g.kick=false;g.log.length=0;next();return}
  render();voiceLoad(vn,opt);welcome(vn,opt);
 }
 function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe,.venue,.ctoss,.qst'))el.remove();kicking=false}
 $('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
 
+/* backs get tired: every carry takes something out of him and every play off gives a little back. The backup comes in when he's
+   worn down (or when you swap them before the snap), and the starter returns once he's caught his breath */
+const EN=()=>{const g=E.g;if(!g.en)g.en=[{RB:1,RB2:1},{RB:1,RB2:1}];if(g.enD!==g.drive){g.enD=g.drive;g.bkM=null;for(const e of g.en)for(const k in e)e[k]=Math.min(1,e[k]+.2)}return g.en};
+function backNow(){const g=E.g,e=EN()[g.poss],ro=E.off().t.roster||{};if(!ro.RB2)return ['RB',1];
+ if(g.bkM)return [g.bkM,e[g.bkM]];if(e.out){if(e.RB>.72||e.RB2<.35)e.out=0}else if(e.RB<.42&&e.RB2>.5)e.out=1;const k=e.out?'RB2':'RB';return [k,e[k]]}
+function tire(r){const g=E.g,e=EN()[g.poss],k=(r.kind==='run'||r.kind==='pass')&&/^RB/.test(r.carrierPos||'')?r.carrierPos:null;for(const q of ['RB','RB2'])e[q]=q===k?Math.max(.1,e[q]-(.1+((r.y||0)>=12?.04:0))):Math.min(1,e[q]+.035)}
+const backTxt=()=>{const [k,e]=backNow(),p=(E.off().t.roster||{})[k];return p?`${esc(p.name.split(' ').slice(1).join(' ')||p.name)}<small>${Math.round(e*100)}% fresh</small>`:''};
 function info(){
+ const bn=backNow();
  const g=E.g,hurry=g.hurry||((g.q===2||g.q===4)&&g.clock<150);
  const sc=g.T[g.poss].score-g.T[1-g.poss].score,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
- return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,trail:sc,mom:E.momOf(g.poss)};
+ return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},runoff:hurry?5:18,clutch:late,back:bn[0],backE:bn[1],trail:sc,mom:E.momOf(g.poss)};
 }
 let curWx='clear',curV=null,paSeen=0,paFd=[0,0],paPrev=null;
 /* the stadium for this game: home stadium, a named neutral site, or a high school field */
@@ -185,7 +195,7 @@ function sideline(){const g=E.g,b=cur.bench;let n=0;
  el.innerHTML=`<div class="mbox"><small>${qn} quarter · ${mm}:${ss}</small><b>You're in</b><p>${g.rtgIn==='inj'?`${esc(me.t.ab)}'s starter is hurt. Coach points at you.`:"It's garbage time. Coach gives you the rest of the game."}</p><p>${esc(me.t.ab)} ${me.pts} · ${esc(op.t.ab)} ${op.pts}</p><button>Take the field</button></div>`;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(1)}catch(e){}}
 function next(){
- clearTimeout(timer);dWait=null;
+ clearTimeout(timer);dWait=null;if(cur&&cur.prac)return pracNext();
  const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx,!!g.cold)}
  if(g.over)return final();
  if(cur&&cur.bench&&!g.rtgIn)return sideline();
@@ -207,9 +217,7 @@ function next(){
   const rd=F.setup(info());chosen=null;callSheet(rd);return;
  }
  /* your defense: the other team's normal snaps play out on the field, with your call setting the coverage */
- if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage()){defSheet();const inf=info();inf.dcall=g.dcall;inf.dform=g.dform;inf.pers=E.persNow();wdInf=inf;F.setup(inf);
-  acts(`<div class="hint">Pick a formation, then your call to snap the ball${F.ctlOn()?` · You're the ${CTLN[PREF.dctl]} (blue ring): ${ph('drag to move him, let go and he plays his assignment','left stick moves him, let go and he plays his assignment')}`:''}</div><button id="aSkip">Skip to my ball</button>`+toBtn());$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();if(F.ctlOn())setTimeout(()=>tip(ph('dctl','dctlP')),300);
-  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&E.cpuScrimmage()){if(inf.dcall!==g.dcall||inf.dform!==g.dform){inf.dcall=g.dcall;inf.dform=g.dform;F.setup(inf)}wdInf=null;F.cpuRun()}};dWait=go;return}
+ if(PREF.wd&&!watchFast&&!g.rtg&&E.cpuScrimmage())return watchD();
  if(g.user===null)$('call').innerHTML=`<p class="cpu">Watching the sim.</p>`;else if(g.ot>=3&&g.poss===g.user)$('call').innerHTML=`<p class="cpu">Two-point shootout: your offense goes for two.</p>`;else if(!g.kick)defSheet();else $('call').innerHTML='';
  if(!g.kick)F.idle(info());
  const fast=watchFast,d=fast?0:g.kick?550:(g.user===null?800:g.rtg?380:750),wait=!fast&&!g.rtg&&E.cpuScrimmage();
@@ -221,6 +229,43 @@ function next(){
   next();
  },d);
 }
+
+/* their snap on the field: your call sets the coverage, and you can take over a defender */
+function watchD(){const g=E.g,pr=cur&&cur.prac?prac:null;defSheet();const inf=info();inf.dcall=g.dcall;inf.dform=g.dform;inf.pers=E.persNow();if(pr&&pr.want!=='mix')inf.want=pr.want;wdInf=inf;F.setup(inf);
+ const on=F.ctlOn();
+ acts(`<div class="hint">${on?`You're the ${CTLN[PREF.dctl]} (blue ring). ${ph('Tap another defender to be him','Switch as soon as the ball is snapped')}. Your call snaps the ball`:'Pick a formation, then your call to snap the ball'}</div>${pr?'':'<button id="aSkip">Skip to my ball</button>'}<button id="aCtl" aria-pressed="${on}">${on?'Just watch':'Play defense'}</button>`+(pr?'':toBtn()));
+ if($('aSkip'))$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();
+ $('aCtl').onclick=()=>{PREF.dctl=on?'off':'LB';savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';watchD()};
+ if(on)setTimeout(()=>tip(ph('dctl','dctlP')),300);
+ const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&(pr||E.cpuScrimmage())){if(inf.dcall!==g.dcall||inf.dform!==g.dform){inf.dcall=g.dcall;inf.dform=g.dform;F.setup(inf)}wdInf=null;F.cpuRun()}};dWait=go}
+
+/* ---------- practice field: any play against any defense, no clock, nothing saved ---------- */
+let prac=null;
+const PSPOT=[[25,'Own 25'],[50,'Midfield'],[80,'Their 20'],[96,'Goal line']],PLV=['Freshman','Varsity','All-American','Heisman'];
+function startPractice(){const W=exWorld(),me=cfg.side===0?cfg.a:cfg.h;prac=Object.assign({side:'o',spot:25,form:'mix',cov:'mix',want:'mix',open:!matchMedia('(max-width:599px)').matches,last:null},prac||{},{t:me,n:0,yds:0,cmp:0,att:0,big:0});
+ let op=cfg.side===0?cfg.h:cfg.a;if(op===me)op=E.TEAMS.find(t=>t.id!==me).id;
+ startGame({A:Season.team(W,op),H:Season.team(W,me),user:1,qlen:300,diff:cfg.diff,wx:'clear',prac:true})}
+const any=o=>{const k=Object.keys(o);return k[Math.floor(Math.random()*k.length)]};
+function pracNext(){const g=E.g,p=prac;g.kick=false;g.poss=p.side==='o'?1:0;g.ball=p.spot;g.down=1;g.togo=Math.min(10,100-p.spot);g.en=null;g.pers=g.persK=null;lastPoss=g.poss;F.newGame();chosen=null;render();$('bQ').textContent='Practice';$('bC').textContent='';
+ if(p.side==='d'){$('call').innerHTML='';return watchD()}
+ const inf=info();inf.dform=p.form==='mix'?any(E.DF):p.form;inf.pcov=p.cov==='mix'?any(E.DC):p.cov;callSheet(F.setup(inf))}
+function pracDone(r){const p=prac,g=E.g,y=r.y||0;p.n++;if(/pass|inc|int/.test(r.kind))p.att++;if(r.kind==='pass')p.cmp++;if(r.kind!=='int'&&r.kind!=='fumble')p.yds+=y;
+ g.log.push({text:r.text,kind:r.kind==='int'||r.kind==='fumble'?'to':'',q:1,ot:0,clock:0,team:g.poss});next()}
+const pracTally=p=>p.n?`${p.n} play${p.n>1?'s':''}, ${(p.yds/p.n).toFixed(1)} yards each${p.att?`, ${p.cmp} of ${p.att} passing`:''}`:'No clock, nothing saved';
+/* the practice settings sit on top of the normal play sheet (or the defense sheet) */
+function pracDress(){const p=prac,c=$('call'),op=(L,v)=>L.map(([k,n])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(n)}</option>`).join(''),
+  sel=(k,l,L)=>`<label>${l}<select data-pr="${k}" aria-label="${l}">${op(L,p[k])}</select></label>`,D=p.side==='d',
+  L=[['mix','Mix it up'],...Object.entries(E.DF).map(([k,v])=>[k,v.n])],V=[['mix','Mix it up'],...Object.entries(E.DC).map(([k,v])=>[k,v.n])];
+ const el=document.createElement('div');el.className='sec prc';
+ el.innerHTML=`<div class="sh k">Practice<span>${pracTally(p)}</span></div><div class="prefs"><button data-ps="o" aria-pressed="${!D}">Offense</button><button data-ps="d" aria-pressed="${D}">Defense</button><button data-ps="set" aria-expanded="${p.open}">${p.open?'Hide setup':'Setup'}</button></div>`+
+  (p.open?`<div class="prg">${D?sel('want','Their play',[['mix','Mix it up'],['run','Run'],['pass','Pass']]):sel('form','Their formation',L)+sel('cov','Their coverage',V)}${sel('spot','Ball on',PSPOT)}<label>Level<select data-pr="lv" aria-label="Level">${op(PLV.map((n,i)=>[i,n]),cfg.diff)}</select></label><label>Your team<select data-pr="t" aria-label="Your team">${opts}</select></label></div>`:'');
+ c.prepend(el);const t=el.querySelector('[data-pr=t]');if(t)t.value=p.t;
+ el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-ps]');if(!b)return;const k=b.dataset.ps;if(k==='set')p.open=!p.open;else{if(p.side===k)return;p.side=k;p.last=null;p.n=p.yds=p.att=p.cmp=0}next()});
+ el.addEventListener('change',e=>{const k=e.target.dataset.pr,v=e.target.value;if(!k)return;e.stopPropagation();
+  if(k==='t'){if(cfg.side===0)cfg.a=v;else cfg.h=v;if(cfg.a===cfg.h){const o=v==='uga'?'ala':'uga';if(cfg.side===0)cfg.h=o;else cfg.a=o}return startPractice()}
+  if(k==='lv'){cfg.diff=+v;F.setDiff(cfg.diff)}else p[k]=k==='spot'?+v:v;next()});
+ if(!D){const l=p.last&&F.PLAYS.find(q=>q.id===p.last);acts(`<div class="hint hcall">Call a play</div>`+(l?`<button class="go" id="aAgain">Again: ${esc(l.n)}</button>`:''));if(l)$('aAgain').onclick=()=>pick(l,pracRd)}}
+let pracRd=null;
 
 /* clock management: kneel, spike and hurry-up late in each half */
 function clockBtns(){const g=E.g;if(g.ot)return '';const late=(g.q===2||g.q===4)&&g.clock<=300;
@@ -269,6 +314,7 @@ function callSheet(rd){
   if(bt.dataset.p)pick(F.PLAYS.find(p=>p.id===bt.dataset.p),rd)};
  acts(`<div class="hint hcall">${coachDrive&&coachDrive===E.g.drive?'Coaching this drive: call a play':'Call a play'}</div>`+(coachDrive&&coachDrive===E.g.drive?`<button id="aPlay">Play it myself</button>`:'')+clockBtns()+toBtn());bindTO();bindClock();
  if($('aPlay'))$('aPlay').onclick=()=>{coachDrive=null;callSheet(rd)};
+ if(cur&&cur.prac){pracRd=rd;pracDress()}
  if(window.matchMedia('(max-width:599px)').matches)$('side').scrollTop=0;
 }
 const CTLN={LB:'linebacker',S:'safety',CB:'corner',DE:'edge rusher'};
@@ -286,10 +332,11 @@ function defSheet(){
  if(hd){hd.textContent=`${E.off().t.ab} ball · ${E.ddText()}`;const pl=$('defPers');if(pl)pl.innerHTML=persLine();return}
  $('call').innerHTML=`<div class="sec"><div class="sh k">Defense<span id="defHd">${esc(E.off().t.ab)} ball · ${esc(E.ddText())}</span></div><div class="pers" id="defPers">${persLine()}</div><div class="pb df">${Object.entries(E.DF).map(([k,v])=>`<button data-f="${k}" class="${g.dform===k?'on':''}"><span>${v.n}</span><small>${v.d}</small></button>`).join('')}</div><div class="pb dc">${Object.entries(E.DC).map(([k,v])=>`<button data-d="${k}" class="${g.dcall===k?'on':''}"><span>${v.n}</span><small>${DDESC[k]}</small></button>`).join('')}</div>${g.user!==null?`<div class="prefs"><button data-p="pr" aria-pressed="${PREF.pr}">Play returns: ${PREF.pr?'on':'off'}</button><button data-p="wd" aria-pressed="${PREF.wd}">Watch your defense: ${PREF.wd?'on':'off'}</button>${PREF.wd?`<button data-c="1" aria-pressed="${PREF.dctl!=='off'}">Control: ${PREF.dctl==='off'?'off':CTLN[PREF.dctl]}</button>`:''}</div>`:''}</div>`;
  $('call').onclick=e=>{const pb=e.target.closest('button[data-p]');if(pb){PREF[pb.dataset.p]=!PREF[pb.dataset.p];savePref();E.setRetPlay(PREF.pr&&g.user!==null);$('call').innerHTML='';return defSheet()}
-  if(e.target.closest('button[data-c]')){const o=['off','LB','S','CB','DE'];PREF.dctl=o[(o.indexOf(PREF.dctl)+1)%o.length];savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';return defSheet()}
+  if(e.target.closest('button[data-c]')){const o=['off','LB','S','CB','DE'];PREF.dctl=o[(o.indexOf(PREF.dctl)+1)%o.length];savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';return dWait?watchD():defSheet()}
   const fb=e.target.closest('button[data-f]');if(fb){g.dform=fb.dataset.f;for(const x of $('call').querySelectorAll('[data-f]'))x.classList.toggle('on',x===fb);$('defPers').innerHTML=persLine();if(wdInf&&F.state&&F.state.phase==='pre'){wdInf.dform=g.dform;F.setup(wdInf)}return}
   const bt=e.target.closest('button[data-d]');if(!bt)return;g.dcall=bt.dataset.d;for(const x of $('call').querySelectorAll('[data-d]'))x.classList.toggle('on',x===bt);
   if(dWait){const f=dWait;dWait=null;f()}};
+ if(cur&&cur.prac)pracDress();
 }
 
 /* ---------- playable returns ---------- */
@@ -314,12 +361,13 @@ let coachDrive=null;
 function pick(pl,rd){
  if(coachDrive&&coachDrive===E.g.drive){chosen=null;F.setPlay({k:'none'});E.coachPlay(pl);F.clear();return next()}
  coachDrive=null;
+ if(cur&&cur.prac)prac.last=pl.id;
  chosen=pl;F.setPlay(pl);$('side').scrollTop=0;
  $('call').innerHTML=`<div class="sel"><h2>${esc(pl.n)}</h2><button id="chg">Audible</button><p>${esc(pl.tip)}. Coverage look: ${esc(rd.shellTxt[0].toLowerCase()+rd.shellTxt.slice(1))}. ${F.famOf(pl.id)>=.25?'<b class="famw">You ran this recently, so they\'re ready for it.</b> ':''}Don't like the look? Audible to another play.</p></div>`+preSnap(pl);
  $('chg').onclick=()=>{chosen=null;F.setPlay({k:'none'});callSheet(rd)};bindPre(pl,rd);
  /* coach mode: let your players run it while you call it */
- acts(`<button class="go" id="aSnap">Hike</button><button id="aCoach">Sim the snap</button><button id="aDrive">Coach this drive</button>`+toBtn());
- $('aSnap').onclick=()=>F.snap();$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
+ acts(`<button class="go" id="aSnap">Hike</button>`+(cur&&cur.prac?'':`<button id="aCoach">Sim the snap</button><button id="aDrive">Coach this drive</button>`+toBtn()));
+ $('aSnap').onclick=()=>F.snap();if(cur&&cur.prac)return;$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
  $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;E.coachPlay(pl);F.clear();next()};bindTO();
 }
 window.addEventListener('keydown',e=>{if(dWait&&(e.key==='Enter'||e.key===' ')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target&&e.target.tagName)||'')&&!document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue')){const f=dWait;dWait=null;e.preventDefault();f();return}
@@ -332,14 +380,15 @@ const RTN={go:'Go',seam:'Seam',slant:'Slant',out:'Out',dig:'Dig',curl:'Curl',hit
 const RPOS={WR1:'WR',WR2:'WR',SL:'Slot',TE:'TE',RB:'RB'};
 let hotPos=null;
 function preSnap(pl){const pass=pl.k==='pass',used=F.motionUsed();hotPos=null;
- return `<div class="pre"><button id="pFlip" aria-pressed="${F.flipped()}">Flip: ${F.flipped()?'on':'off'}</button><button id="pMot"${used?' disabled':''}>${used?'Motion: done':'Motion'}</button>${pass?'<button id="pHot">Hot route</button>':''}</div><div id="hotBox"></div><p class="mrd" id="mrd">${used?(F.state.mread?mreadTxt(F.state.mread):'He\'s in motion. Watch who follows him...'):'Motion sends the slot across. If a defender runs with him, it\'s man coverage.'}</p>`}
+ return `<div class="pre"><button id="pFlip" aria-pressed="${F.flipped()}">Flip: ${F.flipped()?'on':'off'}</button><button id="pMot"${used?' disabled':''}>${used?'Motion: done':'Motion'}</button>${pass?'<button id="pHot">Hot route</button>':''}${pl.k==='run'&&!E.g.rtg&&!(cur&&cur.prac)&&(E.off().t.roster||{}).RB2?`<button id="pBack">Back: ${backTxt()}</button>`:''}</div><div id="hotBox"></div><p class="mrd" id="mrd">${used?(F.state.mread?mreadTxt(F.state.mread):'He\'s in motion. Watch who follows him...'):'Motion sends the slot across. If a defender runs with him, it\'s man coverage.'}</p>`}
 /* what the motion showed, kept in the panel even if you change the play afterward */
 const mreadTxt=r=>r.man?`<b>Man coverage.</b> #${esc(r.who.num)} ran with him. Crossers, slants and quick outs beat man.`:`<b>Zone.</b> Nobody followed him. Throw to the soft spots between defenders.`;
 function hotPaint(){const box=$('hotBox');if(!box)return;if(!hotPos){box.innerHTML='';return}
  const rs=F.receivers();
  box.innerHTML=`<div class="hotr">${rs.map((r,i)=>`<button data-hr="${r.pos}" class="${hotPos===r.pos?'on':''}${r.hot?' hot':''}"><b>${i+1}</b> #${r.num} ${RPOS[r.pos]}<small>${RTN[r.rn]||'Block'}</small></button>`).join('')}</div>`+
   (hotPos!==true&&hotPos?`<div class="hotr rt">${F.HOT.map(k=>`<button data-rt="${k}" class="${(rs.find(r=>r.pos===hotPos)||{}).rn===k?'on':''}">${RTN[k]}</button>`).join('')}</div>`:'<p class="mrd">Pick a receiver, then his new route.</p>')}
-function bindPre(pl,rd){const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
+function bindPre(pl,rd){const bk=$('pBack');if(bk)bk.onclick=()=>{const k=backNow()[0]==='RB'?'RB2':'RB';E.g.bkM=k;F.setBack(k,EN()[E.g.poss][k]);bk.innerHTML=`Back: ${backTxt()}`};
+ const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
  if(fb)fb.onclick=()=>{F.setFlip(!F.flipped());fb.setAttribute('aria-pressed',String(F.flipped()));fb.textContent=`Flip: ${F.flipped()?'on':'off'}`;hotPaint()};
  if(mb)mb.onclick=()=>{if(!F.motion(r=>{const el=$('mrd');if(el)el.innerHTML=mreadTxt(r);hotPaint()}))return;
   mb.disabled=true;mb.textContent='Motion: done';$('mrd').textContent='He\'s in motion. Watch who follows him...'};
@@ -348,23 +397,40 @@ function bindPre(pl,rd){const fb=$('pFlip'),mb=$('pMot'),hb=$('pHot');
   if(a){hotPos=a.dataset.hr;hotPaint()}else if(b&&hotPos&&hotPos!==true){F.hotRoute(hotPos,b.dataset.rt);hotPos=true;hotPaint()}}}
 
 /* ---------- on-field controls ---------- */
-function acts(html){$('acts').innerHTML=html}
+function acts(html,cls){const a=$('acts');a.className='acts'+(cls?' '+cls:'');a.innerHTML=html}
+/* buttons used while a play is live act the moment they're touched: with one thumb already steering, phones don't always send a click for the second one.
+   The click that follows a touch is ignored, so it can't press whatever took that button's place */
+let tapT=-1e9;
+function onTap(id,f){const b=$(id);if(!b)return;b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.stopPropagation();tapT=performance.now();f()});b.onclick=()=>{if(performance.now()-tapT>450)f()}}
+/* running: six moves in a tidy grid. A quarterback slides instead of diving */
+function runActs(fc){acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button><button id="aTruck">Truck</button>${fc?'<button id="aFC">Fair catch</button>':''}<button id="aHurd"${fc?' hidden':''}>Hurdle</button><button id="aDive">${F.qbRun()?'Slide':'Dive'}</button>`,'six');
+ for(const [id,f] of [['aJuke',()=>F.juke()],['aSpin',()=>F.spin()],['aStiff',()=>F.stiff()],['aTruck',()=>F.truck()],['aHurd',()=>F.hurdle()],['aDive',()=>F.dive()]])onTap(id,f);
+ if(fc){onTap('aFC',()=>F.fairCatch());setTimeout(()=>{const b=$('aFC'),h=$('aHurd');if(b){b.remove();if(h)h.hidden=false}},900)}}
+/* hold an arrow to move the quarterback; the other thumb is free to aim */
+function bindMove(){for(const [id,x] of [['aL',-1],['aR',1]]){const b=$(id);if(!b)continue;const off=e=>{e.stopPropagation();F.pocket(0);b.classList.remove('dn')};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture&&b.setPointerCapture(e.pointerId);b.classList.add('dn');F.pocket(x)});
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,off);b.addEventListener('contextmenu',e=>e.preventDefault())}}
+/* your buttons while you control a defender: what they do depends on where the ball is */
+function defActs(p){if(!F.ctlOn())return acts('');
+ if(p==='air'){acts(`<div class="hint">Get to the ball</div><button class="go" id="aPick">Pick it</button><button id="aSwat">Swat</button><button id="aSw">Switch</button>`);onTap('aPick',()=>F.playBall('pick'));onTap('aSwat',()=>F.playBall('swat'))}
+ else if(p==='dead')return acts('');
+ else{acts(`<div class="hint">${ph('Drag your man','Left stick moves your man')}</div><button class="go" id="aHit">${p==='run'?'Big hit':'Rush / hit'}</button><button id="aSw">Switch</button>`);onTap('aHit',()=>F.bigHit())}
+ onTap('aSw',()=>F.switchD())}
 /* wording for whoever's playing: fingers, or a controller (pad.js) */
 const ph=(touch,pad)=>window.Pad&&Pad.on?pad:touch;
 function onPhase(p){
- if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p)){document.body.classList.add('inplay');F.setCover(0)}return}
+ if(F.isCpu&&F.isCpu()){if(['pocket','air','run','live'].includes(p)){document.body.classList.add('inplay');F.setCover(0)}defActs(p);return}
  if(['pocket','handoff','air','run','ret','live'].includes(p))document.body.classList.add('inplay');else if(p==='pre'||p==='idle')document.body.classList.remove('inplay');
  F.setCover(!document.body.classList.contains('inplay')&&matchMedia('(max-width:599px)').matches?.2875:0);
- if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip(ph('run','runP'));acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>${pu?'<button id="aFC">Fair catch</button>':''}`);
-  $('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff();if(pu){$('aFC').onclick=()=>F.fairCatch();setTimeout(()=>{const b=$('aFC');if(b)b.remove()},900)}}else if(p==='dead')acts('');return}
- if(p==='pocket'){if(ph(PREF.aim,true))tip(ph('pocket','pocketP'));acts(`<div class="hint">${ph('',1)?'Tap a receiver\'s button for a bullet · hold it for a lob':PREF.aim?'Drag to aim · let go to throw · flick for a bullet, hold still for touch':'Tap a receiver to fire it · hold to lob'}</div><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`);
-  $('aScr').onclick=()=>F.scramble();$('aAway').onclick=()=>F.throwAway();$('call').innerHTML=ph(PREF.aim,false)?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
+ if(F.mode()==='ret'){if(p==='ret'){const pu=F.state.kind==='punt';tip(ph('run','runP'));runActs(pu)}else if(p==='dead')acts('');return}
+ if(p==='pocket'){if(ph(PREF.aim,true))tip(ph('pocket','pocketP'));acts(`<button class="mv" id="aL" aria-label="Hold to move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="hint">${ph('',1)?'Tap a receiver\'s button for a bullet, hold it for a lob':PREF.aim?'Drag to aim, let go to throw':'Tap a receiver to fire, hold to lob'}</div><button class="mv" id="aR" aria-label="Hold to move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="aPump">Pump fake</button><button id="aScr">Scramble</button><button id="aAway">Throw away</button>`,'pkt');bindMove();onTap('aPump',()=>F.pump());
+  onTap('aScr',()=>F.scramble());onTap('aAway',()=>F.throwAway());$('call').innerHTML=ph(PREF.aim,false)?'<p class="cpu">Dots show where each receiver will be when the ball lands. Lead him. Ring under your QB = time before the rush gets there.</p>':'<p class="cpu">Green ring: open. Yellow: tight. Red: covered.</p>'}
  else if(p==='handoff'){acts(`<div class="hint">Handoff…</div>`);$('call').innerHTML=''}
- else if(p==='run'){tip(ph('run','runP'));acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button>`);$('aJuke').onclick=()=>F.juke();$('aSpin').onclick=()=>F.spin();$('aStiff').onclick=()=>F.stiff()}
- else if(p==='air'){acts(`<div class="hint">Ball's in the air…</div>`)}
+ else if(p==='run'){tip(ph('run','runP'));runActs()}
+ else if(p==='air'){if(F.canGo()){acts(`<div class="hint">Press as the white ring closes on the spot</div><button class="go gu" id="aGo">Go up for it</button>`);onTap('aGo',()=>{F.goUp();const b=$('aGo');if(b)b.disabled=true});tip(ph('air','airP'))}else acts(`<div class="hint">Ball's in the air…</div>`)}
  else if(p==='dead'){acts('')}
 }
-function onDone(r){if(r.ret)E.finishRet(r);else E.userPlay(r);next()}
+function onDone(r){if(cur&&cur.prac)return pracDone(r);if(r.ret)E.finishRet(r);else{tire(r);E.userPlay(r)}next()}
 
 /* ---------- scoreboard, feed, box ---------- */
 let lastPoss=null;
@@ -389,7 +455,7 @@ function render(){
  $('feed').innerHTML=g.log.slice(-80).reverse().map(l=>{
   const t=g.T[l.team].t;
   if(l.kind==='info'||l.kind==='final')return `<li class="${l.kind}">${esc(l.text)}</li>`;
-  return `<li class="${l.kind}"><span class="tg" style="background:${t.c}">${esc(t.ab)}</span><span class="tx">${esc(l.text)}</span><span class="tm2">${qName(l.q,l.ot)}${l.ot?'':' · '+clockTxt(l.clock)}</span></li>`}).join('');
+  return `<li class="${l.kind}"><span class="tg" style="background:${t.c}">${esc(t.ab)}</span><span class="tx">${esc(l.text)}</span><span class="tm2">${cur&&cur.prac?'':qName(l.q,l.ot)+(l.ot?'':' · '+clockTxt(l.clock))}</span></li>`}).join('');
  if(!$('box').hidden)box();
  info2();
 }
@@ -397,7 +463,7 @@ function render(){
 function momPaint(g){const el=$('mom');if(!el)return;const m=Math.round(g.mo||0),i=el.querySelector('i'),T=m<0?g.T[0]:g.T[1];
  i.style.left=(m<0?50+m/2:50)+'%';i.style.width=Math.abs(m)/2+'%';i.style.background=T.t.c;
  el.setAttribute('aria-label',Math.abs(m)<10?'Momentum: even':`Momentum: ${T.t.ab}`);el.title=el.getAttribute('aria-label');
- try{SFX.level&&SFX.level(1+.7*m/100)}catch(e){}
+ try{SFX.level&&SFX.level(cur&&cur.prac?.2:1+.7*m/100)}catch(e){}
  const sw=E.takeMoSwing();if(sw>=0&&!watchFast&&!g.over){const c=document.createElement('div');c.className='mochip';c.style.background=g.T[sw].t.c;c.textContent=`Momentum · ${g.T[sw].t.ab}`;$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* ---------- TV broadcast package: down-and-distance banner, big-play and scoring-drive lower thirds, linescore and leaders ---------- */
 const BC={g:null,key:'',snap:{},t3:[{a:0,c:0},{a:0,c:0}],p3:-1,p3pts:0,rz:null,two:0,dShown:null};
@@ -554,7 +620,7 @@ function paintSet(){offlineStatus();const row=(t,sub,k,opts)=>`<div class="setr"
   row('Passing','Aim it yourself, or tap a receiver and the throw leads him for you','aim',[[true,'Aim'],[false,'Tap']])+
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
-  row('Control a defender','Off: you call the defense and watch. Or take over one player on their snaps (turns on Watch your defense)','dctl',[['off','Off'],['LB','LB'],['S','Safety'],['CB','Corner'],['DE','Edge']])+
+  row('Control a defender','Off: you call the defense and watch. Or start each of their snaps as one player and switch to anyone (turns on Watch your defense)','dctl',[['off','Off'],['LB','LB'],['S','Safety'],['CB','Corner'],['DE','Edge']])+
   row('Other team\'s plays','How fast they play out when you\'re on defense','cpu',[[1,'Normal'],[1.35,'Fast'],[1.8,'Faster']])+
   row('Tips','Show the first-time tips again','tipsreset',[['go','Reset']])}
 document.getElementById('mSet').addEventListener('click',()=>{paintSet();document.getElementById('setDlg').hidden=false});
@@ -566,24 +632,26 @@ document.getElementById('setList').addEventListener('click',e=>{const b=e.target
 /* ---------- first-time tips: shown once each, the first time you need them ---------- */
 const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],
- pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. Flick as you let go for a bullet, or hold still until it says TOUCH to float it over defenders. The ring under your QB is the pocket clock.'],
- run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. They each need a second to recharge.'],
+ pocket:['Aim your pass','Put your finger down and drag. The dotted line is the throw, the ring is where it lands. Faint dots show where each receiver will be: put the ring on a dot. Let go to throw. Flick as you let go for a bullet, or hold still until it says TOUCH to float it over defenders. The ring under your QB is the pocket clock. Hold an arrow with your other thumb to slide away from the rush, or keep holding to roll out. Pump fake freezes defenders.'],
+ air:['Go up for it','A white ring closes on the spot where the ball comes down. Press the button (or tap the field) just as it meets the circle and your receiver wins more of those catches. Too early is worse than not going up at all.'],
+ airP:['Go up for it','A white ring closes on the spot where the ball comes down. Press ✕ / A just as it meets the circle and your receiver wins more of those catches. Too early is worse than not going up at all.'],
+ run:['Run with it','Drag to steer. Juke to sidestep, Spin to slip a tackle, Stiff arm to shove the next tackler. Truck runs him over (best with a big back), Hurdle clears a man right in front of you but risks a fumble, Dive gets the last yard. Quarterbacks slide instead and can\'t be hit. Moves need a second to recharge.'],
  def:['Your defense','Match their personnel with a formation (more receivers, more DBs; heavy sets, more big guys up front). Then pick a call: Zone keeps it in front, Man is tight but risky, Blitz brings pressure. The ball is snapped when you pick (Enter keeps the same call). Your players run it.'],
- dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
- pocketP:['Throw with a button','Every receiver has a button over his head. Tap it for a bullet, or hold it and let go for a lob over the defense. The throw leads him for you. Rings show who is open: green is open, yellow is tight, red is covered. The ring under your QB is the pocket clock.'],
- runP:['Run with it','The left stick steers. The buttons show Juke, Spin and Stiff arm, or flick the right stick: left or right to juke, down to spin, up to stiff arm. They each need a second to recharge.'],
- dctlP:['Control a defender','You have the player in the blue ring. The left stick moves him: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Turn it off in Settings.'],
+ dctl:['Control a defender','You have the player in the blue ring. Drag on the field and he runs to your finger: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. Switch takes over another man. Hit lays into the ball carrier, but you\'re out of the play if you miss; if a blocker has you, it\'s your move to beat him. When the ball is in the air, Swat is safe and Pick it is a gamble. Tap Just watch to go back to watching.'],
+ pocketP:['Throw with a button','Every receiver has a button over his head. Tap it for a bullet, or hold it and let go for a lob over the defense. The throw leads him for you. Rings show who is open: green is open, yellow is tight, red is covered. The ring under your QB is the pocket clock. The left stick slides him away from the rush or rolls him out, and L1 / LB pump fakes.'],
+ runP:['Run with it','The left stick steers. The buttons show Juke, Spin and Stiff arm, or flick the right stick: left or right to juke, down to spin, up to stiff arm. R2 / RT trucks, △ / Y hurdles and L1 / LB dives (or slides, with your quarterback). They each need a second to recharge.'],
+ dctlP:['Control a defender','You have the player in the blue ring. The left stick moves him: chase the ball carrier, jump a route, or get after the quarterback. Let go and he goes back to his assignment. ○ / B switches to another man. ✕ / A is a big hit, or your move if a blocker has you. With the ball in the air, ✕ / A swats it and △ / Y goes for the pick.'],
  kick:['Kicking','Stop the needle in the green. Wind moves the green zone, and long kicks get a smaller target.']};
 function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};PREF.tips[k]=1;savePref();
  /* one tip at a time: a newer tip replaces one still open (it was already marked as seen) */
  document.querySelectorAll('#stage .tip').forEach(o=>{if(!o.dataset.live)o.remove()});
  const el=document.createElement('div');el.className='tip';el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button>Got it</button>`;
- const live=/^(pocket|run)/.test(k);if(live){F.pause(true);el.dataset.live=1}
+ const live=/^(pocket|run|air)/.test(k);if(live){F.pause(true);el.dataset.live=1}
  el.querySelector('button').onclick=e=>{e.stopPropagation();el.remove();if(live)F.pause(false)};el.addEventListener('pointerdown',e=>e.stopPropagation());$('stage').appendChild(el)}
 /* kickoff slot for a matchup: also printed on the ticket (drive.js) */
 function kickH(a,h,seed){return [...(a+h+(seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7)}
 function kick(a,h,seed){const n=kickH(a,h,seed);return World.rivalry(a,h)||n%3===0?'night':n%3===1?'noon':'late'}
-window.App={kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
+window.App={startPractice,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
