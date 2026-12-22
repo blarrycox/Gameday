@@ -1,6 +1,7 @@
 /* Coach's Phone (Dynasty, in The Drive look): the people in your program text you about things that really happened this
-   week, and you answer from the thread. It takes the place of the to-do list. Every reply button does something real
-   (they call the same actions as the pages do, through Hub.act). Texts are kept in L.tx (newest 140); L.txm remembers
+   week, and you answer from the thread. It takes the place of the to-do list. Replies are two kinds: outlined buttons with a
+   note do something real (the same actions as the pages, through Hub.act); the rest are just talk, and asking a question
+   gets an answer from the real numbers. Talk never changes the game. Texts are kept in L.tx (newest 140); L.txm remembers
    what was already sent this season. Classic look: none of this runs. */
 window.Phone=(function(){
 const F=FBS,S=Season,D=Dyn,esc=CFB.esc,T=id=>F.byId[id],Lg=()=>Hub.L;
@@ -21,7 +22,7 @@ function meta(L){const m=L.txm;if(m&&m.y===L.s.year&&m.t===L.follow)return m;
 /* one text. id makes sure it's sent once a season; o: {k contact key, n name, ro role, act what you can answer, x its data} */
 function send(L,id,o,lines){const m=meta(L);if(m.k[id])return;m.k[id]=1;
  let i=hash(id+L.s.year+L.follow)%lines.length;const fam=id.split(':')[0];if(lines.length>1&&m.last[fam]===i)i=(i+1)%lines.length;m.last[fam]=i;
- const staff=!!ROLE[o.k],e={y:L.s.year,w:L.s.week,p:L.s.phase,k:staff?o.k+':'+L.follow:o.k,n:o.n||who(L,o.k),ro:o.ro||ROLE[o.k],t:lines[i].replace(/\s+/g,' ').trim()};if(o.act){e.a=o.act;if(o.x!=null)e.x=o.x}
+ const staff=!!ROLE[o.k],e={y:L.s.year,w:L.s.week,p:L.s.phase,k:staff?o.k+':'+L.follow:o.k,n:o.n||who(L,o.k),ro:o.ro||ROLE[o.k],t:lines[i].replace(/\s+/g,' ').trim(),f:fam};if(o.act){e.a=o.act;if(o.x!=null)e.x=o.x}
  L.tx.push(e)}
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
 const one=(k,a)=>a[hash(k)%a.length];
@@ -95,7 +96,35 @@ function replies(L,e){const s=L.s;if(e.r||!e.a||e.y!==s.year)return [];
  if(e.a==='hurt'){if(s.phase!=='reg'||s.week-e.w>1)return [];const R=(L.ros[L.follow]||[]).filter(p=>e.x.includes(p.id)&&D.canRush(p)).slice(0,2);return [['depth','','Check lineup',''],...R.map(p=>['rush:'+p.id,`Get ${D.nm(p)} ready. He's playing.`,`Rush ${D.nm(p)} back`,'He could get hurt again in his next two games'])]}
  if(e.a==='rec')return s.phase==='reg'&&s.week-e.w<=1?[['recruit','','Open recruiting','']]:[];
  return []}
+/* ---------- just talk: the newest text in a thread can always be answered. [what you say, what they say back] ---------- */
+const GRP={QB:'quarterback',RB:'running back',WR:'receiver',TE:'tight end',OL:'the offensive line',DL:'the defensive line',LB:'linebacker',CB:'corner',S:'safety'};
+/* your thinnest spot on one side of the ball, from the lineup you'd play today */
+function thin(L,off){const by={};for(const p of Object.values(D.lineup(L,L.follow)))if(p&&GRP[p.g]&&/^(QB|RB|WR|TE|OL)$/.test(p.g)===off)(by[p.g]=by[p.g]||[]).push(p.o||60);
+ const a=Object.entries(by).map(([g,v])=>[g,v.reduce((x,y)=>x+y,0)/v.length]).sort((x,y)=>x[1]-y[1]);return a.length?[GRP[a[0][0]],GRP[a.at(-1)[0]]]:null}
+const ASK={
+ co(L,e){const t=thin(L,e.k.startsWith('oc'));return t?`Honestly? ${t[0].replace(/^./,c=>c.toUpperCase())}. That's our thinnest spot. I feel best about ${t[1]}.`:"Staying healthy. We'll be ready."},
+ tr(L){const h=(L.ros[L.follow]||[]).filter(p=>p.inj).sort((a,b)=>b.o-a.o);return h.length?`${h.length===1?'Just':h.length+' guys. The big ones:'} ${list(h.slice(0,3).map(p=>`${D.nm(p)} (${p.g}, ${p.se||p.inj>=20?'season':wk(p.inj)})`))}.`:'Nobody. Everyone on the roster can go.'},
+ ad(L){const x=D.liveSec(L);if(!x)return "You worry about the games. I'll worry about the rest.";const v=x.proj;return v>=75?"Very. Nobody here is thinking about anyone else.":v>=50?"You're fine. Keep winning and it won't come up.":v>=30?"It's been discussed. I'd like to win a few and make it go away.":"Not safe. I won't lie to you. We have to win."},
+ rd(L){const q=L.rc?D.board(L).filter(r=>!r.cm).sort((a,b)=>b.ui-a.ui)[0]:null;return q?`${D.nm(q)}, the ${q.st}-star ${q.g}${q.ait&&T(q.ait)&&q.ai>q.ui?`. But ${T(q.ait).n} is ahead of us right now`:". He likes us more than anyone else on the board"}.`:"Nobody's on the board right now. I need names to chase."}};
+const GOOD=/^(met|warm|bowl|cfp|bwl|ccg|big)$/,BAD=/^(hot|cold|bad)$/;
+function talk(L,e){const k=e.k,f=e.f||'',v=hash(e.t)%2,p=(a,b)=>v?a:b;
+ if(/^(oc|dc):/.test(k))return [p(['Love it. Get them ready.',"Yes sir. We'll be ready."],['Sounds good. I trust you.',"Appreciate that, coach. See you at practice."]),['What worries you about us?',ASK.co]];
+ if(e.a==='hurt'&&replies(L,e).some(r=>r[0].startsWith('rush:')))return [['No risks. Sit them.',"Good. That's what I'd have told you."]];
+ if(k.startsWith('tr:'))return [p(['Thanks. Keep me posted.','Will do.'],['Good work. Take care of them.',"Always do."]),["Who's hurt right now?",ASK.tr]];
+ if(k.startsWith('rd:'))return [p(['Good work. Keep at it.',"On my way to the airport now."],['Keep me in the loop.',"You'll hear it first."]),["Who's our best shot?",ASK.rd]];
+ if(k.startsWith('ag:'))return [["I'm happy where I am.","Understood. I'll keep it polite and keep it quiet."],['Keep listening.',"That's my job. We'll talk after the season."]];
+ if(k.startsWith('ad:'))return GOOD.test(f)?[['The players earned it.',"They did. So did you."],["We're not done yet.","That's why I hired you."]]:[BAD.test(f)?["I'll fix it.","I hope so. I'm in your corner, but I need help."]:["We'll be ready.","That's what I wanted to hear."],['How safe is my job?',ASK.ad]];
+ if(k.startsWith('r:'))return [['Welcome to the family!',"Let's gooo 🔥"],["Can't wait to coach you.","Me either. I'm already working out."]];
+ if(k.startsWith('c:'))return [['Good luck Saturday.',"You too. May the best team win."],["We'll let the scoreboard talk.","It usually does. 😏"]];
+ if(k.startsWith('p:')&&!e.a)return [['You earned it. Enjoy tonight.',"Yes sir!!"],['Proud of you. Film at 7 tomorrow.',"I'll be there at 6:30."]];
+ return []}
+/* every button under a conversation: things that need doing first, otherwise something to say back */
+function choices(L,E){const R=E.flatMap(x=>replies(L,x.e).map(r=>({r,i:x.i}))).slice(-3),z=E.at(-1),room=3-R.length;
+ if(z.e.y!==L.s.year||z.e.r||z.e.a==='ask')return R; /* answering the trainer without rushing anyone means you're sitting them */
+ return R.concat(talk(L,z.e).map((t,n)=>({r:['say'+n,t[0],t[0],''],i:z.i,say:1})).slice(-Math.max(1,room)))}
+
 function answer(L,e,k){
+ if(/^say\d$/.test(k)){const t=talk(L,e)[+k[3]];if(!t||e.r)return;e.r=t[0];try{e.b=typeof t[1]==='function'?t[1](L,e):t[1]}catch(x){e.b='Let me get back to you on that.'}Store.save('auto',L);return paint()}
  if(k==='depth'||k==='recruit'){e.s=1;close();return Hub.act('tab',{v:k})}
  const o=replies(L,e).find(x=>x[0]===k);if(!o)return;e.r=o[1];
  if(e.a==='ask'){e.b=k==='promise'?["That's all I needed to hear. Thank you coach.","Okay. I'm holding you to that."][hash(e.x)%2]:"Thank you for everything coach. I'll clear out my locker.";Hub.act('ask',{v:k})}
@@ -113,25 +142,28 @@ function threads(L){const by={};(L.tx||[]).forEach((e,i)=>{(by[e.k]=by[e.k]||[])
 const unread=()=>on()?threads(Lg()).filter(t=>t.un||t.ans).length:0;
 const when=(L,e)=>e.p&&e.p!=='reg'?'Postseason':e.w===L.s.week&&L.s.phase==='reg'?'This week':`Week ${e.w}`;
 let all=false;
+const row=(L,t,now)=>`<button class="xtr${t.un||t.ans?' un':''}" data-ph="${esc(t.k)}"${now?' aria-current="true"':''}>${face(L,t.e,46)}<span class="xtt"><span class="xtn"><b>${esc(t.e.n)}</b><small>${when(L,t.e)}</small></span><span class="xtl">${t.e.r&&!t.e.b?'You: '+esc(t.e.r):esc(t.e.b||t.e.t)}</span>${t.ans?'<em>Needs an answer</em>':''}</span></button>`;
 function card(foot){const L=Lg(),A=threads(L),n=unread(),lim=all?A.length:Math.max(5,n);/* new texts are never tucked under "older" */
  const rc=L.rc,left=rc&&L.s.phase==='reg'&&!light(L)?D.hoursMax(L)-D.hoursUsed(L):0;
  return `<section class="sheet todoc xt" style="--tc:${T(L.follow).c}"><header class="xth"><b>Your phone</b><span>${n?`${n} new`:'All caught up'}</span></header>
-  ${A.length?A.slice(0,lim).map(t=>`<button class="xtr${t.un||t.ans?' un':''}" data-ph="${esc(t.k)}">${face(L,t.e,46)}<span class="xtt"><span class="xtn"><b>${esc(t.e.n)}</b><small>${when(L,t.e)}</small></span><span class="xtl">${t.e.r&&!t.e.b?'You: '+esc(t.e.r):esc(t.e.b||t.e.t)}</span>${t.ans?'<em>Needs an answer</em>':''}</span></button>`).join(''):'<p class="xte">No texts yet.</p>'}
+  ${A.length?A.slice(0,lim).map(t=>row(L,t)).join(''):'<p class="xte">No texts yet.</p>'}
   ${A.length>lim?`<button class="xtm" data-pha="1">${A.length-lim} older</button>`:''}
   ${left>0?`<div class="xtq"><span>${left} recruiting hour${left===1?'':'s'} left this week${rc.auto?'. Your staff uses what you leave.':''}</span><button data-act="tab" data-v="recruit">Recruit</button></div>`:''}${foot||''}</section>`}
 
 /* ---------- a conversation ---------- */
 let el=null,cur=null,back=null;
-function close(){if(!el)return;el.remove();el=null;cur=null;document.removeEventListener('keydown',key);Hub.render();if(back){const b=[...document.querySelectorAll('[data-ph]')].find(x=>x.dataset.ph===back);if(b)b.focus({preventScroll:true})}}
-function key(e){if(e.key==='Escape')close();else if(e.key==='Tab'&&el){const B=[...el.querySelectorAll('button')],i=B.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();B.at(-1).focus()}else if(!e.shiftKey&&i===B.length-1){e.preventDefault();B[0].focus()}}}
-function open(k){const L=Lg();if(!(L.tx||[]).some(e=>e.k===k))return;if(el)el.remove();cur=back=k;el=document.createElement('div');el.className='xto';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.style.setProperty('--tc',T(L.follow).c);document.body.appendChild(el);document.addEventListener('keydown',key);
- el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.xtx'))return close();const b=e.target.closest('[data-rp]');if(b)answer(Lg(),Lg().tx[+b.dataset.i],b.dataset.rp)});paint();el.querySelector('.xtx').focus({preventScroll:true})}
+function close(){if(!el)return;el.remove();el=null;Drive.cover();cur=null;document.removeEventListener('keydown',key);Hub.render();if(back){const b=[...document.querySelectorAll('[data-ph]')].find(x=>x.dataset.ph===back);if(b)b.focus({preventScroll:true})}}
+function key(e){if(e.key==='Escape')close();else if(e.key==='Tab'&&el){const B=[...el.querySelectorAll('button')].filter(b=>b.offsetParent),i=B.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();B.at(-1).focus()}else if(!e.shiftKey&&i===B.length-1){e.preventDefault();B[0].focus()}}}
+function open(k){const L=Lg();if(!(L.tx||[]).some(e=>e.k===k))return;if(el)el.remove();cur=back=k;el=document.createElement('div');el.className='xto';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.style.setProperty('--tc',T(L.follow).c);document.body.appendChild(el);Drive.cover(T(L.follow).c);document.addEventListener('keydown',key);
+ el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.xtx'))return close();const o=e.target.closest('[data-ph]');if(o){cur=back=o.dataset.ph;paint();const n=el.querySelector('[aria-current]');if(n)n.focus({preventScroll:true});return}const b=e.target.closest('[data-rp]');if(b)answer(Lg(),Lg().tx[+b.dataset.i],b.dataset.rp)});paint();el.querySelector('.xtx').focus({preventScroll:true})}
 function paint(){if(!el)return;const L=Lg(),E=L.tx.map((e,i)=>({e,i})).filter(x=>x.e.k===cur),z=E.at(-1).e;let h='',lw='';
  for(const {e} of E){const l=`${e.y===L.s.year?'':e.y+', '}${when(e.y===L.s.year?L:{s:{}},e)}`;if(l!==lw){h+=`<div class="xtd">${l}</div>`;lw=l}h+=`<p class="xtb">${esc(e.t)}</p>${e.r?`<p class="xtb me">${esc(e.r)}</p>`:''}${e.b?`<p class="xtb">${esc(e.b)}</p>`:''}`;e.s=1}
- const R=E.flatMap(x=>replies(L,x.e).map(r=>({r,i:x.i}))).slice(-3);
+ const R=choices(L,E);
  el.setAttribute('aria-label','Texts with '+z.n);
- el.innerHTML=`<div class="xtw"><header class="xtw1">${face(L,z,44)}<span><b>${esc(z.n)}</b><small>${esc(z.ro)}</small></span><button class="xtx">Close</button></header><div class="xtc" tabindex="-1">${h}</div>${R.length?`<div class="xtk">${R.map(({r,i})=>`<button data-rp="${r[0]}" data-i="${i}"><b>${esc(r[2])}</b>${r[3]?`<small>${esc(r[3])}</small>`:''}</button>`).join('')}</div>`:''}</div>`;
- const c=el.querySelector('.xtc');c.scrollTop=c.scrollHeight}
+ const nv=el.querySelector('.xtv'),nt=nv?nv.scrollTop:0;
+ /* wide screens (open Duo, iPad, laptop, a phone on its side): every conversation down the left side */
+ el.innerHTML=`<div class="xtw"><nav class="xtv" aria-label="Conversations"><b>Your phone</b>${threads(L).map(t=>row(L,t,t.k===cur)).join('')}</nav><div class="xtp"><header class="xtw1">${face(L,z,44)}<span><b>${esc(z.n)}</b><small>${esc(z.ro)}</small></span><button class="xtx">Close</button></header><div class="xtc" tabindex="-1">${h}</div>${R.length?`<div class="xtk">${R.map(({r,i,say})=>`<button${say?' class="say"':''} data-rp="${r[0]}" data-i="${i}"><b>${esc(r[2])}</b>${r[3]?`<small>${esc(r[3])}</small>`:''}</button>`).join('')}</div>`:''}</div></div>`;
+ el.querySelector('.xtv').scrollTop=nt;const c=el.querySelector('.xtc');c.scrollTop=c.scrollHeight}
 document.getElementById('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b)return open(b.dataset.ph);if(e.target.closest('[data-pha]')){all=true;Hub.render()}});
 return {on,sync,card,unread,open,close,threads,replies};
 })();

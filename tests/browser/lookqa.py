@@ -5,7 +5,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import asyncio
 from common import *
 SHOT=os.path.join(OUT,"look_")
-SIZES_ALL={'phone':(390,844),'small':(360,640),'land':(844,390),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860)}
+SIZES_ALL={'phone':(390,844),'small':(360,640),'land':(844,390),'duoO':(860,900),'duoR':(669,950),'duoRL':(950,669),'ipadP':(820,1180),'lt':(1440,860)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 # text on a solid background that is too faint (under 3:1 for big text, 4.5:1 otherwise), and words wider than their box
 READ="""root=>{const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),px=v=>{c.clearRect(0,0,1,1);c.fillStyle=v;c.fillRect(0,0,1,1);const d=c.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]};

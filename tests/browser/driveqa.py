@@ -5,7 +5,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import asyncio
 from common import *
 SHOT=os.path.join(OUT,"drive_")
-SIZES_ALL={'phone':(390,844),'small':(360,640),'land':(844,390),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860)}
+SIZES_ALL={'phone':(390,844),'small':(360,640),'land':(844,390),'duoO':(860,900),'duoR':(669,950),'duoRL':(950,669),'ipadP':(820,1180),'lt':(1440,860)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 OVF="document.documentElement.scrollWidth>innerWidth+1||document.getElementById('hBody').scrollWidth>document.getElementById('hBody').clientWidth+1"
 async def run(b,name,w,h):

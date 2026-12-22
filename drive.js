@@ -105,7 +105,10 @@ const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12
 const ctr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 const accent=(id,bg)=>{for(const c of Field.colors(id))if(/^#[0-9a-f]{6}$/i.test(c)&&ctr(c,bg)>=3.2&&(ctr(c,'#000000')>ctr(bg,'#000000')||ctr('#ffffff',bg)<3))return c;return '#ffffff'};
 let el=null,back=null;
-function close(){if(!el)return;el.remove();el=null;document.removeEventListener('keydown',key);if(back&&back.isConnected)back.focus()}
+/* while a text thread or a ticket covers the screen, the page behind it is hidden and takes the same color, so nothing shows
+   in the strips an iPhone leaves above and below the page */
+function cover(c){document.documentElement.classList.toggle('cvr',!!c);if(c)document.documentElement.style.setProperty('--cv',c)}
+function close(){if(!el)return;el.remove();el=null;cover();document.removeEventListener('keydown',key);if(back&&back.isConnected)back.focus()}
 function key(e){if(e.key==='Escape')close();else if(e.key==='Tab'&&el){const B=[...el.querySelectorAll('button')].filter(b=>b.offsetParent),i=B.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();B.at(-1).focus()}else if(!e.shiftKey&&i===B.length-1){e.preventDefault();B[0].focus()}}}
 const rays=Array.from({length:18},(_,a)=>{const r=x=>[(50+90*Math.cos(x*.1745)).toFixed(1),(100-90*Math.sin(x*.1745)).toFixed(1)].join(' ');return `M50 100L${r(a)}L${r(a+.5)}z`}).join('');
 function show(o){
@@ -122,7 +125,7 @@ function show(o){
   ${o.keys?`<div class="tkk" hidden><h3>Scouting report</h3>${o.keys.map(k=>`<p>${k}</p>`).join('')}<table><tr><td>Your offense</td><td>${o.m[0]}</td><td>${o.m[1]}</td><td>their defense</td></tr><tr><td>Your defense</td><td>${o.m[3]}</td><td>${o.m[2]}</td><td>their offense</td></tr></table></div>`:''}</div>
  ${o.st==='play'?`<button class="tkr" id="tkGo"><span><b>${o.go||'Tear to play'}</b><small>Pull this end down, or tap it</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg></button>`:o.st==='next'?`<div class="tkr dead"><span><b>Not yet</b><small>${esc(o.when)}</small></span></div>`:''}
  <div class="tkl">${o.keys?'<button data-flip="1">Scouting report</button>':''}${o.st==='play'?'<button data-sim="1">Sim it instead</button>':''}</div></div>`;
- document.body.appendChild(el);fit(el);document.fonts.ready.then(()=>{if(el)fit(el)});document.addEventListener('keydown',key);
+ document.body.appendChild(el);cover(getComputedStyle(el).getPropertyValue('--tc').trim());fit(el);document.fonts.ready.then(()=>{if(el)fit(el)});document.addEventListener('keydown',key);
  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('.tkx'))return close();
   if(e.target.closest('[data-sim]')){close();return Hub.step()}
   const f=e.target.closest('[data-flip]');if(f){const c=el.querySelector('.tk'),k=el.querySelector('.tkk'),fr=el.querySelector('.tkf'),sw=()=>{const h=k.hidden;k.style.minHeight=fr.offsetHeight?fr.offsetHeight+'px':'';k.hidden=!h;fr.hidden=h;f.textContent=h?'Back to the ticket':'Scouting report'};
@@ -156,5 +159,5 @@ document.getElementById('hBody').addEventListener('click',e=>{if(!on())return;
  if(e.target.closest('[data-reg]')){openReg=!openReg;return Hub.render()}
  if(e.target.closest('[data-todo]')){const c=document.querySelector('#hBody .todoc');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}});
 addEventListener('resize',()=>{const f=document.querySelector('#hBody .dvf');if(f)fit(f);if(el)fit(el)});
-return {on,accent,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
+return {on,accent,cover,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
 })();

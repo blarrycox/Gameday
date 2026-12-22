@@ -4,7 +4,7 @@ import asyncio
 from common import *
 
 import sys
-SIZES_ALL={'duoC':(390,844),'small':(375,667),'duoO':(860,900),'ipadP':(820,1180),'ipadL':(1180,820),'lt':(1440,860),'phL':(844,390)}
+SIZES_ALL={'duoC':(390,844),'small':(375,667),'duoO':(860,900),'duoR':(669,950),'duoRL':(950,669),'ipadP':(820,1180),'ipadL':(1180,820),'lt':(1440,860),'phL':(844,390)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 async def main():
   async with async_playwright() as p:
