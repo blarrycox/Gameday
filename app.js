@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.13.0';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.13.1';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -450,7 +450,7 @@ function info2(){
   const yd=d.team===g.poss&&!g.kick?g.ball-d.start:null,el=d.ot||g.ot?0:(g.q-d.q)*g.qlen+d.clock-g.clock;
   dh=`<div class="sh y">${esc(g.T[d.team].t.ab)} drive</div><div class="drv"><div>${d.plays}<small>plays</small></div><div>${yd==null?'–':yd}<small>yards</small></div><div>${g.ot?'–':clockTxt(Math.max(0,el))}<small>time</small></div></div>`;
  }
- const bar=(lbl,a,h)=>{const t=Math.max(1,a+h);return `<div class="bar"><label>${lbl}</label><span>${a}</span><div class="tr"><i style="width:${a/t*100}%;background:${A.t.c}"></i><i style="width:${h/t*100}%;background:${H.t.c};margin-left:auto"></i></div><span>${h}</span></div>`};
+ const bar=(lbl,a,h)=>{const t=Math.max(1,a+h);return `<div class="bar"><label>${lbl}</label><span>${a}</span><div class="tr"><i style="width:${a/t*100}%;background:${FBS.vis(A.t.c)}"></i><i style="width:${h/t*100}%;background:${FBS.vis(H.t.c)};margin-left:auto"></i></div><span>${h}</span></div>`};
  const me=g.user!=null?g.T[g.user]:null,qbn=me?E.nm(me.t,'QB'):null,q=me&&me.pl[qbn];
  const scores=g.log.map((l,i)=>l.kind==='fg'?l:l.kind==='td'&&/^TOUCHDOWN|^SAFETY|GOOD/.test(l.text)?{...l,text:(g.log[i-1]&&g.log[i-1].kind==='play'&&g.log[i-1].team===l.team?g.log[i-1].text.split(' · ').pop()+' Touchdown.':l.text)}:null).filter(Boolean).slice(-6).reverse();
  $('info').innerHTML=`<div class="sheet">`+dh+

@@ -307,7 +307,7 @@ button:not(:disabled):active{filter:brightness(1.18)}
 .dsum b{font:italic 800 clamp(28px,7vw,40px)/1 var(--bc);font-variant-numeric:tabular-nums}
 .dsum small{font:700 12px var(--pr);text-transform:uppercase;letter-spacing:.05em;color:#cfd6dc}
 .dsum .y b{color:var(--y)}
-.spips{display:inline-flex;flex:none;font:13px/1 var(--pr);letter-spacing:1px;color:#c9cfd5}.spips i{font-style:normal}.spips i.on{color:var(--ink)}
+.spips{display:inline-flex;flex:none;font:13px/1 var(--pr);letter-spacing:1px;color:rgba(255,255,255,.24)}.spips i{font-style:normal}.spips i.on{color:var(--y)}
 .dq{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
 .dq.me{background:#fff8d6}
 .dq .who{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -637,22 +637,22 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.13.0"></script>
-<script src="world.js?v=0.13.0"></script>
-<script src="engine.js?v=0.13.0"></script>
-<script src="sfx.js?v=0.13.0"></script>
-<script src="field.js?v=0.13.0"></script>
-<script src="season.js?v=0.13.0"></script>
-<script src="dynasty.js?v=0.13.0"></script>
-<script src="awards.js?v=0.13.0"></script>
-<script src="news.js?v=0.13.0"></script>
-<script src="lz.js?v=0.13.0"></script>
-<script src="firebase-config.js?v=0.13.0"></script>
-<script src="store.js?v=0.13.0"></script>
-<script src="app.js?v=0.13.0"></script>
-<script src="hub.js?v=0.13.0"></script>
-<script src="drive.js?v=0.13.0"></script>
-<script src="phone.js?v=0.13.0"></script>
+<script src="teams.js?v=0.13.1"></script>
+<script src="world.js?v=0.13.1"></script>
+<script src="engine.js?v=0.13.1"></script>
+<script src="sfx.js?v=0.13.1"></script>
+<script src="field.js?v=0.13.1"></script>
+<script src="season.js?v=0.13.1"></script>
+<script src="dynasty.js?v=0.13.1"></script>
+<script src="awards.js?v=0.13.1"></script>
+<script src="news.js?v=0.13.1"></script>
+<script src="lz.js?v=0.13.1"></script>
+<script src="firebase-config.js?v=0.13.1"></script>
+<script src="store.js?v=0.13.1"></script>
+<script src="app.js?v=0.13.1"></script>
+<script src="hub.js?v=0.13.1"></script>
+<script src="drive.js?v=0.13.1"></script>
+<script src="phone.js?v=0.13.1"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -676,7 +676,7 @@ th{font:italic 800 13px var(--bc);letter-spacing:.06em;text-transform:uppercase;
 .shelf>div,.attrs div{background:rgba(255,255,255,.035)}
 .shelf,.attrs{background:rgba(255,255,255,.06)}
 /* dark text stays dark on yellow and light pills */
-.mb .go,.cchips button[aria-pressed=true],#start,.fbtn .go,.acts .go,.flag,.mode.ex .go,.feat b,#nGo,.steps span.on,.spips i.on,.env,#call .prefs button[aria-pressed="true"]{color:#14181c}
+.mb .go,.cchips button[aria-pressed=true],#start,.fbtn .go,.acts .go,.flag,.mode.ex .go,.feat b,#nGo,.steps span.on,.env,#call .prefs button[aria-pressed="true"]{color:#14181c}
 .dq .meta .pos,.offer small .pg{background:#e9edf0;color:#14181c}
 /* play-call tabs and play cards */
 .tabs{background:rgba(0,0,0,.35)}
@@ -760,7 +760,9 @@ html,body{overscroll-behavior:none}
 .moment.half i{display:none}
 
 /* phones: wide tables scroll sideways with the name column pinned, rows sized for thumbs */
-@media(max-width:599px){.rost,.rb{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.twr{overflow-x:auto;-webkit-overflow-scrolling:touch}.twr>table{width:100%}
+.keepb{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+@media(max-width:599px){
  .rost th:nth-child(2),.rost td:nth-child(2),.rb th:first-child,.rb td:first-child{position:sticky;left:0;z-index:1;background:#161b1f}
  .sheet table td,.sheet table th{padding-top:10px;padding-bottom:10px}}
 

@@ -56,7 +56,7 @@ const TABS_D=[['week','This week'],['recruit','Recruiting'],['roster','Roster'],
 const isDyn=()=>L&&L.mode==='dynasty';
 const man=()=>(L&&L.manage)||'deep';
 /* ---------- big moments: a full-screen card the first time something big happens ---------- */
-function moment(key,c,title,sub,lines,art){L.seen=L.seen||{};if(L.seen[key])return;L.seen[key]=1;try{Store.save('auto',L)}catch(e){}
+function moment(key,c,title,sub,lines,art){L.seen=L.seen||{};if(L.seen[key])return;L.seen[key]=1;try{Store.later('auto',L)}catch(e){}
  const el=document.createElement('div');el.className='moment';el.style.setProperty('--mc',c);
  el.innerHTML=`<div class="mbox">${art||(L&&L.rtg&&key.startsWith('r')?rtgArt():'')}<small>${sub}</small><b>${title}</b>${(lines||[]).map(x=>`<p>${x}</p>`).join('')}<button>Continue</button></div>${Array.from({length:36},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;background:${i%3?c:i%2?'#ffd21f':'#fff'}"></i>`).join('')}`;
  el.querySelector('button').onclick=()=>el.remove();document.body.appendChild(el);try{SFX.roar&&SFX.roar(1.4)}catch(e){}}
@@ -103,6 +103,14 @@ function gameRow(g,mine){
   <div class="gt${fin&&!aw?' w':''}">${tn(g.h)}<small>${recTxt(g.h)}</small><em>${fin?g.hs:''}</em></div>
   ${fin&&g.ot?`<div class="gx">Final · ${g.ot>1?g.ot+'OT':'OT'}</div>`:fin?'<div class="gx">Final</div>':`<div class="gx">${g.neutral?esc(g.site||'Neutral site'):'at '+esc(T(g.h).n)}</div>`}</div>`;
 }
+/* saves only live on this device unless you sign in: a reminder early in your first season, then once after each season */
+function keepCard(){if(Store.user||Store.online==='claude'||L.rtg&&L.rtg.done)return '';const b=Store.bk(),key=L.follow+L.year,end=L.s.phase==='done';
+ if(b.no===key+(end?'e':'')||!(end?!b.at||Date.now()-b.at>864e5:!b.at&&!b.no&&(L.s.phase!=='reg'||L.s.week>=4)))return '';
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)&&!navigator.standalone;
+ return `<div class="sheet keepc"><div class="sh y">Keep this save safe</div><div class="pad note">It's only on this device, and a phone can clear a website's data if you don't open it for a while. ${Store.canSignIn?'Sign in to keep a copy online, or save':'Save'} a backup file.${ios?' Adding Gameday to your Home Screen also helps protect it.':''}</div>
+  <div class="keepb">${Store.canSignIn?'<button class="sbtn go" data-act="ksign">Sign in with Google</button>':''}<button class="sbtn" data-act="kback">Back up</button><button class="sbtn" data-act="kno">Not now</button></div></div>`}
+function backup(k){const t=Store.exportSlot(k);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=`Gameday-${k}-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove()}
+const keepNo=()=>Store.bkSet({no:L.follow+L.year+(L.s.phase==='done'?'e':'')});
 function week(){
  const s=L.s;
  if(L.retired)return retiredView();
@@ -114,7 +122,7 @@ function week(){
   ${h.me.pres?`<div class="pad presd">Program prestige ${pips(S.stars(h.me.pres[1]))}<span>${presTxt(h.me.pres)}</span></div>`:''}
   ${h.me.post.map(p=>`<div class="pad">${p.won?'Won':'Lost'} the ${esc(p.n)}</div>`).join('')}</div>
   ${L.rtg?rtgCard():''}
-  <button class="next" id="hNextSeason">Start ${L.year+1} season</button></div></div>`}
+  ${keepCard()}<button class="next" id="hNextSeason">Start ${L.year+1} season</button></div></div>`}
  const mg=S.myGame(L),wg=S.weekGames(L,s.week),played=wg.find(g=>g.played&&(g.a===L.follow||g.h===L.follow));
  let me='';
  if(mg){
@@ -132,7 +140,7 @@ function week(){
   const ph=window.Phone&&Phone.on()?Phone.card(isDyn()?manSeg():''):'',un=ph?Phone.unread():0;
   return `<div class="wk dvwk">${Drive.field({todo:ph?un:n,texts:!!ph,next:nextLabel()})}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
-  ${ph||todo.replace('class="sheet"','class="sheet todoc"')}${L.rtg?rtgCard()+watchCard():''}${isDyn()?seatCard()+injCard():''}
+  ${ph||todo.replace('class="sheet"','class="sheet todoc"')}${keepCard()}${L.rtg?rtgCard()+watchCard():''}${isDyn()?seatCard()+injCard():''}
   ${s.vote&&s.phase!=='done'?awardsBlock(1):''}${seasonCard()}${starsCard()}${topStories()}
   <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?`<details class="moreg"><summary>${big.length-8} more</summary>${big.slice(8).map(g=>gameRow(g)).join('')}</details>`:''}</div>
   <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button><button class="ghost" data-act="look" data-v="classic">Use the classic look</button></div></div>`}
@@ -143,6 +151,7 @@ function week(){
   ${L.rtg?watchCard():''}
   ${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
+  ${keepCard()}
   ${isDyn()?seatCard():''}
   ${isDyn()?injCard():''}
   ${s.vote&&s.phase!=='done'?awardsBlock(1):''}
@@ -284,7 +293,7 @@ function bind(){
  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
  on('hPlay',()=>window.Drive&&Drive.on()?Drive.play():playMine());on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
  on('hNextSeason',()=>{if(L.rtg&&!L.rtg.done){rtgSeasonEnd();if(L.rtg.yr>=4){rtgDraft();S.nextSeason(L);Store.save('auto',L);render();return setTimeout(draftNight,400)}}
-  S.nextSeason(L);const rr=L.rtg&&rtgOffseason();Store.save('auto',L);render();if(rr)setTimeout(rr,400)});
+  S.nextSeason(L);const rr=L.rtg&&rtgOffseason();Store.later('auto',L,1);render();if(rr)setTimeout(rr,400)});
  on('hRedo',()=>{const x=Store.load('check');if(x){L=x;Store.save('auto',L);render()}});
  for(const b of $('hBody').querySelectorAll('[data-c]'))b.onclick=()=>{confSel=b.dataset.c;render()};
 }
@@ -299,15 +308,15 @@ function step(far,onlyMine){
   else if(far){const target=s.phase==='reg'?'ccg':'done';let n=0;while(s.phase!==target&&s.phase!=='done'&&n++<40){rtgAuto();S.advance(L)}}
   else{rtgAuto();S.advance(L)}
  }finally{busy=false}
- Store.save('auto',L);render();
+ Store.later('auto',L,1);render();
 }
 function playMine(){
  const g=S.myGame(L);if(!g)return;
- Store.save('check',L);
+ Store.later('check',L,1);
  const A=S.team(L,g.a),H=S.team(L,g.h);if(!g.neutral){H.o+=1;H.d+=1}
  const r=L.rtg&&!L.rtg.done?L.rtg:null,side=g.a===L.follow?0:1,bench=r&&!S.rtgStarts(L)?{side,r}:null;
  App.startGame({A,H,seed:`${L.s.year||""}w${L.s.week||""}`,site:g.neutral?(g.site||g.name||'Neutral site'):null,user:side,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,rtgName:L.rtg&&L.rtg.name,bench,season:{
-  done(G){S.record(L,g,G);Store.save('auto',L);tab='week';openHub()},
+  done(G){S.record(L,g,G);Store.later('auto',L,1);tab='week';openHub()},
   replay(){const x=Store.load('check');if(x)L=x;playMine()},
   quit(){openHub()}}});
  if(r&&!bench&&!r.starter)CFB.g.rtgIn='fill';
@@ -358,7 +367,7 @@ function recRow(r,onBoard){
   else if(wkU>wl&&wkA>wl){pace='Not enough weeks left at this pace. Signing day decides.';pc='bad'}
   else if(wkU<=wkA){pace=`On pace to commit to you in about ${wkU} week${wkU>1?'s':''}`;pc='good'}
   else{pace=`${lead.n} lands him first at this pace`;pc='bad'}}
- const bar=(lbl,v,c)=>`${lbl}<span class="tr"><i style="--bc2:${c};transform:scaleX(${Math.min(100,v)/100})"></i></span><em>${Math.min(100,Math.round(v))}</em>`;
+ const bar=(lbl,v,c)=>`${lbl}<span class="tr"><i style="--bc2:${F.vis(c)};transform:scaleX(${Math.min(100,v)/100})"></i></span><em>${Math.min(100,Math.round(v))}</em>`;
  return `<div class="dq${onBoard?'':' prosp'}">
   <div class="who"><b>${esc(D.nm(r))}</b><span class="meta"><span class="pos">${r.g}</span>${spips(r.st)}<span>No. ${r.rank} · ${r.hs}</span><span class="fitl ${fc}">${fl}</span>${onBoard&&(rc.sx||[]).includes(r.id)?'<span class="stag">Staff pick</span>':''}${r.cm&&r.soft?`<span class="stag">Soft commit: ${esc(T(r.cm).ab)}</span>`:''}</span>
    <span class="meta">Dealbreaker: <span class="${D.dbOk(L,r)?'okc':'noc'}">${esc(D.dbTxt(r))}${r.db!=='none'?(D.dbOk(L,r)?' ✓':' ✗'):''}</span>${D.slv(r)>=2?` · ${D.arch({id:parseInt(r.id.slice(1)),g:r.g})[0]}`:''}</span>${D.slv(r)>=3?`<span class="meta"><span class="${r.hid==='gem'?'okc':r.hid==='bust'?'noc':''}">${D.traitTxt(r)}</span></span>`:''}</div>
@@ -405,7 +414,7 @@ function roster(){
  const head=`<div class="dsum"><div class="y"><b>${rt.ovr}</b><small>Team overall · No. ${leagueRank(L.follow)}</small></div><div><b>${Math.round(rt.o)}</b><small>Offense</small></div><div><b>${Math.round(rt.d)}</b><small>Defense</small></div>${dy?`<div><b>${ch}</b><small>Chemistry · ${chb>=.3?'helps on game day':chb<=-.3?'hurts on game day':'no effect'}</small></div>`:''}</div>`;
  const mc=p=>{const v=D.mor(p);return v>=65?'okc':v<45?'noc':''};
  const grp=g=>{const ps=ros.filter(p=>p.g===g).sort((a,b)=>b.o-a.o);
-  return `<div class="sheet"><div class="sh">${esc(D.GROUP_N[g])}<span>${ps.length}</span></div><table class="rost"><thead><tr><th>#</th><th>Name</th><th>Yr</th><th>Ovr</th><th>Pot</th>${dy?'<th>Mood</th>':''}</tr></thead><tbody>${ps.map(p=>`<tr class="${st.has(p.id)?'s':''}"><td>${p.n}</td><td><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button>${p.tr?' <small>(transfer)</small>':''}${awTags(p)}</td><td>${D.yr(L,p)}${p.inj?` <span class="noc">INJ ${p.se||p.inj>=20?'season':p.inj+' wk'}</span>`:''}</td><td class="o">${p.o}</td><td>${p.p}</td>${dy?`<td class="${mc(p)}">${D.mood(p)}</td>`:''}</tr>`).join('')}</tbody></table></div>`};
+  return `<div class="sheet"><div class="sh">${esc(D.GROUP_N[g])}<span>${ps.length}</span></div><div class="twr"><table class="rost"><thead><tr><th>#</th><th>Name</th><th>Yr</th><th>Ovr</th><th>Pot</th>${dy?'<th>Mood</th>':''}</tr></thead><tbody>${ps.map(p=>`<tr class="${st.has(p.id)?'s':''}"><td>${p.n}</td><td><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button>${p.tr?' <small>(transfer)</small>':''}${awTags(p)}</td><td>${D.yr(L,p)}${p.inj?` <span class="noc">INJ ${p.se||p.inj>=20?'season':p.inj+' wk'}</span>`:''}</td><td class="o">${p.o}</td><td>${p.p}</td>${dy?`<td class="${mc(p)}">${D.mood(p)}</td>`:''}</tr>`).join('')}</tbody></table></div>`};
  return `${head}<div class="pad note sheet" style="margin-bottom:12px">Highlighted rows are starters. Players grow toward their potential each offseason. Change starters in the depth chart.${dy?' Mood moves with playing time, winning and promises: happy players develop a little faster and stay; unhappy backups ask to transfer. Chemistry is how your starters feel.':''}</div><div class="dcols"><div>${POSG.slice(0,6).map(grp).join('')}</div><div>${POSG.slice(6).map(grp).join('')}</div></div>`;
 }
 function depth(){if(L&&L.s)L.s.lineupSeen=L.s.week;/* checks off the 'players hurt' to-do for this week */
@@ -558,10 +567,10 @@ function staffDid(){const o=L.off,h=o.autoHire||[],pt=(o.portal||[]).filter(e=>e
  return `<div class="sheet"><div class="sh">Your staff handled</div>${h.map(x=>`<div class="news"><b>${esc(x.n)}</b><span>hired as ${x.k==='oc'?'offensive':'defensive'} coordinator (level ${x.lvl}/5)</span></div>`).join('')}${ak.map(a=>`<div class="news"><b>${esc(a.n)}</b><span>${a.done==='kept'?(a.kind==='bid'?`stayed: matched ${esc(T(a.from).n)}'s offer`:'re-signed')+` at ${$k(a.pay)} a year`:a.kind==='bid'?`left for ${esc(T(a.from).n)} (over your budget)`:'contract ran out, over your budget'}</span></div>`).join('')}${pt.map(e=>`<div class="news"><b>${esc(D.nm(e.p))}</b><span>${e.p.g} · ${e.p.o} ovr</span><span class="ok">Transferred in from ${esc(T(e.from).n)}</span></div>`).join('')}</div>`}
 function oDraft(){const o=L.off,nf=o.nfl||[],mine=nf.filter(p=>p.tid===L.follow);
  if(nl())return `<div class="champ" style="--cc:${T(L.follow).c}"><span>${L.year} NFL Draft</span><b>${mine.length?`${mine.length} drafted`:'Draft night'}</b><small>${mine.length?`${esc(T(L.follow).n)} ${mine.length===1?'player':'players'} heading to the NFL`:'None of your players were drafted this year'}</small></div>
- <div class="dcols"><div>${mine.length?`<section class="stbs awds"><h2>Your picks</h2><div>${mine.map((p,i)=>tstub(p.tid,`Round ${p.rd}, pick ${p.pk}`,p.nm,`${p.g}, ${p.nfl}`,i,p.rd===1)).join('')}</div></section>`:''}<button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
+ <div class="dcols"><div>${mine.length?`<section class="stbs awds"><h2>Your picks</h2><div>${mine.map((p,i)=>tstub(p.tid,`Round ${p.rd}, pick ${p.pk}`,p.nm,`${p.g}, ${p.nfl}`,i,p.rd===1)).join('')}</div></section>`:''}${keepCard()}<button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
  <div><section class="stbs awds"><h2>First round</h2><div>${nf.filter(p=>p.rd===1).map((p,i)=>tstub(p.tid,`Pick ${p.pk}, ${p.g}`,p.nm,`${T(p.tid).n} to ${p.nfl}`,i,p.tid===L.follow)).join('')}</div></section></div></div>`;
  return `<div class="dcols"><div><div class="sheet"><div class="sh y">Your players drafted<span>${mine.length}</span></div>${mine.map(p=>`<div class="news"><b>${esc(p.nm)}</b><span>${p.g}</span><span>Round ${p.rd}, pick ${p.pk} · ${esc(p.nfl)}</span></div>`).join('')||'<div class="pad note">None of your players were drafted this year.</div>'}</div>
- <button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
+ ${keepCard()}<button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
  <div><div class="sheet"><div class="sh">First round</div>${nf.filter(p=>p.rd===1).map(p=>`<div class="pr${p.tid===L.follow?' me':''}"><i>${p.pk}</i>${chip(p.tid)}<b>${esc(p.nm)}</b><small>${p.g} · ${esc(p.nfl)}</small></div>`).join('')}</div></div></div>`}
 function oRetain(){const o=L.off,list=D.atRisk(L),left=D.meetings(L)-(o.met||0),tr=L.trust==null?70:L.trust;
  const K={promise:'Promise playing time',sell:'Sell the program',coord:'Coordinator sit-down',go:'Let him go'};
@@ -671,7 +680,7 @@ function records(){const B=L.rb||{teams:{},ss:{},sg:{},riv:{}},hist=L.history||[
  const riv=Object.entries(B.riv).map(([k,e])=>{const [a,b]=k.split('|');return `<div class="news"><b>${esc(e.n)}</b>${chip(a)}<span>${e.w[a]||0}-${e.w[b]||0}</span>${chip(b)}${e.last?`<small>Last: ${esc(T(e.last.w).ab)} ${e.last.s[0]}-${e.last.s[1]} (${e.last.y})</small>`:''}</div>`}).join('');
  return `${seasonsBook()}${realRecBlock()}<div class="dcols"><div>
   <div class="sheet"><div class="sh y">National champions before your league</div><div class="pad note">AP poll through 1997, then the BCS and the College Football Playoff.</div>${rc}</div>
-  <div class="sheet"><div class="sh">Program records (your league)</div><table class="rb"><thead><tr><th>Team</th><th>W-L</th><th>Titles</th><th>CFP</th><th>Conf</th><th>Bowls</th><th>Heisman</th><th>1st rd</th></tr></thead><tbody>${prog.map(([id,e])=>`<tr class="${id===L.follow?'me':''}"><td>${tn(id)}</td><td>${e.w}-${e.l}</td><td>${e.natl}</td><td>${e.cfp}</td><td>${e.conf}</td><td>${e.bw}-${e.bl}</td><td>${e.heis}</td><td>${e.r1}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sheet"><div class="sh">Program records (your league)</div><div class="twr"><table class="rb"><thead><tr><th>Team</th><th>W-L</th><th>Titles</th><th>CFP</th><th>Conf</th><th>Bowls</th><th>Heisman</th><th>1st rd</th></tr></thead><tbody>${prog.map(([id,e])=>`<tr class="${id===L.follow?'me':''}"><td>${tn(id)}</td><td>${e.w}-${e.l}</td><td>${e.natl}</td><td>${e.cfp}</td><td>${e.conf}</td><td>${e.bw}-${e.bl}</td><td>${e.heis}</td><td>${e.r1}</td></tr>`).join('')}</tbody></table></div>
  </div><div>
   <div class="sheet"><div class="sh y">Heisman Trophy winners</div>${lh}<div class="sh gr">Before your league</div>${rh}</div>
   ${rec(B.ss,Awards.SSK,'Single-season records')}${rec(B.sg,Awards.SGK,'Single-game records')}
@@ -688,6 +697,9 @@ function dAct(a,b){
  if(a==='add')D.addBoard(L,id);
  else if(a==='drop')D.dropBoard(L,id);
  else if(a==='hr')D.setHours(L,id,(L.rc.alloc[id]||0)+ +b.dataset.d);
+ else if(a==='kback'){Store.later('auto',L,1);backup('auto');keepNo();render();return}
+ else if(a==='kno'){keepNo();render();return}
+ else if(a==='ksign'){Store.signIn();return}
  else if(a==='rpos'){rf.pos=b.dataset.v;rf.n=30}
  else if(a==='rst'){rf.st=+b.dataset.v;rf.n=30}
  else if(a==='rmore')rf.n+=30;
@@ -731,7 +743,7 @@ function dAct(a,b){
  else if(a==='todraft')L.off.step='draft';
  else if(a==='newyr'){L.off.finished=true;S.nextSeason(L);tab='week';rf.n=30;$('hBody').scrollTop=0}
  else return;
- Store.save('auto',L);render();
+ Store.later('auto',L);render();
 }
 $('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&L&&!b.disabled)dAct(b.dataset.act,b)});
 $('hBody').addEventListener('change',e=>{if(e.target.id==='progSel'&&L){progSel=e.target.value;render();return}const rs=e.target.closest('select[data-act="rschool"]');if(rs&&L){if(rs.value){recSc=rs.value;render()}return}
@@ -739,7 +751,7 @@ $('hBody').addEventListener('change',e=>{if(e.target.id==='progSel'&&L){progSel=
  const slot=sel.dataset.slot,pid=+sel.value,u=D.lineup(L,L.follow),prev=u[slot].id;
  /* picking someone who starts elsewhere swaps the two */
  for(const k in u)if(k!==slot&&u[k].id===pid)L.depth[k]=prev;
- L.depth[slot]=pid;Store.save('auto',L);render()});
+ L.depth[slot]=pid;Store.later('auto',L);render()});
 
 /* ---------- saves ---------- */
 function saveList(el,fromNew){
@@ -751,7 +763,7 @@ function saveList(el,fromNew){
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sin){b.disabled=true;b.textContent='Opening Google...';Store.signIn();return}
   if(b.dataset.sout){Store.signOut();return}
-  if(b.dataset.exp){const t=Store.exportSlot(b.dataset.exp);if(!t)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=`Gameday-${b.dataset.exp}-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();return}
+  if(b.dataset.exp){backup(b.dataset.exp);return}
   if(b.dataset.load){const x=Store.load(b.dataset.load);if(ok(x)){L=x;closeSaves();tab='week';openHub()}else if(x){b.textContent='Old version';b.disabled=true}}
   else if(b.dataset.save){Store.save(b.dataset.save,L);saveList(el,fromNew)}
   else if(b.dataset.del){if(b.dataset.confirm){Store.remove(b.dataset.del);saveList(el,fromNew)}else{b.dataset.confirm='1';b.textContent='Tap to confirm'}}};

@@ -548,7 +548,7 @@ function departures(L){
    keep.push(p)}
   /* development of everyone coming back */
   const before=t.id===me?new Map(keep.map(p=>[p.id,p.o])):null;
-  for(const p of keep){const rate=(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):aiOn(L,t.id)?aiDev(L,t.id,p.g):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));
+  for(const p of keep){const rate=(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):aiOn(L,t.id)?aiDev(L,t.id,p.g):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));if(p.o>p.p)p.p=p.o;/* he outgrew his potential: the number follows */
    /* classic rule: freshmen who didn't start redshirt */
    if(L.elig==='classic'&&p.y===1&&!p.rs&&!starters.has(p.id)&&R()<.7)p.rs=1;p.y++}
   L.ros[t.id]=keep;

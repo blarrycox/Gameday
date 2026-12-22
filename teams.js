@@ -75,5 +75,11 @@ for(const [k,[name,list]] of Object.entries(C)){
 /* stable default offense/defense ratings for Exhibition (made up, from prestige) */
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 for(const t of teams){const b=50+t.p*.42,sp=(hash(t.id)%9)-4;t.o=Math.round(b+sp/2);t.d=Math.round(b-sp/2)}
-return {teams,byId,confs,P4,G6,CONF_GAMES,order:Object.keys(C)};
+/* a team color light enough to see as a bar on the game's dark panels (navy, black and maroon get lifted, the rest stay as they are) */
+const vz={};
+function vis(c){if(vz[c])return vz[c];const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),lin=x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4),lum=a=>.2126*lin(a[0])+.7152*lin(a[1])+.0722*lin(a[2]);
+ if(lum(v)>=.2)return vz[c]=c;const mx=Math.max(...v),mn=Math.min(...v),d=mx-mn,L0=(mx+mn)/2,h=!d?0:mx===v[0]?((v[1]-v[2])/d+6)%6:mx===v[1]?(v[2]-v[0])/d+2:(v[0]-v[1])/d+4,s=d<.06?0:Math.max(.55,d/(1-Math.abs(2*L0-1)));
+ let o=v;for(let l=L0;l<.95;l+=.02){const k=s*Math.min(l,1-l),f=n=>{const q=(n+h*2)%12;return l-k*Math.max(-1,Math.min(q-3,9-q,1))};o=[f(0),f(8),f(4)];if(lum(o)>=.2)break}
+ return vz[c]='#'+o.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')}
+return {vis,teams,byId,confs,P4,G6,CONF_GAMES,order:Object.keys(C)};
 })();

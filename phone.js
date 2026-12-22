@@ -204,13 +204,13 @@ function choices(L,E){const R=E.flatMap(x=>replies(L,x.e).map(r=>({r,i:x.i}))).s
  return R.concat(talk(L,z.e).map((t,n)=>({r:['say'+n,t[0],t[0],''],i:z.i,say:1})).slice(-Math.max(1,room)))}
 
 function answer(L,e,k){
- if(/^say\d$/.test(k)){const t=talk(L,e)[+k[3]];if(!t||e.r)return;e.r=t[0];try{e.b=typeof t[1]==='function'?t[1](L,e):t[1]}catch(x){e.b='Let me get back to you on that.'}Store.save('auto',L);return paint()}
+ if(/^say\d$/.test(k)){const t=talk(L,e)[+k[3]];if(!t||e.r)return;e.r=t[0];try{e.b=typeof t[1]==='function'?t[1](L,e):t[1]}catch(x){e.b='Let me get back to you on that.'}Store.later('auto',L);return paint()}
  if(k==='depth'||k==='recruit'){e.s=1;close();return Hub.act('tab',{v:k})}
  const o=replies(L,e).find(x=>x[0]===k);if(!o)return;e.r=o[1];
  if(e.a==='ask'){e.b=k==='promise'?["That's all I needed to hear. Thank you coach.","Okay. I'm holding you to that."][hash(e.x)%2]:"Thank you for everything coach. I'll clear out my locker.";Hub.act('ask',{v:k})}
  else if(k.startsWith('rush:')){e.b="Your call. I'll tape him up. Watch him the next two games.";Hub.act('rush',{pid:k.slice(5)})}
  else if(k.startsWith('prac:')){const r=L.rtg,f=k.slice(5),a0=r.att[f];Hub.act('prac',{v:f});e.b=`${['Good work today.','Better already.','That was a good session.'][hash(e.t)%3]} ${FOCUS[f][0]} is up ${(r.att[f]-a0).toFixed(1)}. You're ${an(r.ovr)} overall.`}
- Store.save('auto',L);paint()}
+ Store.later('auto',L);paint()}
 
 /* ---------- faces ---------- */
 const BG=['#7fb2e5','#f0a08a','#9fd6a5','#e8c56a','#c9a7e8','#8fd3cf','#f2b8cf'],SK=['#f0c9a4','#e0ac82','#c68a5e','#8d5a3b','#5f3a26'],HR=['#17110e','#3a2216','#7a3b1c','#b9b4ae','#c99a4b'];
