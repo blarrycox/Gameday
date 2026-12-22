@@ -21,7 +21,7 @@ const STATES=['TX','FL','GA','CA','LA','AL','OH','PA','NC','SC','TN','MS','VA','
 const P=(L,id)=>Season.prestige(L,id);
 /* weighted pick: stronger programs are far more likely, but anyone can land a recruit */
 function roulette(items,w){let tot=0;const ws=items.map(x=>{const v=w(x);tot+=v;return v});let r=R()*tot;for(let i=0;i<items.length;i++){r-=ws[i];if(r<=0)return items[i]}return items[items.length-1]}
-const TEMP=[0,0,26,12,7,5];
+const TEMP=[0,0,14,8,5,3.8];
 /* players are made up: a name that matches a real, well-known player gets a different last name */
 const REAL=new Set(["Aaron Jones", "Aaron Rodgers", "Adrian Peterson", "Aidan Hutchinson", "Anthony Richardson", "Arch Manning", "Archie Griffin", "Ashton Jeanty", "Austin Davis", "Baker Mayfield", "Barry Sanders", "Bijan Robinson", "Bo Jackson", "Bo Nix", "Breece Hall", "Brian Thomas", "Brock Bowers", "Brock Purdy", "Bryce Young", "Cade Klubnik", "Caleb Williams", "Calvin Johnson", "Cam Newton", "Cam Ward", "Carson Beck", "Carson Palmer", "Charles Woodson", "Chase Young", "Chris Davis", "Chris Johnson", "Chris Olave", "Christian McCaffrey", "Cooper Kupp", "Dak Prescott", "Davante Adams", "David Johnson", "De'Von Achane", "DeVonta Smith", "Derek Stingley", "Derrick Henry", "Desmond Howard", "Dillon Gabriel", "Doug Flutie", "Drake London", "Drake Maye", "Drew Brees", "Eddie George", "Eli Manning", "Garrett Nussmeier", "Garrett Wilson", "Herschel Walker", "Ja'Marr Chase", "Jahmyr Gibbs", "Jalen Hurts", "Jalen Milroe", "Jameis Winston", "James Cook", "Jason White", "Jaxson Dart", "Jayden Daniels", "Jaylen Waddle", "Jeremiah Smith", "Joe Burrow", "Joey Bosa", "Johnny Manziel", "Jonathan Taylor", "Jordan Addison", "Jordan Love", "Jordan Travis", "Josh Allen", "Josh Jacobs", "Justin Fields", "Justin Herbert", "Justin Jefferson", "Kenneth Walker", "Kenny Hill", "Kenny Pickett", "Kevin White", "Kyle Hamilton", "Kyle Pitts", "Kyle Trask", "Kyler Murray", "Lamar Jackson", "Mac Jones", "Malik Nabers", "Malik Willis", "Marcus Allen", "Marcus Mariota", "Mark Ingram", "Marvin Harrison", "Matt Leinart", "Micah Parsons", "Michael Penix", "Michael Pittman", "Michael Thomas", "Mike Davis", "Mike Evans", "Myles Garrett", "Najee Harris", "Nick Bosa", "Omarion Hampton", "Patrick Mahomes", "Patrick Surtain", "Peyton Manning", "Quinn Ewers", "Rashad Jennings", "Reggie Bush", "Ricky Williams", "Robert Griffin", "Rome Odunze", "Russell Wilson", "Ryan Williams", "Sam Bradford", "Sam LaPorta", "Saquon Barkley", "Shedeur Sanders", "Tee Higgins", "Tim Tebow", "Tom Brady", "Travis Etienne", "Travis Hunter", "Trevor Lawrence", "Trey Lance", "Trey McBride", "Troy Smith", "Tua Tagovailoa", "Tyler Davis", "Tyler Johnson", "Tyler Lockett", "Tyler Warren", "Vince Young", "Will Anderson", "Will Levis", "Zach Wilson"]);
 const lastOf=p=>{const l=LAST[p.l];return REAL.has(FIRST[p.f]+' '+l)?LAST[(p.l+11)%105]:l};
@@ -198,18 +198,20 @@ function newPool(L){
  for(let i=0;i<N;i++){
   const r=R(),st=r<.02?5:r<.22?4:r<.75?3:2;
   let x=R()*tot,g='QB';for(const [k,c] of gw){x-=c;if(x<=0){g=k;break}}
-  const o=st===5?uni(76,83):st===4?uni(68,76):st===3?uni(58,68):uni(48,58),pt=st===5?uni(92,99):st===4?uni(84,95):st===3?uni(70,85):uni(56,72);
-  /* leading suitor among the other programs */
-  /* each program leads for about one class worth of recruits (its open roster spots), so the blue bloods can't hoard 150 commits */
-  const others=tw.filter(x=>x[0]!==L.follow&&(lead[x[0]]||0)<cap[x[0]]+2),best=roulette(others,x=>Math.exp((x[1]-70)/TEMP[st]))[0];lead[best]=(lead[best]||0)+1;
-  const pb=P(L,best);
+  /* where he sits within his star level decides his rating and his potential, so a high 3-star is worth more than a low one */
+  const q=R(),qp=clamp(q+norm(0,.22),0,1),bt=(a,b,x)=>a+(b-a)*x;
+  const o=st===5?bt(76,84,q):st===4?bt(67,77,q):st===3?bt(54,66,q):bt(45,55,q),pt=st===5?bt(92,99,qp):st===4?bt(82,94,qp):st===3?bt(62,80,qp):bt(52,65,qp);
   /* hidden traits only scouting finds: a 2- or 3-star who plays above his stars, or a 4- or 5-star who doesn't */
   let to=o,tp=pt,hid=null;if(st<=3&&R()<.1){hid='gem';to+=5+ri(4);tp+=4+ri(5)}else if(st>=4&&R()<.12){hid='bust';to-=5+ri(4);tp-=6+ri(5)}
   pool.push({id:'r'+L.pid++,f:ri(FIRST.length),l:ri(LAST.length),g,st,o:Math.round(clamp(to,40,92)),p:Math.round(clamp(Math.max(tp,to),45,99)),ap:Math.round(o),hid,hs:STATES[ri(STATES.length)],
-   ui:0,ai:Math.round(uni(0,22)),ait:best,dog:st===5&&R()<.035?1:0,db:DBS[roulette(DBW,x=>x)===DBW[0]?0:ri(DBS.length)],sp:ri(7)-3,aiR:+clamp(2.6+st*1.25+(pb-60)/14+norm(0,1.4),1.5,14).toFixed(2),cm:null,top:0});
+   ui:0,ai:Math.round(uni(0,22)),ait:null,dog:st===5&&R()<.035?1:0,db:DBS[roulette(DBW,x=>x)===DBW[0]?0:ri(DBS.length)],sp:ri(7)-3,aiR:0,cm:null,top:0});
  }
  pool.sort((a,b)=>b.st-a.st||b.o-a.o);
- pool.forEach((r,i)=>r.rank=i+1);
+ pool.forEach((r,i)=>{r.rank=i+1;
+  /* leading suitor among the other programs, best recruits first: each program leads for about one class worth of them (its open roster
+     spots), so the blue bloods fill up on the best players and the rest go down the ladder */
+  const others=tw.filter(x=>x[0]!==L.follow&&(lead[x[0]]||0)<cap[x[0]]+2),best=roulette(others,x=>Math.exp((x[1]-70)/TEMP[r.st]))[0];lead[best]=(lead[best]||0)+1;
+  r.ait=best;r.aiR=+clamp(2.6+r.st*1.25+(P(L,best)-60)/14+norm(0,1.4),1.5,14).toFixed(2)});
  L.rc={pool,board:[],alloc:{},hours:100,slots:openSlots(L,L.follow),signed:[],lost:[],auto:L.staffAuto!==false,sx:[]};
 }
 /* dealbreakers: what a recruit (or transfer) must have, or he barely listens */
@@ -224,7 +226,7 @@ function dbOk(L,r){const me=L.follow;switch(r.db){
  default:return true}}
 const dbTxt=r=>DBN[r.db||'none'];
 function fit(L,r){const pr=P(L,L.follow);
- const pf=r.st===5?(r.dog?clamp((pr-20)/45,.5,1.2):pr<55?.06:clamp((pr-55)/30,.15,1.2)):r.st===4?(pr<40?.15:clamp((pr-35)/45,.32,1.2)):r.st===3?clamp((pr-15)/50,.6,1.2):1.1;
+ const pf=r.st===5?(r.dog?clamp((pr-20)/45,.5,1.2):pr<55?.06:clamp((pr-55)/30,.15,1.2)):r.st===4?(pr<40?.15:clamp((pr-35)/45,.32,1.2)):r.st===3?clamp((pr-5)/60,.34,1.2):1.1;
  return +(pf*need(L,L.follow,r.g)*(dbOk(L,r)?1:.2)).toFixed(2)}
 /* interest you add per week for h hours: better recruits take more hours */
 function gain(L,r,h){return h*1.7*fit(L,r)/[1,1,1,1.5,2.1,3.3][r.st]}
@@ -247,7 +249,7 @@ function dropBoard(L,id){const rc=L.rc;rc.board=rc.board.filter(x=>x!==id);delet
 function setHours(L,id,h){const rc=L.rc,other=Object.entries(rc.alloc).reduce((s,[k,v])=>k===id?s:s+v,0);rc.alloc[id]=clamp(Math.round(h),0,Math.min(40,hoursMax(L)-other))}
 function hoursUsed(L){return Object.values(L.rc.alloc).reduce((a,b)=>a+b,0)}
 /* your staff spends whatever hours you leave unassigned, on recruits it thinks you can actually land.
-   It's worse than doing it yourself: it never chases 5-stars or the top ~150 prospects, its pitch is weaker
+   It's worse than doing it yourself: it never chases 5-stars or the top 100 prospects (top 40 at a blue blood), its pitch is weaker
    (STAFF_EFF), and it judges value roughly. A top program still signs a good class, just not the elite one. */
 const STAFF_EFF=.8,STAFF_TOP=100;
 function staffWeek(L){
@@ -256,7 +258,7 @@ function staffWeek(L){
  /* only chase as many recruits as the hours can really work (about 20 hours each); more targets just lose them all */
  const cap=Math.max(2,Math.floor(hoursMax(L)/20)),live=board(L),act=live.filter(r=>rc.sx.includes(r.id)).length,want=Math.max(0,Math.min(commitsLeft(L),cap)-act);
  if(left>=10&&want>0){
-  const lt=L.manage==='light',eff=lt?.95:STAFF_EFF,top=lt?0:STAFF_TOP;
+  const lt=L.manage==='light',eff=lt?.95:STAFF_EFF,top=lt?0:P(L,L.follow)>=80?40:STAFF_TOP;
   const cand=rc.pool.filter(r=>!r.cm&&!rc.board.includes(r.id)&&(lt||r.st<5)&&r.rank>top&&dbOk(L,r)).map(r=>{const g=gain(L,r,20)*eff,U=(100-r.ui)/Math.max(g,.01),A=(100-r.ai)/r.aiR;return {r,ok:U<=A*.85&&U<=wl,v:seen(r)+r.st*2+(need(L,L.follow,r.g)>1?4:0)+uni(-6,6)}})
    .filter(x=>x.ok).sort((a,b)=>b.v-a.v);
   for(const x of cand){if(rc.board.length>=25||left<10)break;if(live.length+rc.sx.length>=25)break;rc.board.push(x.r.id);rc.sx.push(x.r.id);rc.alloc[x.r.id]=0;if(rc.sx.filter(id=>rc.board.includes(id)).length>=want)break}
@@ -472,7 +474,7 @@ function fillOpenings(L){
    Starters on contenders almost never leave, and a contender's starting QB basically never does. A little chaos stays. */
 function portalOdds(p,starter,contender,g6,wp){
  if(!starter)return p.o>=75?.16:.1;
- let x=.025;if(g6&&p.o>=76)x=.1;if(wp<.42)x*=1.6;if(contender)x*=.25;if(p.g==='QB'&&contender)x=.004;
+ let x=.025;if(g6&&p.o>=74)x=.18;if(wp<.42)x*=1.6;if(contender)x*=.25;if(p.g==='QB'&&contender)x=.004;
  return x}
 /* ---------- player morale (your team): playing time, winning and promises move it, game after game ---------- */
 const mor=p=>p.mor??70;
@@ -548,7 +550,8 @@ function departures(L){
    keep.push(p)}
   /* development of everyone coming back */
   const before=t.id===me?new Map(keep.map(p=>[p.id,p.o])):null;
-  for(const p of keep){const rate=(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):aiOn(L,t.id)?aiDev(L,t.id,p.g):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));if(p.o>p.p)p.p=p.o;/* he outgrew his potential: the number follows */
+  const prog=1+(tp-55)*.005;/* better programs develop players better: facilities, coaches, competition in practice */
+  for(const p of keep){const rate=prog*(([0,.38,.32,.26,.2][p.y]||.15)+Math.min(p.fi||0,10)*.01)*(t.id===me?devBonus(L,p.g)*(L.mode==='dynasty'?.86+mor(p)*.002:1):aiOn(L,t.id)?aiDev(L,t.id,p.g):1);p.fi=0;p.asked=0;if(p.mor!=null)p.mor=Math.round(70+(p.mor-70)*.5);p.o=Math.round(clamp(p.o+(p.p-p.o)*rate+norm(0,2.2),35,99));if(p.o>p.p)p.o=p.p=R()<.3?p.o:p.p;/* now and then a player outgrows his potential, and the number follows */
    /* classic rule: freshmen who didn't start redshirt */
    if(L.elig==='classic'&&p.y===1&&!p.rs&&!starters.has(p.id)&&R()<.7)p.rs=1;p.y++}
   L.ros[t.id]=keep;
@@ -594,7 +597,7 @@ function signingDay(L){
  const pres={};for(const id of all)pres[id]=P(L,id);
  const pickTeam=(g,pref,temp,withMe)=>{if(pref&&pref!==me&&open[pref]&&open[pref][g]>0)return pref;
   const c=(withMe?all:teams).filter(id=>open[id][g]>0);if(!c.length)return null;return roulette(c,id=>Math.exp((pres[id]-70)/temp)*(id===me?.6:1))};
- for(const e of o.portal){if(e.done==='yes')continue;const id=pickTeam(e.p.g,null,e.p.o>=80?7:e.p.o>=70?12:26);if(id){e.p.n=freeNum(L.ros[id],e.p.g);L.ros[id].push(e.p);open[id][e.p.g]--}}
+ for(const e of o.portal){if(e.done==='yes')continue;const id=pickTeam(e.p.g,null,e.p.o>=80?5:e.p.o>=72?8:18);if(id){e.p.n=freeNum(L.ros[id],e.p.g);L.ros[id].push(e.p);open[id][e.p.g]--}}
  /* your commits */
  const rc=L.rc;
  o.reveal=[];for(const rid of rc.signed){const r=rc.pool.find(x=>x.id===rid);if(!r)continue;if(r.hid&&slv(r)<3)o.reveal.push({nm:nm(r),g:r.g,st:r.st,hid:r.hid,o:r.o});const p={id:L.pid++,f:r.f,l:r.l,g:r.g,y:1,o:r.o,p:r.p,n:0,st:r.st,ah:parseInt(r.id.slice(1))};p.n=freeNum(L.ros[me],p.g);L.ros[me].push(p);o.signedIn.push(p)}

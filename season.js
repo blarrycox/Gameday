@@ -33,8 +33,9 @@ function updatePrestige(L){
   if(g6&&d>0&&p0>60)d*=.5;
   raw[t.id]=clampN(d,-6,6);mean+=raw[t.id]/N;
  }
+ /* everyone drifts back toward their history; the traditional powers climb back faster after a bad stretch */
  for(const t of F.teams){
-  const p0=P(L,t.id),p1=+clampN(p0+raw[t.id]-mean+(t.p-p0)*.08,10,99).toFixed(1);
+  const p0=P(L,t.id),p1=+clampN(p0+raw[t.id]-mean+(t.p-p0)*(t.p>p0&&t.p>=75&&t.id!==L.follow?.14:.08),10,99).toFixed(1);
   L.pres=L.pres||{};L.pres[t.id]=p1;out[t.id]=[p0,p1];
  }
  return out;
