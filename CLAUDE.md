@@ -12,4 +12,4 @@ Read HANDOFF.md first: it explains every file, what's done, the balance numbers,
 
 **Live link:** GitHub Pages serves the `main` branch at https://blarrycox.github.io/Gameday/ — a change is live only once it's on `main`.
 
-**Stack:** plain HTML + JS, canvas field, no build step. Script order: teams, world, engine, sfx, field, season, dynasty, awards, news, lz, store, app, hub, drive, phone.
+**Stack:** plain HTML + JS, canvas field, no build step. Script order: teams, world, engine, sfx, body, bowl, field, season, dynasty, awards, news, lz, store, app, hub, drive, phone.
