@@ -35,6 +35,9 @@ class Pad:
         ok=await s.to(sel)
         if not ok:bad.append(f'could not reach {what} ({sel}); stopped on {await s.cur()}');return False
         await s.pg.wait_for_timeout(120);await s.press(X);await s.pg.wait_for_timeout(after);return True
+async def frame(pg):
+    """how long one frame takes here: a busy test computer can draw so slowly that a quick press falls between two frames, which no real device does"""
+    return int(await pg.evaluate("()=>new Promise(r=>requestAnimationFrame(a=>requestAnimationFrame(b=>requestAnimationFrame(c=>r((c-a)/2)))))"))+8
 async def wait(pg,js,ms=9000):
     for i in range(ms//100):
         if await pg.evaluate(js):return True
@@ -99,7 +102,7 @@ async def game(b,n,look):
         await shot('6presnap');await P.press(O);await pg.wait_for_timeout(200)
         if not await pg.evaluate("!!document.querySelector('#call [data-p=iz]')"):bad.append('audible')
     # throw with each button, tap and hold
-    thrown=0
+    thrown=0;miss=[]
     for k,(pl,btn,hold) in enumerate([('slants',SQ,60),('verts',TR,420),('dagger',O,60),('curlflat',R1,60)]):
         if not await to_call(P,bad):break
         await pg.wait_for_timeout(300)
@@ -111,13 +114,14 @@ async def game(b,n,look):
         await wait(pg,"Field.state.t>.5",1500)
         if k==0:await shot('8pocket')
         want=await pg.evaluate("i=>Field.padPos(i)",{SQ:0,X:1,TR:2,O:3,R1:4}[btn])
-        await P.press(btn,hold,0);r=await pg.evaluate("()=>{const b=Field.state.ball;return [b.state,b.target&&b.target.pos,b.lob]}")
+        await P.press(btn,max(hold,await frame(pg)*2) if hold<200 else hold,0);await pg.wait_for_timeout(await frame(pg));r=await pg.evaluate("()=>{const b=Field.state.ball;return [b.state,b.target&&b.target.pos,b.lob]}")
+        miss.append((pl,r,await pg.evaluate("()=>[Field.phase,Field.state.res&&Field.state.res.kind,+Field.state.t.toFixed(2),Field.paused()]")))
         if r[0]=='air':
             thrown+=1
             if r[1]!=want:bad.append(f'threw to {r[1]}, wanted {want}')
             if r[2]!=(hold>260):bad.append(f'{pl}: lob={r[2]} after holding {hold} ms')
         await wait(pg,"Field.phase!=='live'",9000)
-    if thrown<2:bad.append(f'only {thrown} of 4 throws left his hand')
+    if thrown<2:bad.append(f'only {thrown} of 4 throws left his hand {miss}')
     # a run: stick steers, right stick jukes, Settings stops the clock
     for tr in range(3):
         if not await to_call(P,bad):break
@@ -335,7 +339,7 @@ async def moves(b,n,look):
             await pg.wait_for_timeout(25)
         return False
     async def did(btn,js,what):
-        await P.press(btn,45,30)
+        await P.press(btn,max(45,await frame(pg)*2),30)
         if not await pg.evaluate(js+"||Field.phase!=='live'"):bad.append(what+' did nothing')
     if await pg.query_selector('[data-ps=set][aria-expanded=true]'):
         if not await P.to('[data-pr=spot]'):bad.append('cannot reach the practice setup')
@@ -367,7 +371,7 @@ async def moves(b,n,look):
         if await pg.evaluate("Field.state.ctl.pos")==a:bad.append('switch did nothing')
         await pg.screenshot(path=f'{OUT}/pad_{n}_{look}_def.png')
         if await live("Field.dMode()==='run'",6000):
-            await P.press(X,45,20);r=await pg.evaluate("Field.state.ctl.lcd>0||Field.phase!=='live'||Field.ctlBlocked()||Field.state.ctl.stun>0")
+            await P.press(X,max(45,await frame(pg)*2),20);r=await pg.evaluate("Field.state.ctl.lcd>0||Field.phase!=='live'||Field.ctlBlocked()||Field.state.ctl.stun>0")
             if not r:bad.append('big hit did nothing')
             break
     await c.close();return bad+errs
