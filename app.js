@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.13.1';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.14.0';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -247,7 +247,7 @@ function art(pl){
 }
 const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen','stick','curlflat']],['drop','Dropback','b',['dagger','flood','fade','outs']],['shot','Shots','r',['verts','posts']],['pa','Play action and RPO','g',['pa','rpo','boot','pashot']],['run','Runs','o',['iz','oz','toss','power','counter','draw','keep','qbpower','sneak']],['trick','Trick plays','r',['flea','hbpass','hooklat','reverse']]];
 /* the defense remembers what you've been calling: say so on the card before he picks it again */
-const famTxt=pl=>{const f=F.famOf(pl.id);return f>=.6?'<small class="fam f2">They\'re sitting on it</small>':f>=.25?'<small class="fam">They\'ve seen it</small>':''};
+const famTxt=pl=>{const f=F.famOf(pl.id);return f>=.6?'<small class="fam f2">They know it</small>':f>=.25?'<small class="fam">Seen it lately</small>':''};
 function callSheet(rd){
  document.body.classList.remove('inplay');
  setTimeout(()=>tip('call'),300);
@@ -267,7 +267,7 @@ function callSheet(rd){
   if(bt.dataset.s==='fg')return kickMeter('fg',fg).then(v=>{const w=E.clamp(.32-(fg-20)*.006,.08,.3),base=E.fgPct(fg),av=Math.abs(v);
    const made=Math.random()<(av<=w?Math.min(.99,base+.35):base*Math.max(0,1-(av-w)*1.8));E.userFG(made);F.clear();next()});
   if(bt.dataset.p)pick(F.PLAYS.find(p=>p.id===bt.dataset.p),rd)};
- acts(`<div class="hint">${coachDrive&&coachDrive===E.g.drive?'Coaching this drive: call a play':'Call a play'}</div>`+(coachDrive&&coachDrive===E.g.drive?`<button id="aPlay">Play it myself</button>`:'')+clockBtns()+toBtn());bindTO();bindClock();
+ acts(`<div class="hint hcall">${coachDrive&&coachDrive===E.g.drive?'Coaching this drive: call a play':'Call a play'}</div>`+(coachDrive&&coachDrive===E.g.drive?`<button id="aPlay">Play it myself</button>`:'')+clockBtns()+toBtn());bindTO();bindClock();
  if($('aPlay'))$('aPlay').onclick=()=>{coachDrive=null;callSheet(rd)};
  if(window.matchMedia('(max-width:599px)').matches)$('side').scrollTop=0;
 }
@@ -328,7 +328,7 @@ window.addEventListener('keydown',e=>{if(dWait&&(e.key==='Enter'||e.key===' ')&&
  else if((e.key==='f'||e.key==='F')&&$('pFlip')){$('pFlip').click();e.preventDefault()}
  else if((e.key==='m'||e.key==='M')&&$('pMot')){$('pMot').click();e.preventDefault()}});
 /* ---------- before the snap: flip the play, send a man in motion, change a route ---------- */
-const RTN={go:'Go',seam:'Seam',slant:'Slant',out:'Out',dig:'Dig',curl:'Curl',hitch:'Hitch',post:'Post',corner:'Corner',flat:'Flat',drag:'Drag',dragS:'Drag',sail:'Sail',cross:'Cross',check:'Check',block:'Block'};
+const RTN={go:'Go',seam:'Seam',slant:'Slant',out:'Out',dig:'Dig',curl:'Curl',hitch:'Hitch',post:'Post',corner:'Corner',flat:'Flat',flatS:'Flat',drag:'Drag',dragS:'Drag',sail:'Sail',cross:'Cross',check:'Check',block:'Block'};
 const RPOS={WR1:'WR',WR2:'WR',SL:'Slot',TE:'TE',RB:'RB'};
 let hotPos=null;
 function preSnap(pl){const pass=pl.k==='pass',used=F.motionUsed();hotPos=null;

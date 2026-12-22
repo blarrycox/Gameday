@@ -22,7 +22,7 @@ const dot=(c,k)=>`<span class="dvl ${k}"><i style="--c:${c}"></i></span>`;
 function row(L,g,lab,k,txt){
  const num=`<span class="dvn">${lab}</span>`;
  if(!g)return `<div class="dvr ${k}">${num}${dot('transparent','dvno '+k)}<span class="dvt dvoff">${txt||'Off week'}</span></div>`;
- const o=opp(L,g),r=rankAt(L,o,g.wk),nm=`<span class="dvt">${side(L,g)}${r?`<small>No. ${r}</small> `:''}${esc(T(o).n)}</span>`;
+ const o=opp(L,g),r=rankAt(L,o,g.wk),nm=`<span class="dvt">${side(L,g)}${r?`<small>No.\u00a0${r}</small> `:''}${esc(T(o).n)}</span>`;
  if(g.played){const s=score(L,g),w=s.us>s.them;return `<button class="dvr dvpst ${w?'dvwn':'dvls'}" data-tk="${g.id}">${num}${dot(T(o).c,'dvpst')}${nm}<span class="dvs">${w?'Won':'Lost'} ${s.us}-${s.them}</span></button>`}
  return `<button class="dvr ${k}" data-tk="${g.id}">${num}${dot(T(o).c,k)}${nm}<span class="dvs">${rec(L,o)}</span></button>`;
 }
@@ -32,7 +32,7 @@ function band(L,lab,mg,played,o){
  let body;
  if(mg){const op=opp(L,mg),r=rankAt(L,op,mg.wk),bench=L.rtg&&!L.rtg.done&&!S.rtgStarts(L);
   body=`<div class="dvw">${mg.name&&mg.type!=='reg'?esc(mg.name):mg.riv?esc(mg.riv):`${time(L,mg)}, ${mg.neutral?'neutral site':mg.h===me?'at home':'on the road'}`}</div>
-   <b class="dvo" data-fit="26">${side(L,mg)}${esc(T(op).n)}</b><div class="dvw">${r?`No. ${r}, `:''}${rec(L,op)}${mg.wx&&mg.wx!=='clear'?`. ${esc(CFB.WX[mg.wx].n)} expected`:''}</div>
+   <b class="dvo" data-fit="26">${side(L,mg)}${esc(T(op).n)}</b><div class="dvw">${r?`No.\u00a0${r}, `:''}${rec(L,op)}${mg.wx&&mg.wx!=='clear'?`. ${esc(CFB.WX[mg.wx].n)} expected`:''}</div>
    ${bench?"<div class=\"dvw\">You're QB2. You go in if the starter gets hurt or it's a blowout.</div>":''}
    <div class="dvb"><button class="go" id="hPlay">${bench?'Suit up':'Play'}</button><button id="hSim">Sim</button></div>`}
  else if(played){const x=score(L,played),w=x.us>x.them;
@@ -155,11 +155,11 @@ function openGame(id){const L=Lg(),g=L.s.games.find(x=>x.id===id);if(!g)return;
  const cur=S.myGame(L)===g,o=opp(L,g),ps=g.type!=='reg',P=Hub.pregame(g,true),ra=rankAt(L,g.a,g.wk),rh=rankAt(L,g.h,g.wk);
  show({st:cur?'play':'next',a:g.a,h:g.h,n:g.neutral,k:kindOf(g),top:ps?(g.name||'').split(' · ').pop()||'Postseason':`Week ${g.wk}`,time:`Saturday, ${time(L,g)}`,
   go:L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'Tear to suit up':'',when:ps?'Win and you get here':`Good for week ${g.wk}`,
-  cells:[['Stadium',where(L,g)],[esc(T(g.a).ab),`${ra?`No. ${ra}, `:''}${rec(L,g.a)}`],[esc(T(g.h).ab),`${rh?`No. ${rh}, `:''}${rec(L,g.h)}`]],
+  cells:[['Stadium',where(L,g)],[esc(T(g.a).ab),`${ra?`No.\u00a0${ra}, `:''}${rec(L,g.a)}`],[esc(T(g.h).ab),`${rh?`No.\u00a0${rh}, `:''}${rec(L,g.h)}`]],
   lines:cur?(P.st.length?P.st.slice(0,2):[`${esc(P.kind)}.`]):[P.rv?`${esc(P.rv.n)}${P.rv.tr&&!P.rv.n.includes(P.rv.tr.replace(/^the /i,''))?`, for the ${esc(P.rv.tr)}`:''}.`:`${esc(conf(g.a,g.h))} game.`],keys:P.keys,m:P.m})}
 function openStub(k){const L=Lg(),x=(L.stubs||[]).find(s=>`${s.y}|${s.id}`===k);if(!x)return;const a=x.h?x.o:x.me,h=x.h?x.me:x.o,ra=x.h?x.q:x.r,rh=x.h?x.r:x.q;
  show({st:'past',a,h,n:x.n,k:x.k,top:x.k&&x.k!=='riv'?String(x.nm).split(' · ').pop():`Week ${x.w}`,time:String(x.y),won:x.u>x.t,score:`${x.u}-${x.t}${x.ot?' OT':''}`,
-  cells:[[esc(T(a).ab),ra?`No. ${ra}`:'Unranked'],[esc(T(h).ab),rh?`No. ${rh}`:'Unranked'],['Game',x.n?'Neutral':x.h?'Home':'Away']],lines:[...(x.k==='riv'&&x.nm?[esc(x.nm)+'.']:[]),...(x.b||[]).map(esc)]})}
+  cells:[[esc(T(a).ab),ra?`No.\u00a0${ra}`:'Unranked'],[esc(T(h).ab),rh?`No.\u00a0${rh}`:'Unranked'],['Game',x.n?'Neutral':x.h?'Home':'Away']],lines:[...(x.k==='riv'&&x.nm?[esc(x.nm)+'.']:[]),...(x.b||[]).map(esc)]})}
 
 /* taps on the field and the scrapbook */
 document.getElementById('hBody').addEventListener('click',e=>{if(!on())return;

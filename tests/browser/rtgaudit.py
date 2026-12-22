@@ -37,6 +37,8 @@ async def main():
           await pr[(wk)%len(pr)].click();await pg.wait_for_timeout(250);await grab()
         x=await pg.query_selector('#hSim') or await pg.query_selector('#hToPost')
         if not x: print('no sim button',ph);break
+        # a full-screen card ("You're the starter") can pop up right here: a player taps it away first
+        await pg.evaluate("document.querySelectorAll('.tkz,.moment').forEach(e=>e.remove())")
         await x.click()
       await pg.wait_for_timeout(700);await grab()
       st=await pg.evaluate("""(()=>{const r=Hub.L.rtg,s=Hub.L.s;return {y:s.year,yr:r.yr,team:r.team,ovr:r.ovr,att:Object.values(r.att).map(Math.round),starter:r.starter,trust:Math.round(r.trust),qb1:r.qb1,apps:r.apps,done:r.done,seasons:(r.seasons||[]).map(x=>[x.y,x.team,x.role,x.gp,x.att,x.py,x.ptd,x.int,x.w+'-'+x.l]),tro:(r.trophies||[]).map(x=>x.y+' '+x.n),stat:((s.stats[r.team]||{})[r.name]||{}).gp}})()""")

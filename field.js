@@ -23,8 +23,9 @@ const RT={
  post:[[0,11],[7,20],[13,42]],
  corner:[[0,11],[-7,20],[-11,30]],
  flat:[[-2,1.5],[-9,3],[-16,3.5]],
- drag:[[3,2],[24,4.5],[40,4.5]],
- dragS:[[3,1],[24,2.5],[40,2.5]],
+ flatS:[[-2,2],[-7,4.5],[-9,5.5,1]],
+ drag:[[3,2.5],[24,6],[40,7]],
+ dragS:[[3,1.5],[24,3.5],[40,4]],
  sail:[[0,11],[-9,15],[-16,16]],
  cross:[[0,9],[26,15],[40,16]],
  check:[[-4,2],[-8,4,1]],
@@ -51,7 +52,7 @@ const PLAYS=[
  {id:'power',n:'Power',k:'run',hole:3,tip:'Downhill behind the guard, short yardage'},
  {id:'sneak',n:'QB sneak',k:'qbrun',hole:-1,tip:'One yard, no excuses'},
  {id:'stick',n:'Stick',k:'pass',tip:'Tight end sits at 5, slot runs to the flat',r:{WR1:'go',WR2:'slant',SL:'flat',TE:'hitch',RB:'check'}},
- {id:'curlflat',n:'Curl flat',k:'pass',tip:'Curls outside, flats underneath. Safe vs zone',r:{WR1:'curl',WR2:'curl',SL:'flat',TE:'seam',RB:'block'}},
+ {id:'curlflat',n:'Curl flat',k:'pass',tip:'Curls outside, flats underneath. Safe vs zone',r:{WR1:'curl',WR2:'curl',SL:'flatS',TE:'seam',RB:'block'}},
  {id:'posts',n:'Double posts',k:'pass',tip:'Two posts split the safeties',r:{WR1:'post',WR2:'post',SL:'dig',TE:'drag',RB:'check'}},
  {id:'outs',n:'Sail and out',k:'pass',tip:'Sideline throws, good late in the half',r:{WR1:'out',WR2:'sail',SL:'out',TE:'flat',RB:'check'}},
  {id:'boot',n:'PA boot',k:'pass',pa:1,tip:'Fake inside, roll out, flat or sail',r:{WR1:'dig',WR2:'go',SL:'sail',TE:'flat',RB:'block'}},
@@ -105,7 +106,7 @@ function pickCov(down,togo,me){
  let w=togo<=2?{C0:.2,C1:.35,C2:.1,C3:.3,C4:.05}:down===3&&togo>=7?{C0:.12,C1:.25,C2:.2,C3:.18,C4:.25}:{C0:.05,C1:.22,C2:.2,C3:.33,C4:.2};
  /* what you've been calling shapes the next look: lots of shots brings more deep safeties, lots of runs brings more defenders up */
  if(me){let dp=0,rn=0;for(const k in heat){if(DEEP.includes(k))dp+=heat[k];else if((PLAYS.find(q=>q.id===k)||{}).k!=='pass')rn+=heat[k]}
-  dp=Math.max(0,dp-.5);rn=Math.max(0,rn-1);w.C4*=1+dp*1.6;w.C2*=1+dp*.3;w.C1*=1+rn*.35;w.C0*=1+rn*.35}
+  dp=Math.max(0,dp-.5);rn=Math.max(0,rn-1);w.C4*=1+dp*1.6;w.C2/=1+dp;w.C1*=1+rn*.35;w.C0*=1+rn*.35}
  let tt=0;for(const k in w)tt+=w[k];let r=R()*tt;for(const k in w){r-=w[k];if(r<=0)return k}return 'C3';
 }
 /* body weight by position (lb): heavier players get going and change direction more slowly, and hit harder */
@@ -210,7 +211,7 @@ function endMotion(keepV){const M=st.motion;if(!M||M.done)return;M.done=true;
 /* your passes: how often a defender who gets a hand on it holds on, and how fast the secondary breaks on the ball, by level.
    On your defense's snaps (info.dcall) nothing here changes. */
 const mine=()=>!(st&&st.info.dcall)&&st&&st.mode!=='ret';
-const pickK=()=>mine()?[.5,.7,.95,1.2][diffK]*(1+(st.fam||0)*.6):1,breakT=()=>mine()?[.42,.34,.27,.21][diffK]-(st.fam||0)*.1:.15;
+const pickK=()=>mine()?[.5,.7,.95,1.2][diffK]*(1+(st.fam||0)*.8):1,breakT=()=>mine()?[.42,.34,.27,.21][diffK]-(st.fam||0)*.1:.15;
 /* the defense learns: every play you snap leaves a memory that fades over the next several snaps (slower for trick plays). Call one again
    too soon and they jump it: tighter coverage, a quicker break on the ball, blocks shed sooner. 0 = fresh, 1 = they're sitting on it.
    Mixing in seven or eight different plays keeps everything fresh. */
@@ -224,9 +225,11 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
  if(st.motion&&!st.motion.done)endMotion(true);
  buildRoutes();
  st.phase='live';st.t=0;st.ball={state:'held',by:st.qb};
- if(mine()){st.fam=famOf(pl.id);learn(pl.id)}
+ if(mine()){st.fam=famOf(pl.id);learn(pl.id);
+  /* a play they've seen: in zone, the nickel and the linebacker lock onto the slot and the tight end instead of guarding grass */
+  if(pl.k==='pass'&&R()<st.fam*1.1)for(const [dp,op] of [['NB','SL'],['LB1','TE']]){const d=st.D.find(q=>q.pos===dp),o=st.O.find(q=>q.pos===op);if(d&&o&&d.role==='zone'&&pl.r[op]!=='block'){d.role='man';d.mark=o}}}
  /* trick plays: about two times in five the defense has seen it on film and doesn't bite, and it rarely falls for the same one twice in a game */
- st.trick=pl.trick?{k:pl.trick,read:R()<(mine()?.4+.55*st.fam:.32)}:null;
+ st.trick=pl.trick?{k:pl.trick,read:R()<(mine()?.45+.5*st.fam:.32)}:null;
  const oe=(oT.o-dT.d);
  for(const d of st.D){
   d.react=d.dl?0:.15+R()*.15;
@@ -239,7 +242,7 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
  if(pl.k==='pass'){
   const rushers=st.D.filter(d=>d.role==='rush'),rbBlock=st.O.find(p=>p.pos==='RB').block;
   const extra=Math.max(0,rushers.length-4-(rbBlock?1:0)-(st.O.find(p=>p.pos==='TE').block?1:0));
-  st.rushT=clamp(3.05+oe*.03+rand(-.35,.35)-extra*.55+(pl.pa?.3:0),1.5,4.8);
+  st.rushT=clamp(3.05+oe*.03+rand(-.35,.35)-extra*.55+(pl.pa?.3:0)-(st.fam||0)*.55-(st.trick&&st.trick.read&&mine()?.5:0),1.5,4.8);
   const blitz=rushers.filter(d=>!d.dl),win=extra>0&&blitz.length?blitz[Math.floor(R()*blitz.length)]:rushers[Math.floor(R()*rushers.length)];
   for(const d of rushers)d.arrive=d===win?st.rushT:st.rushT+rand(.5,1.4);
   if(pl.pa)for(const d of st.D){if(d.pos[0]==='L')d.bite=mine()?rand(.25,.6):.75;else if(d.pos[0]==='S'&&R()<(mine()?.3:.6))d.bite=mine()?.3:.4}
@@ -365,7 +368,7 @@ function update(dt){
     else moveTo(d,c.x,d.y+.2,.4,dt);continue}
    if(d.role==='man'||d.role==='zone'){if(!d.pursueAt)d.pursueAt=t+(c.y>L+1||ball.state!=='held'||c!==st.hand?.who?.25:.6);if(t<d.pursueAt){cover(d,dt);continue}}
    const lead=clamp(hyp(c.x-d.x,c.y-d.y)/11,0,.95);
-   moveTo(d,c.x+c.vx*lead,c.y+c.vy*lead,d.spd*(d.dl?.95:1)*(c!==qb?(mine()&&st.caught?[1.12,1.14,1.18,1.2][diffK]:1.13):1),dt);
+   moveTo(d,c.x+c.vx*lead,c.y+c.vy*lead,d.spd*(d.dl?.95:1)*(c!==qb?(mine()&&st.caught?[1.12,1.14,1.18,1.2][diffK]+st.fam*.05:1.13):1),dt);
    continue;
   }
   if(ball.state==='air'){
@@ -403,18 +406,21 @@ function blockFor(p,dt){
 function cover(d,dt){
  const L=st.los;
  if(d.role==='man'&&d.mark){
-  const m=d.mark,vert=m.vy>5.5&&(mine()||m.y>L+5),lag=(vert?(mine()?[.2,.12,.06,.03][diffK]:.32):clamp(.32-(st.info.off.t.o-st.info.def.t.d)*.01,.12,.5))*(1-(st.fam||0)*.5),h=past(m,lag),far=vert&&mine()&&d.y<m.y-1.2?[1,1.03,1.07,1.1][diffK]:1;/* on a deep route he turns and runs with him */
-  const deep=m.y>L+9||(vert&&mine())?.9:-.2,ins=m.x<MID?.5:-.5;
-  moveTo(d,h.x+ins,h.y+deep,d.spd*1.04*far,dt);return;
+  const m=d.mark,vert=m.vy>5.5&&(mine()||m.y>L+5),lag=(vert?(mine()?[.2,.12,.06,.03][diffK]:.32):clamp(.32-(st.info.off.t.o-st.info.def.t.d)*.01,.12,.5))*(1-(st.fam||0)*.85),h=past(m,lag),far=vert&&mine()&&d.y<m.y-1.2?[1,1.03,1.07,1.1][diffK]:1;/* on a deep route he turns and runs with him */
+  const deep=m.y>L+9||(vert&&mine())?.9+(st.fam||0)*.7:-.2-(st.fam||0)*.8,ins=(m.x<MID?1:-1)*(mine()&&!vert?[.5,.7,.95,1.15][diffK]:.5);
+  moveTo(d,h.x+ins,h.y+deep,d.spd*(1.04+(st.fam||0)*.09)*far,dt);return;
  }
  if(d.role==='zone'){
+  /* Cover 2: the middle defender runs with a seam or post that splits the two safeties */
+  if(mine()&&st.cov==='C2'&&d.pos==='NB'){let m=null;for(const p of elig())if(p.vy>5&&p.y>L+5&&Math.abs(p.x-MID)<13&&(!m||Math.abs(p.x-d.x)<Math.abs(m.x-d.x)))m=p;
+   if(m){const h=past(m,.1);moveTo(d,h.x+(m.x<MID?.6:-.6),h.y+1,d.spd*[.98,1.02,1.06,1.09][diffK],dt);return}}
   const z=d.zone;let best=null,bd=1e9;
   for(const p of elig()){const k=hyp(p.x-z.x,p.y-z.y);if(k<z.r*1.25){const score=z.deep?-p.y:k;if(score<bd){bd=score;best=p}}}
   let tx=z.x,ty=z.y;
-  const run=z.deep&&mine();let v=.96;
-  if(best){const h=past(best,run?.12:.25);tx=h.x;ty=z.deep?Math.max(h.y+(run?3:2.2),z.y-3):h.y-1.2;
+  const run=z.deep&&mine();let v=.96+(st.fam||0)*.14;
+  if(best){const h=past(best,run?.12:.25);tx=h.x;ty=z.deep?Math.max(h.y+(run?3:2.2),z.y-3):h.y-1.2-(st.fam||0)*.5;
    /* deep defenders carry a route all the way instead of stopping at the edge of their zone, and turn to run before he's past them */
-   if(run&&best.y>d.y-6&&best.vy>4){v=[.98,1.02,1.06,1.09][diffK]+st.fam*.03;tx=clamp(tx,z.x-z.r,z.x+z.r)}
+   if(run&&best.y>d.y-6&&best.vy>4){v=[.98,1.02,1.06,1.09][diffK]+st.fam*.08;tx=clamp(tx,z.x-z.r,z.x+z.r)}
    else{const dx=tx-z.x,dy=ty-z.y,dd=hyp(dx,dy);if(dd>z.r){tx=z.x+dx/dd*z.r;ty=z.y+dy/dd*z.r}}}
   moveTo(d,tx,ty,d.spd*v,dt);
  }
@@ -436,8 +442,8 @@ function flight(dt){
   const can=b.lob?f>.8:f>.22;
   if(can&&f<1&&hyp(d.x-bx,d.y-by)<(b.lob?.8:.7)&&!b.tipped){
    /* a receiver standing at the spot has his body between the ball and a defender coming from behind him: that's a contested catch, not a free swat */
-   if(r&&f>.6){const rd=hyp(r.x-b.tx,r.y-b.ty);if(rd<1.6&&rd<hyp(d.x-b.tx,d.y-b.ty)+.35)continue}
-   b.tipped=true;sfx('hit',.4);d.reach=.3;const pr=(b.lob?.15:.12)*pickK(),r2=R();
+   if(r&&f>.6&&mine()){const rd=hyp(r.x-b.tx,r.y-b.ty);if(rd<1.6&&rd<hyp(d.x-b.tx,d.y-b.ty)+.35)continue}
+   b.tipped=true;sfx('hit',.4);d.reach=.3;const pr=mine()?(b.lob?.15:.12)*pickK():b.lob?.17:.13,r2=R();
    if(r2<pr)return pick(d,bx,by);
    /* about one in five deflections pops straight up: a live ball that either team can catch */
    if(r2<pr+.15)return popUp(bx,by,b,'TIPPED!');
@@ -461,9 +467,9 @@ function flight(dt){
   const roll=R();
   const hands=r.o?(r.o-80)*.006:0;
   if(sep<.8&&b.lob){/* a 50-50 ball: the better player usually wins it */const edge=((r.o||80)-(d.o||80))*.012;d.reach=.3;
-   if(roll<.09*pickK())return pick(d,r.x,r.y);if(roll<.56-edge-hands){if(R()<.16)return popUp(r.x,r.y,b,'OFF HIS HANDS!');return end({kind:'inc',text:`${sh(st.qb.name)} pass broken up by ${sh(d.name)}.`},'BROKEN UP','bad')}
+   const me=mine();if(roll<(me?.09*pickK():.1))return pick(d,r.x,r.y);if(roll<(me?.56:.58)-edge-hands){if(R()<.16)return popUp(r.x,r.y,b,'OFF HIS HANDS!');return end({kind:'inc',text:`${sh(st.qb.name)} pass broken up by ${sh(d.name)}.`},'BROKEN UP','bad')}
    st.contested=1}
-  else if(sep<.8){/* contested: he fights for it, and the better player usually wins */d.reach=.3;const edge=((r.o||80)-(d.o||80))*.01;if(roll<.065*pickK())return pick(d,r.x,r.y);if(roll<.52-hands-edge){if(R()<.16)return popUp(r.x,r.y,b,'OFF HIS HANDS!');return end({kind:'inc',text:`${sh(st.qb.name)} pass broken up by ${sh(d.name)}.`},'BROKEN UP','bad')}st.contested=1}
+  else if(sep<.8){/* contested: he fights for it, and the better player usually wins */d.reach=.3;const edge=((r.o||80)-(d.o||80))*.01;const me=mine();if(roll<(me?.065*pickK():.07))return pick(d,r.x,r.y);if(roll<(me?.52:.55)-hands-edge){if(R()<.16)return popUp(r.x,r.y,b,'OFF HIS HANDS!');return end({kind:'inc',text:`${sh(st.qb.name)} pass broken up by ${sh(d.name)}.`},'BROKEN UP','bad')}st.contested=1}
   else if(sep<1.8){if(roll<(mine()?[.2,.25,.31,.35][diffK]:.22))return end({kind:'inc',text:`${sh(st.qb.name)} pass broken up by ${sh(d.name)}.`},'BROKEN UP','bad')}
   else if(roll<Math.max(.012,.04-hands*.35)){if(R()<.3)return popUp(r.x,r.y,b,'BOBBLED!');return end({kind:'inc',text:`${sh(r.name)} drops it.`},'DROPPED','bad')}
   st.catchY=r.y;st.carrier=r;st.ball={state:'held',by:r};st.caught=r;st.lob=b.lob;say('catch');
@@ -609,7 +615,7 @@ function throwTo(rcv,lob){
 let aimOn=true,aimPt=null;
 const AIM_UP=46;/* the aiming mark sits this many pixels above your finger so your thumb never hides it */
 function setAim(v){aimOn=!!v}
-function arcFor(dist,kind,ty){/* a throw to the sideline that isn't far downfield goes on a line, not up in the air */if(!kind&&ty!=null&&st&&ty-st.los<18&&dist<36)return {spd:33,hh:1.3,lob:false};
+function arcFor(dist,kind,ty){/* a throw to the sideline that isn't far downfield goes on a line, not up in the air */if(!kind&&ty!=null&&st&&mine()&&ty-st.los<18&&dist<36)return {spd:33,hh:1.3,lob:false};
  /* faster than before: a real throw gets there quick */const spd=dist<14?32:Math.max(22.5,32-(dist-14)*.32),hh=dist<14?1.2:Math.min(5.5,1.2+(dist-14)*.17);
  if(kind==='bullet')return {spd:Math.min(40,spd*1.22),hh:Math.max(.6,hh*.5),lob:false,kind};
  if(kind==='touch')return {spd:spd*.8,hh:Math.min(6.5,Math.max(3.4,hh*1.5)),lob:true,kind};
