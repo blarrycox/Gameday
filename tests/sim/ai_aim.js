@@ -1,4 +1,4 @@
-function aimT(r){const qb=st.qb;let tx=r.x,ty=r.y;for(let i=0;i<4;i++){const d=hyp(tx-qb.x,ty-qb.y),a=arcFor(d),T=d/a.spd+(a.lob?.12:0);tx=r.x+r.vx*T;ty=r.y+r.vy*T}
+function aimT(r){const qb=st.qb;let tx=r.x,ty=r.y;for(let i=0;i<4;i++){const d=hyp(tx-qb.x,ty-qb.y),a=arcFor(d,null,ty),T=d/a.spd+(a.lob?.12:0);tx=r.x+r.vx*T;ty=r.y+r.vy*T}
  const e=+(process.env.AIMERR||1),a=R()*Math.PI*2,m=Math.abs(norm(0,e));throwSpot(tx+Math.cos(a)*m,ty+Math.sin(a)*m)}
 /* how clear the throwing lane is: closest coverage defender to the ball's path (ignoring the first fifth near the QB) */
 function lane(qb,r){const T=hyp(r.x-qb.x,r.y-qb.y)/25,tx=r.x+r.vx*T,ty=r.y+r.vy*T,sx=qb.x+(tx-qb.x)*.22,sy=qb.y+(ty-qb.y)*.22,vx=tx-sx,vy=ty-sy,L2=vx*vx+vy*vy||1;let m=99;
