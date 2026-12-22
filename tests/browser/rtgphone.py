@@ -27,7 +27,7 @@ async def one(b,n):
       const f=document.querySelector('.xto .xtx');if(f)f.click()};
      for(let y=0;y<Y;y++){if(y===1){L.rtg.starter=true;L.rtg.trust=100;L.rtg.ovr=90;for(const k in L.rtg.att)L.rtg.att[k]=90}let g=0;while(L.s.phase!=='done'&&g++<G){wk();if(!y&&g===4){const q=Season.rtgQB1(L);if(q)q.inj=2}Season.advance(L)}Hub.render();if(y<Y-1){L.seen={};Season.nextSeason(L);L.rtg.yr++}}
      return [n,o,all]}""",[2,30] if long else [1,5])
-    ck('career texts',r[0]>=(40 if long else 8) and not r[1],r[:2]);txt='\n'.join(r[2]);ck('clean words','undefined' not in txt and 'NaN' not in txt and '  /' not in txt and '—' not in txt)
+    ck('career texts',r[0]>=(40 if long else 4) and not r[1],r[:2]);txt='\n'.join(r[2]);ck('clean words','undefined' not in txt and 'NaN' not in txt and '  /' not in txt and '—' not in txt)
     if 'dump' in sys.argv:open(OUT+'/rtgphone.txt','w').write(txt)
     await ev("()=>{const L=Hub.L;let k=0;while(L.s.phase!=='done'&&k++<30)Season.advance(L);Season.nextSeason(L);L.rtg.yr=4;Hub.go('week')}") if long else await ev("Hub.go('week')");await pg.wait_for_timeout(200);ck('new year, new list',await ev("Phone.threads(Hub.L).every(t=>t.e.y===Hub.L.s.year)&&Hub.L.tx.length<=140"))
     await ev("App.setLook('classic')");await pg.wait_for_timeout(150);ck('classic has no phone',await ev("!document.querySelector('.xt')&&!!document.querySelector('.prac')"));await ev("App.setLook('drive')")

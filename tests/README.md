@@ -19,7 +19,6 @@ Setup once: `pip install playwright && python -m playwright install chromium`
 Then start a server from the repo root: `python3 -m http.server 8765` and run, for example:
 - `python3 tests/browser/devqa.py` — every screen size (phone, iPhone Duo folded/open, iPad, laptop, phone landscape): menu, call sheet, live play, hub.
 - `driveqa.py [sizes]` — The Drive look: field home, tickets (flip, pull to tear, starts the game), stubs, postseason field, switching to Classic and back, every hub page fits.
-- `threeqa.py [sizes]` — 3D players and stadium: on by default, fans, replay, touchdown party, Drawn/3D/Classic switching, losing the graphics chip. Always runs with 3D on; every other test uses the drawn field unless `GD3D=1` (3D is very slow without a graphics chip).
 - `ticketqa.py [sizes]` — Halftime, playoff, awards and draft tickets: fit, tear, and Classic keeps the old screens.
 - `rtgphone.py [sizes] [dump]` — The Road to Glory phone: a career of texts, practice picks, every answer, reload, Classic. `dump` writes all the texts to tests/out/rtgphone.txt.
 - `phoneqa.py [sizes]` — Coach's Phone: texts arrive once, replies do the real thing, unread counts, a full season and the next one, off in Season mode and Classic.
