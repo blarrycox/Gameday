@@ -93,6 +93,9 @@ function resize(){
 const X=x=>ox+x*s, Y=y=>Hp-(y-camY)*s;
 /* broadcast camera: the flat field is tilted away from you, so the far end shrinks and players stand up and scale with distance.
    pk = tilt (0 = the old straight-down view), pg = overall zoom so the middle of the screen stays about the same size */
+let want3=true,gfx='auto',slowN=0;
+/* 'auto': 3D unless this device was too slow for it. '3d' and 'drawn' are the player's own choice in Settings */
+function setGfx(v){gfx=v==='3d'||v==='drawn'?v:'auto';let sl=false;try{if(gfx==='3d')localStorage.removeItem('gd-slow3');sl=localStorage.getItem('gd-slow3')==='1'}catch(e){}want3=gfx==='3d'||gfx==='auto'&&!sl;slowN=0;fcache=null}
 let pk=.62,pk3=.92,camMode='3d',psz=1;/* psz: players drawn bigger than life on small screens so they read like a TV broadcast */
 const has3=()=>want3&&!!window.Bowl&&!Bowl.off()&&!!window.Body&&!!Body.gl();
 const PKD=()=>camMode==='3d'?(has3()?pk3:pk):0,PG=()=>1+PKD()*.4;
@@ -785,7 +788,7 @@ function fireworks(cols){const M=Math.random;for(let i=0;i<7;i++)fw.push({x:(.12
 function confetti(cols){if(cols.length&&cols[0]!=='#ffffff'){fireworks([cols[0],'#ffd21f','#ffffff',cols[0]]);flash={c:cols[0],t:.7}}for(let i=0;i<150;i++)conf.push({x:R()*Wp,y:-R()*Hp*.5,vx:rand(-40,40),vy:rand(40,170),r:R()*6,vr:rand(-8,8),w:rand(5,10),h:rand(3,6),c:cols[i%cols.length],l:rand(2.5,4)})}
 function bump(k){shake=Math.max(shake,k)}
 function camTarget(){
- if(st.empty)return pan>1.7?-25:clamp(st.los-viewH*.5,-17,117-viewH);
+ if(st.empty)return pan>1.7?(has3()?117-viewH*.42:-25):clamp(st.los-viewH*.5,-17,117-viewH);
  let f=st.los;
  if(st.phase!=='pre'&&st.phase!=='idle'){if(st.ball.state==='air'||st.ball.state==='loose')f=st.ball.y;else if(st.carrier)f=st.carrier.y;}
  const want=(st.phase==='live'||st.phase==='dead')&&(st.carrier||st.ball.state==='air'||st.ball.state==='loose')?f-viewH*.4:st.los-viewH*(.36+uiCover*.2);/* the playbook covers the bottom of a phone screen while you call a play */
@@ -797,6 +800,8 @@ function camTarget(){
    Remembered on this device (gd-q) so the next game starts at the right level */
 function quality(raw){if(!st||document.hidden||!(st.phase==='live'||st.phase==='pre')||raw<=0||raw>400)return;qAcc+=raw;if(++qN<120)return;
  const avg=qAcc/qN;qAcc=qN=0;let n=qS;if(avg>38&&qS>.5)n=Math.max(.5,qS*.8);else if(avg<19&&qS<1)n=Math.min(1,qS*1.15);
+ /* still slow at the lowest detail: this device is better off with the drawn players and stadium (Settings can force 3D back on) */
+ if(gfx==='auto'&&want3&&on3&&qS<=.5&&avg>45){if(++slowN>1){want3=false;try{localStorage.setItem('gd-slow3','1')}catch(e){}}}else slowN=0;
  if(n!==qS){qS=n;try{localStorage.setItem('gd-q',String(qS))}catch(e){}resize()}}
 function loop(ts){
  raf=requestAnimationFrame(loop);quality(ts-lastTs);
@@ -1025,7 +1030,7 @@ function ell(x,y,rx,ry){cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);cx.fill()}
    Drawing only: positions, speeds and tackles are the same as before */
 const sprC=new Map();let sprN=0,sprOK=true;
 /* ---- 3D players (body.js). This works out what each man is doing and hands it over; the drawn figures below are the fallback ---- */
-let want3=true,on3=false;
+let on3=false;
 const toYaw=g=>Math.atan2(-Math.cos(g),-Math.sin(g)),wrapA=d=>Math.atan2(Math.sin(d),Math.cos(d));
 const holdsBall=p=>st.ball&&st.ball.state==='held'&&st.ball.by===p;
 function facing3(p,sp){/* which way he squares up, and whether he's moving backwards */
@@ -1092,7 +1097,7 @@ function scenery(){
 /* the ball in flight or on the ground, spinning */
 function ball3(b){if(b.state!=='air'&&b.state!=='loose')return false;const [sx,sy,sc]=proj(X(b.x),Y(b.y)),u=Math.max(8,s*1.5)*.92*psz*1.14,uy=u/s,el=Body.EL,air=b.state==='air',k=air?clamp((st.t-b.t0)/(b.T||1),0,1):0;
  const h=(b.h||0)*s*.55/(u*Math.cos(el))+(air?1.5*(1-k)+1.2*k:.12),yaw=air?toYaw(Math.atan2(-(b.ty-b.sy),b.tx-b.sx)):b.rot,pit=air?(b.lob?.9:.3)*(1-2*k):Math.sin(b.rot*1.3)*1.2;
- Body.add({x:sx,y:sy,u:u*sc,gx:b.x,gy:b.y,uy,dep:-.9,B:Body.ball(h,yaw,pit,(st.t||0)*28,1.65),bx:1,by:1,belly:0,kit:REFK,num:0,skin:'#8d5a3b'});b._h3=h*u*Math.cos(el)*sc;return true}
+ Body.add({x:sx,y:sy,u:u*sc,gx:b.x,gy:b.y,uy,dep:-.9,B:Body.ball(h,yaw,pit,(st.t||0)*28,2.05),bx:1,by:1,belly:0,kit:REFK,num:0,skin:'#8d5a3b'});b._h3=h*u*Math.cos(el)*sc;return true}
 function drawPlayers(L){
  on3=want3&&!!window.Body&&Body.begin({W:Wp,H:Hp,dpr,zoom:zf>1.002?zf:1,zx:zfx,zy:zfy,s,ox,camY,tilt:PKD(),tod,wet:wxK==='rain',font:CF,lite:qS<.7});
  for(const [p,k] of L)drawPlayer(p,k);
@@ -1223,7 +1228,7 @@ function drawPlayer(p,k){
 /* what floats around a player: the ring under the ball carrier, a star for the great ones, receiver numbers before the throw */
 function tags(p,px,pyg,py,u,fl){
  const fy0=pyg;
- if(p===st.carrier&&!fl){cx.strokeStyle='#ffd21f';cx.lineWidth=2;cx.beginPath();cx.ellipse(px,fy0,u*1.05,u*.42,0,0,7);cx.stroke()}
+ if(p===st.carrier&&!fl&&!(on3&&st.cele)){cx.strokeStyle='#ffd21f';cx.lineWidth=2;cx.beginPath();cx.ellipse(px,fy0,u*1.05,u*.42,0,0,7);cx.stroke()}
  if(p.o>=90&&u>=8){const r0=u*.38,sx3=px,sy3=py-u*2.95;cx.fillStyle='#ffd21f';cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<10;i++){const a2=-Math.PI/2+i*Math.PI/5,rr=i%2?r0*.45:r0;cx.lineTo(sx3+Math.cos(a2)*rr,sy3+Math.sin(a2)*rr)}cx.closePath();cx.stroke();cx.fill()}
  if(u>=7&&p.side==='O'&&p.route!==undefined&&ELIG.includes(p.pos)&&(st.phase==='pre'||(st.phase==='live'&&!st.carrier&&st.ball.state==='held'))){
   cx.font=`700 ${Math.max(12,Math.round(u*.95))}px ${CF}`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.6)';
@@ -1453,7 +1458,7 @@ function paradeTick(dt){const pr=st.parade;pr.t+=dt;pr.sm-=dt;
  let cy=0;for(const p of st.O){if(pr.t>p.delay)moveTo(p,p.tx,p.ty,7.8,dt);else{p.vx=p.vy=0}p.ph=(p.ph||0)+hyp(p.vx,p.vy)*dt*1.3;cy+=p.y}
  cy/=st.O.length||1;camY+=(clamp(cy-viewH*.45,-17,117-viewH)-camY)*Math.min(1,dt*2.2);
  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt}}
-function standsShot(info,sec){setup(info);st.phase='idle';st.O=[];st.D=[];st.empty=true;pan=sec||2.6;camY=-25;rock=Math.max(rock,pan);hooks.phase('idle')}
+function standsShot(info,sec){setup(info);st.phase='idle';st.O=[];st.D=[];st.empty=true;pan=sec||2.6;camY=has3()?117-Hp/s*.42:-25;rock=Math.max(rock,pan);hooks.phase('idle')}
 function clear(){st=null;cancelHold();draw()}
 
 function cpuRun(){if(rp)rp.done();if(!st||st.phase!=='pre')return;const tg=st.togo,dn=st.info.down||1;
@@ -1467,5 +1472,5 @@ let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 /* time of day: day, gold (late-afternoon sun), dusk (sun down, lights on), night. Day and gold paint the stadium in daylight; dusk and night light it */
 function setTime(v){tod=['day','gold','dusk','night'].includes(v)?v:'night';const nd=tod==='day'||tod==='gold'?'day':'night';if(nd!==dayT){dayT=nd;fcache=null}}
-return {letters,setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},setBodies:v=>{want3=!!v},bodies3:()=>on3,helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {letters,setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},setGfx,bodies3:()=>on3,helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

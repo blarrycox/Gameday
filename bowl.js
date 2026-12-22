@@ -2,7 +2,7 @@
    camera the field already uses (field.js proj()), so everything on the grass lines up exactly. Shares body.js's drawing surface.
    Drawing only. Field units: yards. x across (0-53.3), y downfield, z up */
 window.Bowl=(()=>{
-const PI=Math.PI,W=53.3,MID=W/2;let gl=null,P={},key='',fk='',nS=0,nF=0,va={},tex=null,btex=null,bk='',bad=false,texH=0;
+const PI=Math.PI,W=53.3,MID=W/2;let gl=null,P={},key='',fk='',nS=0,nF=0,nG=0,va={},tex=null,btex=null,bk='',bad=false,texH=0;
 const GV=`#version 300 es
 precision highp float;layout(location=0) in vec3 p;uniform mat4 M;out vec2 g;void main(){g=p.xy;gl_Position=M*vec4(p,1.);}`;
 const GF=`#version 300 es
@@ -19,7 +19,7 @@ void main(){vec2 u=(g-R.xy)/R.zw;vec3 c=vec3(.055,.07,.085);float w=max(fwidth(g
  c*=.97+.07*n(g*.23+3.);
  if(L.z>.5&&g.x>0.&&g.x<${W}){float q=abs(g.y-L.x);c=mix(c,vec3(.16,.46,1.),smoothstep(.16+w,.16-w*.2,q)*.92);}
  if(L.w>.5&&g.x>0.&&g.x<${W}){float q=abs(g.y-L.y);c=mix(c,vec3(1.,.82,.12),smoothstep(.16+w,.16-w*.2,q)*.95+.22*smoothstep(.75,.1,q));}
- if(X.x>.5){float s=n(g*vec2(.35,.9))*n(g*vec2(1.3,2.7)+7.);c+=vec3(.20,.24,.28)*smoothstep(.3,.62,s)*(.6+.4*n(g*8.+t*3.));}
+ if(X.x>.5){/* a wet sheen, with a few soft puddles where the grass is worn */float s=n(g*vec2(.12,.3)+11.)*.7+n(g*vec2(.4,1.1))*.3,m=smoothstep(.56,.86,s);c*=.9;c=mix(c,vec3(.34,.42,.46)*(.85+.3*n(g*vec2(5.,9.)+vec2(0.,t*2.5))),m*.42);}
  o=vec4(c,1.);}`;
 const SV=`#version 300 es
 precision highp float;layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in vec3 k;uniform mat4 M;out vec3 vn;out vec3 vc;out vec3 vk;out float w;out float hz;void main(){vn=n;vc=c;vk=k;hz=p.z;gl_Position=M*vec4(p,1.);w=gl_Position.w;}`;
@@ -53,7 +53,7 @@ const prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHA
  const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return {p,u}};
 const buf=(l,d,n,st)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);let o=0;for(const [loc,k,div] of l){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,k,gl.FLOAT,false,n*4,o*4);if(div)gl.vertexAttribDivisor(loc,1);o+=k}};
 function init(g){gl=g;key=fk=bk='';va={};P={g:prog(GV,GF),s:prog(SV,SF),f:prog(FV,FF)};
- va.g=gl.createVertexArray();gl.bindVertexArray(va.g);buf([[0,3]],new Float32Array([-50,-34,0,105,-34,0,105,150,0,-50,-34,0,105,150,0,-50,150,0]),3);tex=gl.createTexture();btex=gl.createTexture()}
+ va.g=gl.createVertexArray();gl.bindVertexArray(va.g);{/* small tiles: one huge sheet loses precision behind the camera and the yard lines would break */const G=[];for(let y=-36;y<150;y+=6)for(let x=-46;x<100;x+=12)for(const [i,j] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])G.push(x+i*12,y+j*6,0);nG=G.length/3;buf([[0,3]],new Float32Array(G),3)}tex=gl.createTexture();btex=gl.createTexture()}
 const rgb=h=>{let q=String(h||'#888888').replace('#','');if(q.length===3)q=q.split('').map(c=>c+c).join('');const n=parseInt(q,16)||0;return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
 /* the inside edge of the stands: a rectangle with rounded corners. each point: [x,y,nx,ny,distance along] */
 const X0=-6.9,X1=W+6.9,Y0=-13.4,Y1=113.4,CR=7;
@@ -81,7 +81,7 @@ function stands(v){
  const F=[];let sd=1+(v.seed||7);const R=()=>(sd=(sd*16807)%2147483647)/2147483647,hc=v.hc,ac=v.ac,C2=v.hc2||'#e9e6df',cs=new Map(),col=h=>{let c=cs.get(h);if(!c){c=rgb(h);cs.set(h,c)}return c};
  const tot=PATH[PATH.length-1][4];
  const at=d=>{let i=0;while(i<PATH.length-2&&PATH[i+1][4]<d)i++;const a=PATH[i],b=PATH[i+1],k=(d-a[4])/((b[4]-a[4])||1);let nx=a[2]+(b[2]-a[2])*k,ny=a[3]+(b[3]-a[3])*k;const l=Math.hypot(nx,ny)||1;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,nx/l,ny/l]};
- const row=(d,z,i,up)=>{for(let q=.4;q<tot;q+=1.02){const al=Math.abs(((q/14)%1)-.5)*14;if(al<.95)continue;const p=at(q),x=p[0]+p[2]*d,y=p[1]+p[3]*d;if(y<-24||R()<v.empty)continue;if(!up&&y>Y1+4.4&&Math.abs(x-MID)<14.6)continue;
+ const row=(d,z,i,up)=>{for(let q=.4;q<tot;q+=1.02){const al=Math.abs(((q/14)%1)-.5)*14;if(al<.95)continue;const p=at(q),x=p[0]+p[2]*d,y=p[1]+p[3]*d;if(y<-24||R()<v.empty)continue;
    const left=p[2]<-.5,right=p[2]>.5,stu=!v.neutral&&!up&&((left&&y>14&&y<48)||(p[3]>.6&&Math.abs(x-MID)<24)),r=R();let c;
    if(stu&&p[3]>.6&&Math.abs(x-MID)<8&&i<8)c='#f4f2ec';else if(stu)c=r<.72?hc:C2;else if(v.neutral)c=(x<MID?r<.8:r<.12)?hc:r<.92?ac:'#e9e6df';else if(right&&!up&&y>40&&y<62)c=r<.8?ac:'#e9e6df';else c=r<.56?hc:r<.74?C2:r<.88?'#e9e6df':r<.94?'#2a3038':'#8d99a6';
    if(v.id==='ore'&&left)c=(Math.floor(i/3)+Math.floor((y+100)/6))%2?'#fee123':'#154733';if(v.white&&!stu)c=r<.93?'#f1efe9':hc;
@@ -106,7 +106,7 @@ function draw(cx,e,sx,sy){
  if(e.board&&e.board.key!==bk){gl.bindTexture(gl.TEXTURE_2D,btex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,e.board.make());gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);bk=e.board.key}
  const M=cam(e),l=LT[e.tod]||LT.night,t=performance.now()/1000%600;
  gl.viewport(0,0,w,h);gl.stencilMask(255);gl.clearColor(...l.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.activeTexture(gl.TEXTURE0);
- let q=P.g;gl.useProgram(q.p);gl.bindVertexArray(va.g);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform1i(q.u.T,0);gl.uniform4fv(q.u.R,e.ground.rect);gl.uniform4f(q.u.L,e.los,e.fd,e.los!=null&&e.showLos?1:0,e.fd<100&&e.showLos!=null?1:0);gl.uniform4f(q.u.X,e.wet?1:0,e.snow?1:0,e.turf?1:0,e.tod==='night'?1:0);gl.uniform1f(q.u.t,t);gl.drawArrays(gl.TRIANGLES,0,6);
+ let q=P.g;gl.useProgram(q.p);gl.bindVertexArray(va.g);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform1i(q.u.T,0);gl.uniform4fv(q.u.R,e.ground.rect);gl.uniform4f(q.u.L,e.los,e.fd,e.los!=null&&e.showLos?1:0,e.fd<100&&e.showLos!=null?1:0);gl.uniform4f(q.u.X,e.wet?1:0,e.snow?1:0,e.turf?1:0,e.tod==='night'?1:0);gl.uniform1f(q.u.t,t);gl.drawArrays(gl.TRIANGLES,0,nG);
  q=P.s;gl.useProgram(q.p);gl.bindVertexArray(va.s);gl.bindTexture(gl.TEXTURE_2D,btex);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform1i(q.u.B,0);gl.uniform3fv(q.u.S,l.S);gl.uniform3fv(q.u.A,l.A);gl.uniform3f(q.u.L1,-.4,-.5,.77);gl.uniform3fv(q.u.fog,l.fog);gl.drawArrays(gl.TRIANGLES,0,nS);
  if(nF){q=P.f;gl.useProgram(q.p);gl.bindVertexArray(va.f);gl.uniformMatrix4fv(q.u.M,false,M);gl.uniform4f(q.u.E,Math.min(2.6,e.rock||0),e.wave==null?-99:e.wave,e.wave==null?0:1,t);gl.uniform1f(q.u.N,e.tod==='night'||e.tod==='dusk'?(e.rock>0?1:.25):0);gl.uniform3fv(q.u.A,l.A);gl.uniform3fv(q.u.S,l.S);gl.uniform3fv(q.u.fog,l.fog);gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.drawArraysInstanced(gl.TRIANGLES,0,6,nF);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)}
  if(gl.isContextLost())return false;
