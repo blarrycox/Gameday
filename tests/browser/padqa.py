@@ -371,7 +371,7 @@ async def moves(b,n,look):
         if await pg.evaluate("Field.state.ctl.pos")==a:bad.append('switch did nothing')
         await pg.screenshot(path=f'{OUT}/pad_{n}_{look}_def.png')
         if await live("Field.dMode()==='run'",6000):
-            await P.press(X,max(45,await frame(pg)*2),20);r=await pg.evaluate("Field.state.ctl.lcd>0||Field.phase!=='live'||Field.ctlBlocked()||Field.state.ctl.stun>0")
+            await P.press(X,max(45,await frame(pg)*2),20);r=await pg.evaluate("Field.state.ctl.lcd>0||Field.state.ctl.rcd>0||Field.phase!=='live'||Field.ctlBlocked()||Field.state.ctl.stun>0")
             if not r:bad.append('big hit did nothing')
             break
     await c.close();return bad+errs
