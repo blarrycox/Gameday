@@ -499,7 +499,8 @@ button:not(:disabled):active{filter:brightness(1.18)}
 .acts.pkt .hint{flex:1 1 0;width:auto;min-width:0}.acts.pkt .mv{flex:none;width:68px;padding:0;display:grid;place-items:center;touch-action:none}.acts .mv svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.acts .mv.dn{background:var(--y,#ffd21f);color:#14181c}
 .acts.pkt::after{content:"";order:1;flex-basis:100%;height:0}.acts.pkt button:not(.mv){order:2}.padon .acts.pkt .mv{display:none}
 .acts .gu{min-width:210px;min-height:58px}
-@media(max-width:599px){.acts.six{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.acts.six .hint{grid-column:1/-1}.acts.six button{padding:0 4px;min-height:46px}.acts.pkt{gap:6px}.acts.pkt button:not(.mv){padding:0 13px}}
+.acts.six{display:grid;grid-template-columns:repeat(6,minmax(0,112px));gap:6px}.acts.six .hint{grid-column:1/-1}.acts.six button,.lkd .acts.six button{padding:0 3px;min-height:48px;font-size:18px}
+@media(max-width:599px){.acts.six{grid-template-columns:repeat(3,1fr)}.acts.pkt{gap:6px}.acts.pkt button:not(.mv){padding:0 13px}}
 #pBack small{display:block;font:600 14px var(--bc);opacity:.8}#call .prc .prefs button{font-size:17px;min-height:44px}
 #call .prg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#call .prg label{display:grid;gap:3px;font:700 15px var(--bc)}#call .prg label:last-child{grid-column:1/-1}#call .prg select{width:100%;min-height:44px;min-width:0}
 .hint{width:100%;text-align:center;font:italic 700 16px var(--bc);color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;letter-spacing:.02em}
@@ -654,23 +655,23 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.15.0"></script>
-<script src="world.js?v=0.15.0"></script>
-<script src="engine.js?v=0.15.0"></script>
-<script src="sfx.js?v=0.15.0"></script>
-<script src="field.js?v=0.15.0"></script>
-<script src="season.js?v=0.15.0"></script>
-<script src="dynasty.js?v=0.15.0"></script>
-<script src="awards.js?v=0.15.0"></script>
-<script src="news.js?v=0.15.0"></script>
-<script src="lz.js?v=0.15.0"></script>
-<script src="firebase-config.js?v=0.15.0"></script>
-<script src="store.js?v=0.15.0"></script>
-<script src="app.js?v=0.15.0"></script>
-<script src="hub.js?v=0.15.0"></script>
-<script src="drive.js?v=0.15.0"></script>
-<script src="phone.js?v=0.15.0"></script>
-<script src="pad.js?v=0.15.0"></script>
+<script src="teams.js?v=0.16.0"></script>
+<script src="world.js?v=0.16.0"></script>
+<script src="engine.js?v=0.16.0"></script>
+<script src="sfx.js?v=0.16.0"></script>
+<script src="field.js?v=0.16.0"></script>
+<script src="season.js?v=0.16.0"></script>
+<script src="dynasty.js?v=0.16.0"></script>
+<script src="awards.js?v=0.16.0"></script>
+<script src="news.js?v=0.16.0"></script>
+<script src="lz.js?v=0.16.0"></script>
+<script src="firebase-config.js?v=0.16.0"></script>
+<script src="store.js?v=0.16.0"></script>
+<script src="app.js?v=0.16.0"></script>
+<script src="hub.js?v=0.16.0"></script>
+<script src="drive.js?v=0.16.0"></script>
+<script src="phone.js?v=0.16.0"></script>
+<script src="pad.js?v=0.16.0"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 

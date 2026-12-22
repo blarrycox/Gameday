@@ -10,7 +10,7 @@ async def main():
     ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True)
     pg=await ctx.new_page();await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,pr:false,tips:{call:1,pocket:1,run:1,def:1,kick:1}}))")
+    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,pr:false,tips:{air:1,call:1,pocket:1,run:1,def:1,kick:1}}))")
     await pg.evaluate("navigator.serviceWorker.ready.then(()=>1)")
     tot=len(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','voice','files.json')))['files'])
     t0=time.time();n=0

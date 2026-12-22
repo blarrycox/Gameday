@@ -19,7 +19,7 @@ async def run(b,name,w,h,first):
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     got=[];pg.on('response',lambda r:got.append(r.status) if '/voice/' in r.url and r.request.method=='GET' else None)
     await pg.goto(BASE+'/index.html')
-    await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({tips:{call:1,pocket:1,run:1,def:1,kick:1,dctl:1}}))")
+    await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({tips:{air:1,call:1,pocket:1,run:1,def:1,kick:1,dctl:1}}))")
     await pg.reload();await pg.wait_for_timeout(800);await pg.evaluate(SPY)
     res={}
     if first:

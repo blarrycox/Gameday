@@ -8,7 +8,7 @@ async def main():
     pg=await b.new_page(viewport={'width':390,'height':844})
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
-    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,tips:{call:1,pocket:1,run:1,def:1,kick:1}}))");await pg.reload();await pg.wait_for_timeout(900)
+    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,tips:{air:1,call:1,pocket:1,run:1,def:1,kick:1}}))");await pg.reload();await pg.wait_for_timeout(900)
     await pg.click('#mDyn');await pg.wait_for_timeout(400);await pg.fill('#nCoach','Audit Coach')
     await pg.click('#nStart [data-v="pick"]');await pg.select_option('#nSel',sys.argv[1] if len(sys.argv)>1 else 'lsu')
     await pg.click('#nMan [data-v="%s"]'%(sys.argv[2] if len(sys.argv)>2 else 'light'));await pg.click('#nGo');await pg.wait_for_timeout(700)

@@ -16,7 +16,7 @@ async def one(b,n):
     async def fit(k):
         r=await pg.evaluate(FIT);ck(n,k,not r,r);await shot(k)
     async def tear():await pg.click('.tkz .tkr');await pg.wait_for_timeout(650)
-    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,tips:{call:1,pocket:1,run:1,def:1,kick:1}}))");await pg.reload();await pg.wait_for_timeout(500)
+    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,tips:{air:1,call:1,pocket:1,run:1,def:1,kick:1}}))");await pg.reload();await pg.wait_for_timeout(500)
     # halftime, with real first-half stats
     half="""look=>{App.setLook(look);const T=id=>({...FBS.byId[id]});App.startGame({A:T('mtsu'),H:T('ncst'),user:1,qlen:300,diff:1})}"""
     async def go(look):

@@ -25,7 +25,7 @@ async def run(b,name,w,h,wd):
     pg=await b.new_page(viewport={'width':w,'height':h});await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.goto(BASE+'/index.html')
-    await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:%s,tips:{call:1,pocket:1,run:1,def:1,kick:1,dctl:1}}))"%('true' if wd else 'false'))
+    await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:%s,tips:{air:1,call:1,pocket:1,run:1,def:1,kick:1,dctl:1}}))"%('true' if wd else 'false'))
     await pg.reload();await pg.wait_for_timeout(1000)
     await pg.click('#mEx');await pg.wait_for_timeout(300);await pg.click('#start')
     res={'reached':await toDefense(pg)}

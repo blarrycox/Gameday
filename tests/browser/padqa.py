@@ -1,7 +1,7 @@
 """Controller: plays the game with a pretend PS5 or Xbox controller and nothing else (no taps, no keys).
 Menu, setup lists, a game (call, motion, flip, audible, hike, throw, run, defense, Settings mid-play), Season/Dynasty pages, recruiting, roster,
 the phone, Road to Glory names, Settings, then touch takes back over. Pictures in tests/out/pad_*.png
-  python3 tests/browser/padqa.py [size ...] [drive|classic] [game|extra|full|hub|rtg]"""
+  python3 tests/browser/padqa.py [size ...] [drive|classic] [moves|game|extra|full|hub|rtg]"""
 import sys
 from common import *
 SZ={'phone':(390,844),'duoC':(466,678),'duoR':(669,950),'duoRL':(950,669),'ipadP':(820,1180),'ipadL':(1180,820),'lt':(1440,860)}
@@ -319,7 +319,59 @@ async def extra(b,n,look):
     await P.press(X,60,900)
     if await pg.evaluate("Pad.root.className")==h:bad.append('halftime did not close')
     await c.close();return bad+errs
-MODES={'game':game,'extra':extra,'full':full,'hub':hub,'rtg':rtg}
+async def moves(b,n,look):
+    """practice field on the controller: slide, pump fake, go up for it, truck, hurdle, dive, then switch and hit on defense"""
+    c,pg,errs,P=await newpage(b,n,look,XB if n in('duoC','ipadL') else PS);bad=[];S="Field.state"
+    await pg.evaluate("()=>{App.pref.tips={air:1,airP:1,call:1,def:1,pocketP:1,runP:1,dctlP:1}}")
+    await pg.evaluate('__g.on()');await P.press(DN);await pg.wait_for_timeout(200)
+    if not await P.pick('#mPrac',bad,'Practice field',900):return bad+errs
+    R="!!document.querySelector('#call [data-p=iz]')&&Field.phase==='pre'"
+    async def run(p):
+        if not await wait(pg,R,9000):bad.append('no play sheet for '+p);return False
+        await pg.wait_for_timeout(420);await P.pick(f'#call [data-p="{p}"]',bad,p,250);await P.press(X,50,20);return True
+    async def live(js,ms=4000):
+        for i in range(ms//25):
+            if await pg.evaluate(js):return True
+            await pg.wait_for_timeout(25)
+        return False
+    async def did(btn,js,what):
+        await P.press(btn,45,30)
+        if not await pg.evaluate(js+"||Field.phase!=='live'"):bad.append(what+' did nothing')
+    if await pg.query_selector('[data-ps=set][aria-expanded=true]'):
+        if not await P.to('[data-pr=spot]'):bad.append('cannot reach the practice setup')
+    if await run('dagger'):
+        await live("Field.inPocket()&&Field.state.t>.45");x=await pg.evaluate(S+".qb.x");await P.stick(1,0);await pg.wait_for_timeout(260);y=await pg.evaluate(S+".qb.x");await P.stick(0,0)
+        if y-x<.5:bad.append(f'stick did not slide the quarterback {x:.1f} {y:.1f}')
+        await did(L1,S+".pumpN>0",'pump fake');await wait(pg,"Field.phase!=='live'",9000)
+    for i in range(4):
+        if not await run('verts'):break
+        await live("Field.inPocket()&&Field.state.t>1.1");await pg.evaluate("()=>{const s=Field.state,r=s.O.find(p=>p.pos==='WR1');if(Field.inPocket())Field.throwSpot(r.x,r.y+15,'touch')}")
+        if await pg.evaluate("Field.canGo()"):
+            await pg.wait_for_timeout(60)
+            if await pg.evaluate("(document.querySelector('#aGo')||{dataset:{}}).dataset.pb===undefined"):await pg.wait_for_timeout(120)
+            await did(X,S+".ball.goQ",'going up for it');break
+        await wait(pg,"Field.phase!=='live'",9000)
+    for b2,js,w in [(R2,".truckCd>0",'truck'),(TR,".hurdCd>0",'hurdle'),(L1,".dv",'dive')]:
+        await wait(pg,R,9000)
+        if not await run('iz'):break
+        await live("Field.state.carrier&&Math.hypot(Field.state.carrier.vx,Field.state.carrier.vy)>2.6")
+        if w=='truck':await pg.screenshot(path=f'{OUT}/pad_{n}_{look}_moves.png')
+        await did(b2,S+js,w)
+    await wait(pg,R,12000);await P.pick('[data-ps=d]',bad,'Defense',400);await P.pick('#aCtl',bad,'Play defense',400)
+    for i in range(8):
+        if not await wait(pg,"!!document.querySelector('#call [data-d=zone]')&&Field.phase==='pre'",9000):bad.append('no defense sheet');break
+        await pg.wait_for_timeout(450);await P.pick('#call [data-d="zone"]',bad,'Zone',60)
+        if not await live("Field.dMode()",1500):continue
+        a=await pg.evaluate("Field.state.ctl.pos");await P.press(O,45,20)
+        if await pg.evaluate("Field.phase!=='live'"):continue
+        if await pg.evaluate("Field.state.ctl.pos")==a:bad.append('switch did nothing')
+        await pg.screenshot(path=f'{OUT}/pad_{n}_{look}_def.png')
+        if await live("Field.dMode()==='run'",6000):
+            await P.press(X,45,20);r=await pg.evaluate("Field.state.ctl.lcd>0||Field.phase!=='live'||Field.ctlBlocked()||Field.state.ctl.stun>0")
+            if not r:bad.append('big hit did nothing')
+            break
+    await c.close();return bad+errs
+MODES={'moves':moves,'game':game,'extra':extra,'full':full,'hub':hub,'rtg':rtg}
 async def main():
     A=sys.argv[1:];S=[a for a in A if a in SZ] or list(SZ);K=[a for a in A if a in('drive','classic')] or ['drive','classic'];M=[a for a in A if a in MODES] or list(MODES);fail=0
     async with async_playwright() as p:

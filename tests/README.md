@@ -9,6 +9,7 @@ Run from the repo root:
 ### Balance harnesses (`tests/sim/`)
 - `node tests/sim/off5.js 1200 [path/to/field.js]` — an AI quarterback plays your offense on the real field code: completion %, INT %, sacks, yards per catch, runs. Compare against the numbers in HANDOFF.md.
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
+- `node tests/sim/moves.js [plays] [part of a name]` — what each skill move is worth in the hands of a test player (pocket, pump fake, going up, runner moves, controlled defender). DIFF=0..3.
 - `node tests/sim/ret.js 400` — kickoff and punt returns on the real field code (avg gain, TDs, blocks). `WALL=1` makes the returner follow the wall.
 - `node tests/sim/heis.js` — Heisman odds for a Road to Glory QB.  `aw.js` — rating vs stats and awards.  `hw.js` — Heisman winners over 12 seasons.  `sweep.js` — how many awards one school wins.
 - `node tests/sim/realstats.js 8` — per-game team stats, season leaders (top and 10th) and Heisman winners by position, to compare with real college football (numbers in HANDOFF.md).
@@ -34,6 +35,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `b1qa.py`, `b3qa.py`, `b4qa.py`, `rpqa.py`, `wdqa.py`, `tipqa.py`, `halfqa.py`, `bcqa.py` (TV banner, lower thirds, halftime/final linescore on 4 sizes), `offqa.py` (loads online, cuts the connection, reloads and plays offline), `feelqa.py` — game screens: grades, settings, pregame/moments, replay, watch-your-defense, tips + frame time, halftime, bullet/touch throws.
 - `saveqa.py [sizes]`: background saving (quick taps, leaving mid-save), the backup reminder, star and bar colors, roster tables, potential never below overall
 - `padqa.py [sizes] [drive|classic] [game|extra|full|hub|rtg]`: plays with a pretend controller and nothing else: menu, lists, names, a whole short game, kicks, returns, defense, halftime, Dynasty pages, the phone, Road to Glory; checks every button on each page can be reached. All sizes takes a while, so split it by size
+- `movesqa.py [sizes] [drive|classic] [off|def|back]`: practice field, pocket arrows with two fingers, pump fake, going up for a deep ball, runner moves, the slide, playing defense, tired backs; buttons must fit, not overlap and be big enough
 - `famqa.py [sizes]`: the defense remembers repeated plays and the card warns you; no blank boxes in the play sheet; the menu fills the page
 - `node tests/sim/plays.js [plays]`: yards, interceptions and big gains for every play (DIFF=0..3 level, ROT=slants REP=1 to call one play over and over)
 - `rtgaudit.py top 4` / `rtgaudit.py low 3` — a whole 4-year career with every screen's text printed (content audit). `dynaudit.py lsu light` — the same for dynasty. `textdump.py` — menu, How to Play, settings, exhibition and season text.

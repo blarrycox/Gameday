@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 22, 2026 — v0.15.0 (controller support for the whole game). Before that, v0.14.0 (powerhouses stay strong, balanced plays, fewer interceptions, a defense that learns, cleaner layout).
+Last updated: Dec 22, 2026 — v0.16.0 (moving in the pocket, going up for the ball, playing defense, more runner moves, tired backs, practice field). Before that, v0.15.0 (controller support for the whole game), v0.14.0 (powerhouses stay strong, balanced plays, fewer interceptions, a defense that learns, cleaner layout).
 
 ---
 
@@ -557,6 +557,17 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
 - **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
 - Changelog:
+  - 0.16.0 (Dec 22): **More to do during a play** (owner: "Do 1-4 and 5" from the ideas list: pocket, going up for the ball, defense, runner moves, practice field. Ideas 6 weekly game plan and 7 quick challenges were not picked).
+    - **Pocket** (field.js `pocket(x)`, `movePocket`, `pocketV`): hold the on-screen arrows (`#aL`, `#aR`), the arrow keys or the left stick. A short slide keeps his feet set; past .4s he rolls out. `onMove` makes throws on the run less accurate (worse back across his body), rushers chase where he was a moment ago, and `spyOn` sends a linebacker after about half a second of moving. Pushing up at the line of scrimmage scrambles.
+    - **Pump fake** (`pump`, P / L1): defenders within 11 yards of the likely target freeze; best the first time on a play, and `pumpH` makes the defense wise to it if you do it every snap.
+    - **Go up for it** (`goUp`, `canGo`, `GO_T`): throws in the air .6s+ get a closing ring; perfect/good/early/late sets `ball.goQ`, which scales the drop and pick odds in `flight`. Not pressing = exactly the old odds.
+    - **Runner:** `truck` (weight against weight, one man), `hurdle` (one man right in front, triple fumble risk if caught), `dive` (ends the play; reaches the pylon). A quarterback **slides** (`res.slide`) and can't be hit. CPU backs truck or hurdle now and then.
+    - **Tired backs** (app.js `EN`, `backNow`, `tire`): each carry costs 10–14%, each play off gives 3.5% back, a new drive 20%. The backup comes in under 42% and the starter returns over 72%; the **Back** button after picking a run swaps them for the drive. Carries are credited to the man who had it (`p.rk`, `carrierPos:'RB2'`). Works for both teams. Lives on `E.g.en`, not in saves. Simmed plays are unchanged.
+    - **Defense** (`ctlDrive`, `switchD`, `bigHit`, `rushMove`, `playBall`, `dMode`): a **Play defense / Just watch** button before their snap, tap any defender to be him, Switch, Hit (a miss costs .75s; can jar it loose; if a blocker has you it's a rush move instead), Swat and Pick it. The CPU quarterback sees you coming (`st.pressT`), and a spare lineman picks up your own blitz (`pickUp`). Still off until asked for.
+    - **Practice field** (app.js `startPractice`, `pracNext`, `pracDress`; menu button `#mPrac`): `cur.prac` games skip the clock, score, stats and saves. Setup: their formation and coverage (`info.dform`, `info.pcov`), spot, level, team, offense or defense (`info.want` = run/pass).
+    - **Two thumbs:** `pid` remembers which finger is aiming or steering, so other buttons work at the same time; in-play buttons act on touch-down (`onTap`) because iPhones may not send a click for a second finger.
+    - Numbers on All-American (`tests/sim/moves.js`, test player): slide about even with standing still, waiting too long on the move 9.8 yards a pass vs 11.0, pump fake +2 (fades), deep balls 12.0 → 14.2 with human timing and 10.8 if always early; runs 5.6 with no moves, juke 6.3, truck 6.6, stiff 6.8, hurdle 7.3 with 5% fumbles, dive 6.2; a perfect edge rusher gets a sack on 16% of snaps, a blitzing linebacker 9%. Ignoring all of it plays like 0.15.0 (plays.js: 68% complete, 4.3% picked, runs 5.1).
+    - Tests: `tests/browser/movesqa.py`, `padqa.py moves`, `tests/sim/moves.js`.
   - 0.15.0 (Dec 22): **Controller support for the whole game** (owner: "Add controller support for the whole game").
     - **pad.js** reads the controller once a frame. Outside a play it is a "highlight and press" layer over the normal page: `topRoot()` finds what's on top (list, dialog, ticket, text thread, tip, screen), `best()` picks the next button in a direction, `first()` picks where to start (Hike after a play is picked, your last play on the sheet). New buttons work by themselves; nothing has to be registered.
     - **Pages redraw constantly**, so the highlight is remembered by the button's id/data (`sigOf`) and found again after each redraw. After a play ends, X is ignored for 0.45 s so mashing Juke can't call a play.
@@ -684,7 +695,8 @@ All in field.js (on-field play only; the sim engine, saves and stats are untouch
 - The TV camera costs about 1.5x the drawing time of top-down in the headless test browser; not yet checked on a real older phone.
 - Google sign-in for synced saves has not been tried on a real device.
 - Ratings, players and coverage behavior are simplified and made up.
-- You play offense. On defense you call the play; optionally you can steer one defender (Settings: Control a defender, off by default).
+- You play offense. On defense you call the play, and **Play defense** (off until you tap it) lets you be any defender: move, switch, hit, swat, pick, beat a block.
+- The 0.16.0 moves were tuned with test players, never a person: how hard the timing feels on a real phone is a guess (`goUp` windows, `HURD`, `lunge`).
 - Saves exist (8 slots, compressed). Signed in with Google, they sync between devices through Firebase; signed out, they stay in that browser.
 - Dynasty has injuries (named, rush-back, injury-prone players), coordinators (three ratings, a style, contracts and a staff budget), player morale (all season, chemistry, transfer requests) and scouting (trips, hidden gems and busts). No NIL (the owner doesn't want it). Morale and coordinators only exist for your team; other programs don't have them.
 - Phone landscape works, but the field is small. Portrait is the intended phone experience.

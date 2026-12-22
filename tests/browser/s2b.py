@@ -10,7 +10,7 @@ async def main():
     pg=await b.new_page(viewport={'width':VW[0],'height':VW[1]},device_scale_factor=2,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,tips:{call:1,pocket:1,run:1,def:1,kick:1}}))");await pg.reload();await pg.wait_for_timeout(1000)
+    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({wd:false,tips:{air:1,call:1,pocket:1,run:1,def:1,kick:1}}))");await pg.reload();await pg.wait_for_timeout(1000)
     await pg.click('#mRtg');await pg.wait_for_timeout(300)
     await pg.fill('#rName','Blaise Cox');await pg.click('#rStar [data-v="5"]');await pg.click('#rNext');await pg.wait_for_timeout(300)
     await pg.click('#rNext');await pg.wait_for_timeout(800)
