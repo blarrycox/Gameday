@@ -19,6 +19,8 @@ Setup once: `pip install playwright && python -m playwright install chromium`
 Then start a server from the repo root: `python3 -m http.server 8765` and run, for example:
 - `python3 tests/browser/devqa.py` — every screen size (phone, iPhone Duo folded/open, iPad, laptop, phone landscape): menu, call sheet, live play, hub.
 - `driveqa.py [sizes]` — The Drive look: field home, tickets (flip, pull to tear, starts the game), stubs, postseason field, switching to Classic and back, every hub page fits.
+- `phoneqa.py [sizes]` — Coach's Phone: texts arrive once, replies do the real thing, unread counts, a full season and the next one, off in Season mode and Classic.
+- `lookqa.py [sizes]` — the new look outside the season screens: menu, settings, new dynasty, exhibition ticket (all school names fit, pull to tear), call sheets, box score, final. Fails on cut-off words, faint text and sideways scroll, and checks Classic. About a minute per size; give each size its own run at the same time.
 - `progqa.py [sizes]` — rivalry trophies (holder, streak, series), Program history page, team storylines and the rivalry/pregame-show lines in the pregame card.
 - `trickqa.py [rounds]` — trick plays (flea flicker, HB pass, hook and lateral, reverse): ball path and result on real snaps; the HB pass must credit the RB's passing line.
 - `seatqa.py [sizes]` — coach career: the Your seat card (job security trend, contract, Coach of the Year race, schools watching you) and signing a contract extension.

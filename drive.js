@@ -103,7 +103,7 @@ function stubs(){
 /* ---------- the ticket ---------- */
 const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const ctr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-const accent=(id,bg)=>{for(const c of Field.colors(id))if(/^#[0-9a-f]{6}$/i.test(c)&&ctr(c,bg)>=3.2)return c;return '#ffffff'};
+const accent=(id,bg)=>{for(const c of Field.colors(id))if(/^#[0-9a-f]{6}$/i.test(c)&&ctr(c,bg)>=3.2&&(ctr(c,'#000000')>ctr(bg,'#000000')||ctr('#ffffff',bg)<3))return c;return '#ffffff'};
 let el=null,back=null;
 function close(){if(!el)return;el.remove();el=null;document.removeEventListener('keydown',key);if(back&&back.isConnected)back.focus()}
 function key(e){if(e.key==='Escape')close();else if(e.key==='Tab'&&el){const B=[...el.querySelectorAll('button')].filter(b=>b.offsetParent),i=B.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();B.at(-1).focus()}else if(!e.shiftKey&&i===B.length-1){e.preventDefault();B[0].focus()}}}
@@ -156,5 +156,5 @@ document.getElementById('hBody').addEventListener('click',e=>{if(!on())return;
  if(e.target.closest('[data-reg]')){openReg=!openReg;return Hub.render()}
  if(e.target.closest('[data-todo]')){const c=document.querySelector('#hBody .todoc');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}});
 addEventListener('resize',()=>{const f=document.querySelector('#hBody .dvf');if(f)fit(f);if(el)fit(el)});
-return {on,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
+return {on,accent,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
 })();

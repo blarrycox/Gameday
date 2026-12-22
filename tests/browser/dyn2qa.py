@@ -19,7 +19,8 @@ async def run(b,name,w,h):
     await pg.add_init_script("setInterval(()=>document.querySelectorAll('.moment').forEach(e=>e.remove()),50)")
     errs=[];bad=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.on('response',lambda r:bad.append(r.url) if r.status>=400 and 'localhost' in r.url else None)
-    await pg.goto(BASE+'/index.html');await pg.evaluate('localStorage.clear()');await pg.reload();await pg.wait_for_timeout(800)
+    await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({look:'classic'}))")  # the old to-do list; phoneqa covers the texts
+    await pg.reload();await pg.wait_for_timeout(800)
     await pg.click('#mDyn');await pg.wait_for_timeout(300);await pg.fill('#nCoach','Test Coach')
     await pg.click('#nStart [data-v="pick"]');await pg.select_option('#nSel','lsu')
     await click(pg,'#nMan [data-v="deep"]');await pg.click('#nGo');await pg.wait_for_timeout(500)

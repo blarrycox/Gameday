@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.10.0';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.11.0';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -12,8 +12,13 @@ let timer=null,chosen=null,watchFast=false,dWait=null;/* dWait: the other team's
 const PREF=Object.assign({look:'drive',cam:'3d',pr:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
+/* the new look (tickets, call sheet, painted field) or the classic TV look: one class on the page turns every style on or off */
+const newLook=()=>PREF.look!=='classic';
+function paintLook(){document.body.classList.toggle('lkd',newLook());try{F.letters(newLook())}catch(e){}}
+paintLook();
+
 /* ---------- screens ---------- */
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;cfg.screen=id;try{SFX.ambient(id==='game')}catch(e){}}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;if(cfg.screen!==id)scrollTo(0,0);cfg.screen=id;if(id==='menu'&&newLook()&&window.Drive)try{paintSetup()}catch(e){}try{SFX.ambient(id==='game')}catch(e){}}
 document.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.to)));
 $('mEx').addEventListener('click',()=>{show('setup');paintSetup()});
 
@@ -36,7 +41,30 @@ function paintSetup(){
  $('tapeRows').innerHTML=row('Offense',A.o,H.o)+row('Defense',A.d,H.d)+row('Overall',Math.round((A.o+A.d)/2),Math.round((H.o+H.d)/2));
  seg('segSide',cfg.side);seg('segQ',cfg.qlen);seg('segD',cfg.diff);
  $('start').disabled=cfg.a===cfg.h;$('start').textContent=cfg.a===cfg.h?'Pick two different teams':'Kick off';
+ if(newLook())tickets(A,H,rv);
 }
+/* the new look's front page and exhibition ticket: each mode shows the save you'd go back to */
+const MODE_T={mSeason:['season','#14418b'],mDyn:['dynasty','#7a1f2b'],mRtg:['rtg','#8a4708']};
+/* how wide a school's name is in the ticket lettering, so it can be sized to fit its line */
+const nameW=n=>{const c=nameW.c=nameW.c||document.createElement('canvas').getContext('2d');c.font='100px Shrikhand, serif';return (c.measureText(n).width/100).toFixed(2)};
+function tickets(A,H,rv){
+ if(!window.Drive||!window.Store)return; /* first paint happens before every file is in; it runs again once they are */
+ for(const [id,[m,c]] of Object.entries(MODE_T)){const b=$(id),d=b.querySelector('.t span');if(!d.dataset.d)d.dataset.d=d.textContent;let k=null,x=null;try{k=Store.latest(m);x=k&&Store.list().find(q=>q.k===k)}catch(e){}
+  const lb=x&&x.label?String(x.label).replace(/^(Dynasty|Road to Glory) · /,'').replace(/(\d)-(\d+)$/,'$1\u2011$2'):'',t=lb&&FBS.teams.find(q=>lb.split(' · ').includes(q.n));
+  b.style.setProperty('--mc',t?t.c:c);d.textContent=lb||d.dataset.d;const g=b.querySelector('.go');if(!g.dataset.d)g.dataset.d=g.firstChild.textContent;g.firstChild.textContent=lb?'Continue':g.dataset.d;g.classList.toggle('ct',!!lb);
+  let h=b.querySelector('.mhx');if(!h){h=document.createElement('i');h.className='mhx';h.setAttribute('aria-hidden','true');b.querySelector('.t').appendChild(h)}h.innerHTML=t?F.helmet(t.id,1,'mhs'):''}
+ const e=$('mEx');e.style.setProperty('--mc',H.c);const d=e.querySelector('.t span');d.textContent=`${A.n} at ${H.n}${rv?`. ${rv.n}.`:''} Or pick any two teams.`;
+ const s=$('setup');s.style.setProperty('--ac',Drive.accent(A.id,H.c));s.style.setProperty('--ho',Drive.accent(H.id,H.c));
+ for(const [q,t] of [['selA',A],['selH',H]])$(q).style.setProperty('--wd',nameW(t.n));
+ let m=$('sHelm');if(!m){m=document.createElement('div');m.id='sHelm';m.setAttribute('aria-hidden','true');s.querySelector('.mu').appendChild(m)}m.innerHTML=F.helmet(A.id,1,'thm')+F.helmet(H.id,-1,'thm');
+ $('start').innerHTML=cfg.a===cfg.h?'<span><b>Pick two different teams</b></span>':'<span><b>Tear to play</b><small>Pull this end down, or tap it</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg>'}
+addEventListener('DOMContentLoaded',()=>{if(newLook())paintSetup();if(document.fonts&&document.fonts.load)document.fonts.load('40px Shrikhand').then(()=>{if(newLook())paintSetup()}).catch(()=>{});Store.onChange(()=>{if(newLook()&&!$('menu').hidden)paintSetup()})});
+/* pulling the exhibition stub down starts the game too (a plain tap works as always) */
+{let y0=null,dy=0;const b=$('start'),set=d=>{b.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
+ b.addEventListener('pointerdown',e=>{if(!newLook()||b.disabled)return;y0=e.clientY;dy=0;try{b.setPointerCapture(e.pointerId)}catch(x){}});
+ b.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,Math.min(170,e.clientY-y0));set(dy)});
+ const up=()=>{y0=null;set(0)};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+ b.addEventListener('click',e=>{if(dy>6&&dy<60){e.stopImmediatePropagation();e.preventDefault()}else if(dy>=60)try{SFX.whoosh&&SFX.whoosh(1)}catch(x){}dy=0})}
 function seg(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',String(+b.dataset.v===v))}
 let exL=null;
 function exWorld(){if(window.Hub&&Hub.L&&Hub.L.ros)return Hub.L;return exL||(exL=Season.newLeague({mode:'season',follow:'lsu'}))}
@@ -277,7 +305,7 @@ function pick(pl,rd){
  if(coachDrive&&coachDrive===E.g.drive){chosen=null;F.setPlay({k:'none'});E.coachPlay(pl);F.clear();return next()}
  coachDrive=null;
  chosen=pl;F.setPlay(pl);$('side').scrollTop=0;
- $('call').innerHTML=`<div class="sel"><h2>${esc(pl.n)}</h2><button id="chg">Audible</button><p>${esc(pl.tip)}. Coverage look: ${esc(rd.shellTxt.toLowerCase())}. Don't like the look? Audible to another play.</p></div>`+preSnap(pl);
+ $('call').innerHTML=`<div class="sel"><h2>${esc(pl.n)}</h2><button id="chg">Audible</button><p>${esc(pl.tip)}. Coverage look: ${esc(rd.shellTxt[0].toLowerCase()+rd.shellTxt.slice(1))}. Don't like the look? Audible to another play.</p></div>`+preSnap(pl);
  $('chg').onclick=()=>{chosen=null;F.setPlay({k:'none'});callSheet(rd)};bindPre(pl,rd);
  /* coach mode: let your players run it while you call it */
  acts(`<button class="go" id="aSnap">Hike</button><button id="aCoach">Sim the snap</button><button id="aDrive">Coach this drive</button>`+toBtn());
@@ -483,7 +511,7 @@ function final(){
   <div class="fh2">Final${g.ot?' · '+qName(0,g.ot):''}</div>
   <div class="fsc">${[A,H].map((t,i)=>`<div class="ft${i?' r':''}${t===w?' w':''}"><b>${esc(t.t.ab)}</b><span>${esc(t.t.m)}</span><em>${t.pts}</em></div>`).join('')}</div>
   <div class="flsc">${lineScore(g,g.ot?5:4)}</div><div class="fline">${esc(head)}${g.ot&&!you?' in overtime':''}</div>${rtgLine(g)}
-  ${pg?`<div class="potg"><div class="sh">Player of the game<span>${esc(pg.t.ab)}</span></div><div class="pg"><b>${pg.num!==''?'#'+pg.num+' ':''}${esc(pg.name)}</b><span>${esc(pg.pos)} · ${esc(pg.t.n)}</span><p>${esc(pg.line)}</p></div></div>`:''}
+  ${pg?`<div class="potg"><div class="sh">Player of the game<span>${esc(pg.t.ab)}</span></div><div class="pg"><b>${pg.num!==''?'#'+pg.num+' ':''}${esc(pg.name)}</b><span>${pg.pos?esc(pg.pos)+' · ':''}${esc(pg.t.n)}</span><p>${esc(pg.line)}</p></div></div>`:''}
   ${leaders(g)}<div class="fbtn">${cur&&cur.season?`<button class="go" id="again">${cur.season.label||'Back to season'}</button><button id="toMenu">Replay game</button>`:`<button class="go" id="again">Play again</button><button id="toMenu">Menu</button>`}</div></div>`;
  $('stage').appendChild(d);
  if(cur&&cur.season){const sn=cur.season,G=E.g;$('again').onclick=()=>{d.remove();sn.done(G)};$('toMenu').onclick=()=>{d.remove();sn.replay()}}
@@ -506,7 +534,7 @@ async function offlineStatus(){const el=$('offl');if(!el)return;
   el.textContent=!core?'Offline play: open Gameday once with internet to save it on this device':n<tot?`Offline play: saving announcer clips… ${n} of ${tot}`:'Offline play: ready. The game and announcer are saved on this device'}catch(e){el.textContent=''}}
 function paintSet(){offlineStatus();const row=(t,sub,k,opts)=>`<div class="setr"><div><b>${t}</b><small>${sub}</small></div><div class="seg2">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(k==='snd'?String(SFX.on)===String(v):k==='voice'?String(SFX.voice)===String(v):String(PREF[k])===String(v))}">${l}</button>`).join('')}</div></div>`;
  document.getElementById('setList').innerHTML=
-  row('Season look','The Drive: your season as a field, with a ticket for every game. Classic: the original cards','look',[['drive','The Drive'],['classic','Classic']])+
+  row('Game look','The Drive: tickets, a call sheet, your season as a field and texts from your staff. Classic: the original TV look','look',[['drive','The Drive'],['classic','Classic']])+
   row('Sound','Crowd, hits and whistles','snd',[[true,'On'],[false,'Off']])+
   row('Voices','Play-by-play and the stadium announcer (needs Sound on)','voice',[[true,'On'],[false,'Off']])+
   (()=>{const L=SFX.voiceList(),rec=SFX.vmode==='rec',cur=rec?'':SFX.vname;return `<div class="setr"><div><b>Announcer voice</b><small>${rec?'Broadcast is a recorded announcer, the same on every device. Or pick one of your device\'s own voices.':L.some(v=>v.good)?'Voices marked ★ are the natural-sounding ones.':'Your device only has basic voices. On iPhone, add a better one in Settings → Accessibility → Spoken Content → Voices → English (pick an "Enhanced" or "Premium" voice), then choose it here.'}</small></div><div><select id="vSel" class="vsel"><option value="@rec"${rec?' selected':''}>★ Broadcast (recorded)</option>${L.slice(0,40).map(v=>`<option value="${v.n.replace(/"/g,'&quot;')}"${v.n===cur?' selected':''}>${v.good?'★ ':''}${v.n.replace(/^Microsoft /,'').replace(/ - English.*$/,'').replace(/</g,'&lt;')}</option>`).join('')}</select></div></div>`})()+
@@ -540,7 +568,7 @@ function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};P
 /* kickoff slot for a matchup: also printed on the ticket (drive.js) */
 function kickH(a,h,seed){return [...(a+h+(seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7)}
 function kick(a,h,seed){const n=kickH(a,h,seed);return World.rivalry(a,h)||n%3===0?'night':n%3===1?'noon':'late'}
-window.App={kick,pref:PREF,setLook(v){PREF.look=v;savePref();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
+window.App={kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
