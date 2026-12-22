@@ -69,7 +69,7 @@ function moments(){if(!L||!L.s)return;const s=L.s,me=L.follow,t=T(me),y=L.year;
  if(isDyn()&&L.off&&L.off.step==='signing'){const cl=(L.off.signedIn||[]).slice().sort((a,b)=>(b.st||0)-(a.st||0)||b.o-a.o),top=cl[0],d=(L.off.devRep||[])[0];
   moment('sd'+y,t.c,'Signing day',`${esc(t.n)} · Class of ${y+1}`,[`${cl.length} new players.`,top?`Headliner: ${esc(D.nm(top))}, ${top.tr?'transfer':(top.st||2)+'-star'} ${top.g}, ${top.o} ovr.`:'',d&&d.to-d.from>=4?`Biggest offseason jump: ${esc(d.nm)} (${d.g}), ${d.from} to ${d.to}.`:''].filter(Boolean))}}
 function render(){
- if(!L)return;const drv=window.Drive&&Drive.on();document.body.classList.toggle('lkd',!!drv);if(drv)try{Drive.sync()}catch(e){console.error(e)}
+ if(!L)return;const drv=window.Drive&&Drive.on();document.body.classList.toggle('lkd',!!drv);if(drv)try{Drive.sync();if(window.Phone)Phone.sync()}catch(e){console.error(e)}
  setTimeout(moments,350);const s=L.s,t=T(L.follow);if(isDyn()&&man()==='light'&&L.rc){L.rc.auto=true;L.staffAuto=true}
  $('hub').style.setProperty('--ch',t.c);
  $('hTeam').innerHTML=`${hchip(L.follow)}<span><b>${esc(t.n)}</b><small>${recTxt(L.follow)}${S.rankOf(L,L.follow)?` · No. ${S.rankOf(L,L.follow)}`:''} · ${esc(F.confs[t.conf].n)}</small></span>${pips(S.stars(S.prestige(L,L.follow)))}`;
@@ -129,9 +129,10 @@ function week(){
  const chk=Store.list().find(x=>x.k==='check'&&x.at);
  const nextBtn=mg?'':`<button class="next" id="hNext">${nextLabel()}</button>`;
  if(window.Drive&&Drive.on()){const todo=isDyn()?todoCard(mg,played):'',n=Math.max(0,(todo.match(/class="todo(?: tall)?"/g)||[]).length-(mg||(!played&&s.phase!=='reg')?1:0));
-  return `<div class="wk dvwk">${Drive.field({todo:n,next:nextLabel()})}
+  const ph=window.Phone&&Phone.on()?Phone.card(manSeg()):'',un=ph?Phone.unread():0;
+  return `<div class="wk dvwk">${Drive.field({todo:ph?un:n,texts:!!ph,next:nextLabel()})}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
-  ${L.rtg?rtgCard()+watchCard():''}${todo.replace('class="sheet"','class="sheet todoc"')}${isDyn()?seatCard()+injCard():''}
+  ${L.rtg?rtgCard()+watchCard():''}${ph||todo.replace('class="sheet"','class="sheet todoc"')}${isDyn()?seatCard()+injCard():''}
   ${s.vote&&s.phase!=='done'?awardsBlock(1):''}${seasonCard()}${starsCard()}${topStories()}
   <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?`<details class="moreg"><summary>${big.length-8} more</summary>${big.slice(8).map(g=>gameRow(g)).join('')}</details>`:''}</div>
   <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button><button class="ghost" data-act="look" data-v="classic">Use the classic look</button></div></div>`}
@@ -177,8 +178,12 @@ function todoCard(mg,played){
   if(!ask.done&&p)it.push(`<div class="todo tall"><span class="ck" aria-hidden="true"></span><div><b>${esc(ask.nm)} (${ask.g}) wants to transfer</b><small>${p.o} ovr backup, unhappy with his playing time. Promise him snaps and start him in half the games left, or let him go now. Ignore him and he's likely gone after the season.</small></div><div class="act2"><button class="sbtn go" data-act="ask" data-v="promise">Promise snaps</button><button class="sbtn x" data-act="ask" data-v="go">Let him go</button></div></div>`);
   else if(ask.done)it.push(row(true,`${esc(ask.nm)} asked to transfer`,{promise:'You promised him playing time. Start him in half the games left.',gone:'He left the team.',staff:'Your staff talked him into staying.',ignored:'You never answered. He stayed, unhappy.'}[ask.done]||''))}
  it.push(row(!!played||(!mg&&s.phase==='reg'),mg?`Play or sim your game`:played?'Game played':'No game this week',mg?`${S.rankOf(L,mg.a===L.follow?mg.h:mg.a)?'Ranked opponent. ':''}${esc(T(mg.a===L.follow?mg.h:mg.a).n)} is ${recTxt(mg.a===L.follow?mg.h:mg.a)}`:''));
- const seg=`<div class="manseg">${Object.entries(MAN).map(([k,v])=>`<button data-act="man" data-v="${k}" aria-pressed="${m===k}">${v[0]}</button>`).join('')}</div>`;
+ const seg=manSeg(1);
  return `<div class="sheet"><div class="sh y">To do this week</div>${it.join('')}<div class="pad"><small>Nothing on this list is required. Move on to the next week whenever you're ready.</small></div><div class="pad mfoot2"><small>You run:</small>${seg}</div></div>`;
+}
+/* how much of the program you run yourself */
+function manSeg(bare){const m=man(),seg=`<div class="manseg">${Object.entries(MAN).map(([k,v])=>`<button data-act="man" data-v="${k}" aria-pressed="${m===k}">${v[0]}</button>`).join('')}</div>`;
+ return bare?seg:`<div class="pad mfoot2"><small>You run:</small>${seg}</div>`
 }
 /* pregame: what kind of game this is, what's riding on it, and three keys */
 function pregame(mg,raw){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.h===me&&!mg.neutral,r=s.rec[me],ro=s.rec[op],rkM=S.rankOf(L,me),rkO=S.rankOf(L,op),tO=T(op),tM=T(me);
@@ -978,5 +983,5 @@ function ceremony(h){const r=L.rtg,y=L.s.year;L.seen['rhc'+y]=1;L.seen['rh'+y]=1
   if(me){el.insertAdjacentHTML('beforeend',Array.from({length:40},(_,i)=>`<i style="left:${Math.random()*100}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;background:${i%2?'#c9a227':'#fff'}"></i>`).join(''));try{SFX.roar&&SFX.roar(1.8)}catch(e){}}
   b.textContent='Continue';b.onclick=()=>{el.remove();render()}}}
 
-window.Hub={render,openHub,pregame,playMine,step(){step(false)},go(t){tab=t;render()},get L(){return L}};
+window.Hub={act:(a,d)=>dAct(a,{dataset:d||{}}),render,openHub,pregame,playMine,step(){step(false)},go(t){tab=t;render()},get L(){return L}};
 }

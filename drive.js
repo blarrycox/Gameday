@@ -33,14 +33,14 @@ function band(L,lab,mg,played,o){
  if(mg){const op=opp(L,mg),r=rankAt(L,op,mg.wk),bench=L.rtg&&!L.rtg.done&&!S.rtgStarts(L);
   body=`<div class="dvw">${mg.name&&mg.type!=='reg'?esc(mg.name):mg.riv?esc(mg.riv):`${time(L,mg)}, ${mg.neutral?'neutral site':mg.h===me?'at home':'on the road'}`}</div>
    <b class="dvo" data-fit="26">${side(L,mg)}${esc(T(op).n)}</b><div class="dvw">${r?`No. ${r}, `:''}${rec(L,op)}${mg.wx&&mg.wx!=='clear'?`. ${esc(CFB.WX[mg.wx].n)} expected`:''}</div>
-   ${bench?"<div class=\"fw\">You're QB2. You go in if the starter gets hurt or it's a blowout.</div>":''}
+   ${bench?"<div class=\"dvw\">You're QB2. You go in if the starter gets hurt or it's a blowout.</div>":''}
    <div class="dvb"><button class="go" id="hPlay">${bench?'Suit up':'Play'}</button><button id="hSim">Sim</button></div>`}
  else if(played){const x=score(L,played),w=x.us>x.them;
   body=`<div class="dvw">Final${played.ot?', overtime':''}</div><b class="dvo" data-fit="26">${w?'Won':'Lost'} ${x.us}-${x.them}</b><div class="dvw">${side(L,played)}${esc(T(opp(L,played)).n)}</div>
    <div class="dvb"><button class="go" id="hNext">${o.next}</button><button data-tk="${played.id}">Stub</button></div>`}
  else body=`<div class="dvw">${s.phase==='reg'?'Rest up and get healthy':esc(o.none||'You have no game this round')}</div><b class="dvo" data-fit="26">${s.phase==='reg'?'Off week':esc(o.head||'No game')}</b><div class="dvb"><button class="go" id="hNext">${o.next}</button></div>`;
  return `<div class="dvr dvcur" id="fNow"><span class="dvn">${lab}</span><span class="dvl dvcur"><span class="dvme">${Field.helmet(me,1,'dvhm')}</span></span>
-  <div class="dvc">${body}${todo?`<button class="dvtd" data-todo="1">${todo} thing${todo>1?'s':''} to do this week</button>`:''}</div>${g?`<span class="dvoh">${Field.helmet(opp(L,g),-1,'dvhm')}</span>`:''}</div>`;
+  <div class="dvc">${body}${todo?`<button class="dvtd" data-todo="1">${o.texts?`${todo} new text${todo>1?'s':''}`:`${todo} thing${todo>1?'s':''} to do this week`}</button>`:''}</div>${g?`<span class="dvoh">${Field.helmet(opp(L,g),-1,'dvhm')}</span>`:''}</div>`;
 }
 function weeks(L,upto,o){const s=L.s,out=[];
  for(let w=s.regWeeks;w>=1;w--){const g=s.games.find(x=>x.wk===w&&x.type==='reg'&&mine(L,x));
