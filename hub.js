@@ -479,6 +479,10 @@ function offseason(){
  return bar+({awards:oAwards,carousel:oCarousel,staff:oStaff,retain:oRetain,portal:oPortal,signing:oSigning,draft:oDraft}[step]||oAwards)();
 }
 /* Heisman ceremony (finalists, then open the envelope) and the other season awards; Season and Dynasty */
+/* the new look (tickets) is on */
+const nl=()=>!!(window.Drive&&Drive.on());
+/* a small ticket: award winners, draft picks */
+const tstub=(tid,top,name,line,i,me)=>`<div class="stb${me?' sp':''}" style="--c:${T(tid).c};--r:${((i*37)%5-2)*.3}deg"><span>${esc(top)}</span><b>${esc(name)}</b><em>${esc(line)}</em></div>`;
 function awardsBlock(heisOnly){
  const s=L.s,aw=s.awards||[],hz=aw.find(a=>a.k==='heisman'),me=L.follow,open=!!s.heis;
  const fin=hz&&hz.fin?hz.fin.filter(Boolean):[];
@@ -487,6 +491,7 @@ function awardsBlock(heisOnly){
   ${open?'':'<button class="env" data-act="heis">Open the envelope</button>'}</div>`:'';
  if(heisOnly)return heis;
  const others=aw.filter(a=>a.k!=='heisman'&&a.win);
+ if(nl())return `${heis}<section class="stbs awds"><h2>Season awards</h2><div>${others.map((a,i)=>tstub(a.win.tid,a.n,a.win.nm,T(a.win.tid).n+(a.win.line?`, ${a.win.line}`:''),i,a.win.tid===me)).join('')}</div></section>`;
  return `${heis}<div class="sheet"><div class="sh">Season awards</div>${others.map(a=>`<div class="offer${a.win.tid===me?' me':''}">${chip(a.win.tid)}<div><b>${esc(a.win.nm)}</b><small>${esc(a.n)}${a.win.line?' · '+esc(a.win.line):''}</small></div></div>`).join('')}</div>`;
 }
 function oAwards(){
@@ -552,6 +557,9 @@ function oSigning(){
 function staffDid(){const o=L.off,h=o.autoHire||[],pt=(o.portal||[]).filter(e=>e.done==='yes'),ak=(o.asks||[]).filter(a=>a.done);if(!h.length&&!pt.length&&!ak.length)return '';
  return `<div class="sheet"><div class="sh">Your staff handled</div>${h.map(x=>`<div class="news"><b>${esc(x.n)}</b><span>hired as ${x.k==='oc'?'offensive':'defensive'} coordinator (level ${x.lvl}/5)</span></div>`).join('')}${ak.map(a=>`<div class="news"><b>${esc(a.n)}</b><span>${a.done==='kept'?(a.kind==='bid'?`stayed: matched ${esc(T(a.from).n)}'s offer`:'re-signed')+` at ${$k(a.pay)} a year`:a.kind==='bid'?`left for ${esc(T(a.from).n)} (over your budget)`:'contract ran out, over your budget'}</span></div>`).join('')}${pt.map(e=>`<div class="news"><b>${esc(D.nm(e.p))}</b><span>${e.p.g} · ${e.p.o} ovr</span><span class="ok">Transferred in from ${esc(T(e.from).n)}</span></div>`).join('')}</div>`}
 function oDraft(){const o=L.off,nf=o.nfl||[],mine=nf.filter(p=>p.tid===L.follow);
+ if(nl())return `<div class="champ" style="--cc:${T(L.follow).c}"><span>${L.year} NFL Draft</span><b>${mine.length?`${mine.length} drafted`:'Draft night'}</b><small>${mine.length?`${esc(T(L.follow).n)} ${mine.length===1?'player':'players'} heading to the NFL`:'None of your players were drafted this year'}</small></div>
+ <div class="dcols"><div>${mine.length?`<section class="stbs awds"><h2>Your picks</h2><div>${mine.map((p,i)=>tstub(p.tid,`Round ${p.rd}, pick ${p.pk}`,p.nm,`${p.g}, ${p.nfl}`,i,p.rd===1)).join('')}</div></section>`:''}<button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
+ <div><section class="stbs awds"><h2>First round</h2><div>${nf.filter(p=>p.rd===1).map((p,i)=>tstub(p.tid,`Pick ${p.pk}, ${p.g}`,p.nm,`${T(p.tid).n} to ${p.nfl}`,i,p.tid===L.follow)).join('')}</div></section></div></div>`;
  return `<div class="dcols"><div><div class="sheet"><div class="sh y">Your players drafted<span>${mine.length}</span></div>${mine.map(p=>`<div class="news"><b>${esc(p.nm)}</b><span>${p.g}</span><span>Round ${p.rd}, pick ${p.pk} · ${esc(p.nfl)}</span></div>`).join('')||'<div class="pad note">None of your players were drafted this year.</div>'}</div>
  <button class="next" data-act="newyr">Start ${L.year+1} season</button></div>
  <div><div class="sheet"><div class="sh">First round</div>${nf.filter(p=>p.rd===1).map(p=>`<div class="pr${p.tid===L.follow?' me':''}"><i>${p.pk}</i>${chip(p.tid)}<b>${esc(p.nm)}</b><small>${p.g} · ${esc(p.nfl)}</small></div>`).join('')}</div></div></div>`}
@@ -960,6 +968,10 @@ function rtgDraft(){const r=L.rtg;if(r.done)return;const tr=r.trophies||[],c=car
  if(pick>257){r.pick={y:yr,pick:null};r.draft='Undrafted free agent'}
  else{const rd=Math.ceil(pick/32),tm=World.NFL[(hsh(r.name)+pick)%World.NFL.length];r.pick={y:yr,pick,rd,tm};r.draft=`${ORD(pick)} pick · ${tm}`;(r.trophies=r.trophies||[]).push({y:yr,k:'draft',n:`NFL Draft: round ${rd}, ${ORD(pick)} overall`,team:r.team})}}
 function draftNight(){const r=L.rtg;if(!r||!r.pick||L.seen&&L.seen['rtgdn'])return;L.seen=L.seen||{};L.seen['rtgdn']=1;Store.save('auto',L);const p=r.pick,t=T(r.team);
+ if(nl()){const rd=`Round ${p.rd}`,yr=`${p.y} NFL Draft`,ct=careerTot(r),cel=[['School',t.n],['Passing yards',(ct.py||0).toLocaleString()],['Touchdowns',(ct.ptd||0)+(ct.rtd||0)]],cells=`<div class="tkg">${cel.map(c=>`<div>${c[0]}<b>${esc(String(c[1]))}</b></div>`).join('')}</div>`,av=(a,b)=>`<div class="tkav">${avatar(r.av,a,b,r.num,150)}</div>`;
+  if(!p.pick)return Drive.stage({k:'draft',c:t.c,tl:yr,tr:t.n,head:`${av(t.c,t.c2||'#fff')}<div class="tkn"><b data-fit="30">Undrafted</b></div>`,body:`${cells}<p>Seven rounds, 257 picks, and your name wasn't called. You'll sign as a free agent and fight for a roster spot.</p>`,go:'Continue',then:()=>render()});
+  return Drive.stage({k:'draft',c:t.c,tl:yr,tr:rd,head:`<div class="tkn"><i>Pick</i><b class="big">${p.pick}</b><i>${esc(p.tm)}</i></div>`,body:`<p>The ${esc(p.tm)} are on the clock, and your phone is buzzing. It's an area code you don't know.</p>`,go:'Answer it',then:()=>{
+   Drive.stage({k:'draft',c:'#16233a',bg:t.c,gold:1,tl:yr,tr:`${rd}, pick ${p.pick}`,head:`${av('#1d2733','#e8e8e8')}<div class="tkn"><b data-fit="26">${esc(r.name)}</b></div>`,body:`<p>With the ${ORD(p.pick)} pick, the ${esc(p.tm)} select ${esc(r.name)}, quarterback, ${esc(t.n)}.</p>${cells}`,go:'Continue',bits:[t.c,'#ffd21f','#ffffff'],then:()=>render()});try{SFX.roar&&SFX.roar(1.6)}catch(e){}}})}
  const el=document.createElement('div');el.className='moment draft';el.style.setProperty('--mc',t.c);
  const face=(c1,c2)=>`<div class="mav">${avatar(r.av,c1,c2,r.num,150)}</div>`;
  if(!p.pick){el.innerHTML=`<div class="mbox"><small>${p.y} NFL Draft</small><b>Undrafted</b>${face(t.c,t.c2||'#fff')}<p>Seven rounds. 257 picks. Your name wasn't called.</p><p>You'll sign as an undrafted free agent and fight for a roster spot.</p><button>Continue</button></div>`;
@@ -973,6 +985,9 @@ function ceremony(h){const r=L.rtg,y=L.s.year;L.seen['rhc'+y]=1;L.seen['rh'+y]=1
  const fin=h.fin.filter(Boolean),win=fin[0],me=win.nm===r.name,place=fin.findIndex(f=>f.nm===r.name)+1;
  const face=(f,sz,extra)=>f.nm===r.name?avatar(r.av,T(f.tid).c,T(f.tid).c2||'#fff',r.num,sz,extra):avatar(avFor(f.nm),T(f.tid).c,T(f.tid).c2||'#fff',(hsh(f.nm)%19)+1,sz,extra);
  const order=fin.slice().sort((a,b)=>a.nm.localeCompare(b.nm));
+ if(nl()){const nm=`${y} Heisman Trophy`,wt=T(win.tid),li=(f,o)=>`<div class="tfn${f.nm===r.name?' me':''}">${face(f,58)}<b>${esc(f.nm)}</b><small>${esc(T(f.tid).n)} ${esc(f.pos)}</small><small>${esc(f.line)}</small>${o?`<em>${o}</em>`:''}</div>`;
+  Drive.stage({k:'cer',c:'#2a2008',gold:1,tl:nm,tr:'New York',head:`<div class="tkn"><b data-fit="34">The finalists</b></div>`,body:`<div class="tfs">${order.map(f=>li(f)).join('')}</div><p>And the ${nm} goes to...</p>`,go:'Open the envelope',then:()=>{
+   Drive.stage({k:'cer',c:wt.c,bg:'#2a2008',gold:1,tl:nm,tr:wt.n,head:`<div class="tkav">${face(win,150,me?TROPHY:undefined)}</div><div class="tkn"><b data-fit="26">${esc(win.nm)}</b></div>`,body:`<p>${me?'The best player in college football is you. Your name goes on the trophy forever.':`You finished ${ORD(place)} in the voting.`}</p><div class="tfs">${fin.slice(1).map((f,i)=>li(f,ORD(i+2))).join('')}</div>`,go:'Continue',bits:me?['#c9a227','#ffffff',wt.c]:null,then:()=>render()});if(me)try{SFX.roar&&SFX.roar(1.8)}catch(e){}}});try{SFX.roar&&SFX.roar(.5)}catch(e){}return}
  const el=document.createElement('div');el.className='moment cer';el.style.setProperty('--mc','#c9a227');
  el.innerHTML=`<div class="mbox"><small>${y} Heisman Trophy presentation · New York</small><b>The finalists</b>
   <div class="fins">${order.map(f=>`<div class="fn${f.nm===r.name?' me':''}" data-n="${esc(f.nm)}">${face(f,70)}<b>${esc(f.nm)}</b><small>${esc(T(f.tid).ab)} · ${esc(f.pos)}</small><small>${esc(f.line)}</small></div>`).join('')}</div>

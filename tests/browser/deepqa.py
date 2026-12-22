@@ -8,7 +8,7 @@ SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].s
 async def to_call(pg):
   for i in range(200):
     await pg.wait_for_timeout(150)
-    await pg.evaluate("document.querySelectorAll('.tip button,.moment button').forEach(b=>b.click())")
+    await pg.evaluate("document.querySelectorAll('.tip button,.tkz button,.moment button').forEach(b=>b.click())")
     if await pg.evaluate("!!document.getElementById('aDeep')"):await pg.click('#aDeep');continue
     if await pg.evaluate("!!document.getElementById('aXP')"):await pg.click('#aXP');continue
     if await pg.evaluate("CFB.userTurn()&&Field.phase==='pre'&&!!document.querySelector('#call button[data-p]')"):return True
@@ -19,7 +19,7 @@ async def to_call(pg):
   return False
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     for name,(w,h) in SIZES.items():
       pg=await b.new_page(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=w<1000)
       await fonts(pg)
@@ -50,7 +50,7 @@ async def main():
       got=False
       for i in range(300):
         await pg.wait_for_timeout(120)
-        await pg.evaluate("document.querySelectorAll('.tip button,.moment button').forEach(b=>b.click())")
+        await pg.evaluate("document.querySelectorAll('.tip button,.tkz button,.moment button').forEach(b=>b.click())")
         if await pg.evaluate("!!document.getElementById('aDeep')"):await pg.click('#aDeep');continue
         if await pg.evaluate("!!document.getElementById('aXP')"):await pg.click('#aXP');continue
         if await pg.evaluate("Field.isCpu()&&Field.phase==='live'&&Field.ctlOn()"):got=True;break

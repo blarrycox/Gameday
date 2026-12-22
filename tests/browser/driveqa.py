@@ -10,7 +10,7 @@ SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].s
 OVF="document.documentElement.scrollWidth>innerWidth+1||document.getElementById('hBody').scrollWidth>document.getElementById('hBody').clientWidth+1"
 async def run(b,name,w,h):
     pg=await b.new_page(viewport={'width':w,'height':h});pg.set_default_timeout(20000);await fonts(pg)
-    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.moment,.tip').forEach(e=>e.remove()),50)")
+    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove()),50)")
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text else None)
     sh=lambda n:pg.screenshot(path=SHOT+name+'_'+n+'.png');ev=pg.evaluate;res={};bad=[]
     def ck(k,v):

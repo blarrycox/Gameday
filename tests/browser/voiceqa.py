@@ -50,7 +50,7 @@ async def run(b,name,w,h,first):
     print(name,'OK' if ok else 'FAIL',res,errs[:3]);await pg.close();return ok
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(**CHROME,args=['--autoplay-policy=no-user-gesture-required']);r=[]
+        b=await p.chromium.launch(**CHROME);r=[]
         for i,(k,v) in enumerate(SIZES.items()):r.append(await run(b,k,*v,i==0))
         await b.close()
     print('ALL OK' if all(r) else 'SOME FAILED')

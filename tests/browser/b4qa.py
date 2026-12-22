@@ -4,7 +4,7 @@ import asyncio
 from common import *
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -15,5 +15,5 @@ async def main():
     await pg.screenshot(path=f'{OUT}/b4_home.png',full_page=True)
     await pg.evaluate("(()=>{const L=Hub.L;let n=0;while(L.s.phase!=='done'&&n++<40)Season.advance(L);L.s.champ=L.follow;Store.save('auto',L);Hub.go('week')})()");await pg.wait_for_timeout(900)
     await pg.screenshot(path=f'{OUT}/b4_moment.png')
-    print('moment',await pg.evaluate("document.querySelectorAll('.moment').length"),errs)
+    print('moment',await pg.evaluate("document.querySelectorAll('.tkz,.moment').length"),errs)
 asyncio.run(main())

@@ -8,7 +8,7 @@ from common import *
 ROUNDS=int(sys.argv[1]) if len(sys.argv)>1 else 2
 async def to_offense(pg):
     for i in range(300):
-        await pg.evaluate("document.querySelectorAll('.moment,.tip').forEach(e=>e.remove())")
+        await pg.evaluate("document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove())")
         if await pg.evaluate("!!document.querySelector('#call button[data-p=\"flea\"]')&&Field.phase==='pre'"):return True
         await pg.evaluate("""for(const s of ['#aXP','#aDeep','#call button[data-d]','#aSkip','#call button[data-p="iz"]','#aSnap']){const e=document.querySelector(s);if(e){e.click();break}}""")
         await pg.wait_for_timeout(200)

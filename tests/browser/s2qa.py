@@ -5,7 +5,7 @@ from common import *
 VW=(390,844) if len(sys.argv)<2 else tuple(map(int,sys.argv[1].split('x')))
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':VW[0],'height':VW[1]},device_scale_factor=2,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -30,17 +30,17 @@ async def main():
     # commit to the top program with an offer (likely a backup spot)
     await pg.click('[data-commit]');await pg.wait_for_timeout(1200)
     await pg.screenshot(path=f'{OUT}/s2_moment.png')
-    await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())")
+    await pg.evaluate("document.querySelectorAll('.tkz,.moment').forEach(e=>e.remove())")
     print('rtg',await pg.evaluate("JSON.stringify({t:Hub.L.rtg.team,st:Hub.L.rtg.starter,tr:Hub.L.rtg.trust,qb1:Hub.L.rtg.qb1,ovr:Hub.L.rtg.ovr,troph:Hub.L.rtg.trophies,coach:Hub.L.coaches[Hub.L.rtg.team]})"))
     await pg.evaluate("Hub.L.rtg.starter=false;Hub.L.rtg.trust=20;Hub.render()");await pg.wait_for_timeout(300)
     await pg.screenshot(path=f'{OUT}/s2_home.png',full_page=True)
     print('play label',await pg.evaluate("document.getElementById('hPlay')&&document.getElementById('hPlay').textContent"))
     # suit up: force a blowout-friendly situation is random; just run it
     await pg.click('#hPlay');await pg.click('#tkGo');await pg.wait_for_timeout(1500)
-    st=await pg.evaluate("[CFB.g.over,CFB.g.rtgIn,CFB.g.user,!!document.querySelector('.moment.half')]");print('suit up',st)
+    st=await pg.evaluate("[CFB.g.over,CFB.g.rtgIn,CFB.g.user,!!document.querySelector(':is(.moment,.tkz).half')]");print('suit up',st)
     await pg.screenshot(path=f'{OUT}/s2_in.png')
     if st[3]:
-      await pg.click('.moment.half button');await pg.wait_for_timeout(600)
+      await pg.click(':is(.moment,.tkz).half button');await pg.wait_for_timeout(600)
       await pg.screenshot(path=f'{OUT}/s2_in2.png')
       # play out with skip
       for i in range(400):

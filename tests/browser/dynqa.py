@@ -5,7 +5,7 @@ from common import *
 SHOT=os.path.join(OUT,"d_")
 SZ=[(390,844,"ph"),(1440,860,"lt")]
 async def safe(pg,sel):
-    await pg.evaluate("document.querySelectorAll('.moment,.tip').forEach(e=>e.remove())")
+    await pg.evaluate("document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove())")
     el=await pg.query_selector(sel)
     if el:
         try: await el.click(timeout=3000)
@@ -15,7 +15,7 @@ async def safe(pg,sel):
 async def run(b,w,h,name,full):
     pg=await b.new_page(viewport={'width':w,'height':h})
     await fonts(pg)
-    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.moment').forEach(e=>e.remove()),50)")
+    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.tkz,.moment').forEach(e=>e.remove()),50)")
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.goto(BASE+'/index.html');await pg.evaluate('localStorage.clear()');await pg.reload();await pg.wait_for_timeout(1000)
     await pg.screenshot(path=SHOT+name+'_menu.png')
@@ -115,7 +115,7 @@ async def adv(pg):
   return False
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     for (w,h,n) in SZ: await run(b,w,h,n,True)
     await b.close()
 asyncio.run(main())

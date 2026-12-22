@@ -3,10 +3,10 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import asyncio,json,sys
 from common import *
 VW=(390,844) if len(sys.argv)<2 else tuple(map(int,sys.argv[1].split('x')))
-async def clr(pg):await pg.evaluate("document.querySelectorAll('.moment:not(.cer):not(.draft)').forEach(e=>e.remove())")
+async def clr(pg):await pg.evaluate("document.querySelectorAll(':is(.moment,.tkz):not(.cer):not(.draft)').forEach(e=>e.remove())")
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':VW[0],'height':VW[1]},device_scale_factor=2,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -34,10 +34,10 @@ async def main():
     await pg.wait_for_timeout(600)
     fin=await pg.evaluate("JSON.stringify(((Hub.L.s.awards||[]).find(a=>a.k==='heisman')||{}).fin)")
     print('phase',await pg.evaluate("Hub.L.s.phase"),'fin',fin[:300])
-    cer=await pg.query_selector('.moment.cer')
+    cer=await pg.query_selector(':is(.moment,.tkz).cer')
     print('ceremony',bool(cer))
     if cer:
-      await pg.screenshot(path=f'{OUT}/s2_cer1.png');await pg.click('.moment.cer button');await pg.wait_for_timeout(900);await pg.screenshot(path=f'{OUT}/s2_cer2.png');await pg.click('.moment.cer button');await pg.wait_for_timeout(400)
+      await pg.screenshot(path=f'{OUT}/s2_cer1.png');await pg.click(':is(.moment,.tkz).cer button');await pg.wait_for_timeout(900);await pg.screenshot(path=f'{OUT}/s2_cer2.png');await pg.click(':is(.moment,.tkz).cer button');await pg.wait_for_timeout(400)
     await clr(pg);await pg.wait_for_timeout(500);await clr(pg)
     await pg.screenshot(path=f'{OUT}/s2_done.png',full_page=True)
     print('trophies',await pg.evaluate("JSON.stringify(Hub.L.rtg.trophies)"))
@@ -46,20 +46,20 @@ async def main():
       await pb.click();await pg.wait_for_timeout(400);print('portal',await pg.evaluate("document.querySelector('.ports').innerText.slice(0,700)"))
       await pg.evaluate("document.querySelector('.ports').scrollIntoView()");await pg.screenshot(path=f'{OUT}/s2_portal.png')
       x=await pg.query_selector('[data-act="xfer"]');await x.click();await pg.wait_for_timeout(700)
-      print('transfer',await pg.evaluate("JSON.stringify([Hub.L.follow,Hub.L.rtg.team,Hub.L.rtg.tr,!!document.querySelector('.moment')])"))
+      print('transfer',await pg.evaluate("JSON.stringify([Hub.L.follow,Hub.L.rtg.team,Hub.L.rtg.tr,!!document.querySelector('.tkz,.moment')])"))
       await clr(pg)
       await pg.click('#hNextSeason');await pg.wait_for_timeout(900)
-      print('new season',await pg.evaluate("JSON.stringify([Hub.L.year,Hub.L.rtg.yr,Hub.L.rtg.starter,Hub.L.rtg.qb1,Hub.L.rtg.ovr,(document.querySelector('.moment')||{}).innerText])"))
+      print('new season',await pg.evaluate("JSON.stringify([Hub.L.year,Hub.L.rtg.yr,Hub.L.rtg.starter,Hub.L.rtg.qb1,Hub.L.rtg.ovr,(document.querySelector('.tkz,.moment')||{}).innerText])"))
       await clr(pg)
       for i in range(3):
         x=await pg.query_selector('#hToPost')
         if x: await x.click();await pg.wait_for_timeout(700);await clr(pg)
-      await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())")
+      await pg.evaluate("document.querySelectorAll('.tkz,.moment').forEach(e=>e.remove())")
     # declare as a junior
     await pg.evaluate("Hub.L.rtg.yr=3;Hub.L.rtg.ovr=90;Hub.L.rtg.portalOpen=false;Hub.render()");await pg.wait_for_timeout(400);await clr(pg)
     d=await pg.query_selector('[data-act="declare"]');print('declare',bool(d))
     if d:
-      await d.click();await pg.wait_for_timeout(800);await pg.screenshot(path=f'{OUT}/s2_draft1.png');await pg.click('.moment.draft button');await pg.wait_for_timeout(600);await pg.screenshot(path=f'{OUT}/s2_draft2.png');await pg.click('.moment.draft button');await pg.wait_for_timeout(500)
+      await d.click();await pg.wait_for_timeout(800);await pg.screenshot(path=f'{OUT}/s2_draft1.png');await pg.click(':is(.moment,.tkz).draft button');await pg.wait_for_timeout(600);await pg.screenshot(path=f'{OUT}/s2_draft2.png');await pg.click(':is(.moment,.tkz).draft button');await pg.wait_for_timeout(500)
     await pg.screenshot(path=f'{OUT}/s2_career.png',full_page=True)
     print('draft',await pg.evaluate("JSON.stringify([Hub.L.rtg.done,Hub.L.rtg.draft,Hub.L.rtg.pick])"))
     print(errs)

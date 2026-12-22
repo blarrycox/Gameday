@@ -6,7 +6,7 @@ PICK=sys.argv[1] if len(sys.argv)>1 else 'top'   # top = best offer, low = worst
 STARS=sys.argv[2] if len(sys.argv)>2 else '4'
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':390,'height':844})
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
@@ -23,9 +23,9 @@ async def main():
     cs=await pg.query_selector_all(sel);await (cs[0] if PICK=='top' else cs[-1]).click();await pg.wait_for_timeout(900)
     moms=[]
     async def grab():
-      t=await pg.evaluate("[...document.querySelectorAll('.moment')].map(e=>e.innerText.replace(/\\n+/g,' | '))")
+      t=await pg.evaluate("[...document.querySelectorAll('.tkz,.moment')].map(e=>e.innerText.replace(/\\n+/g,' | '))")
       for x in t: moms.append(x)
-      await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())")
+      await pg.evaluate("document.querySelectorAll('.tkz,.moment').forEach(e=>e.remove())")
     await grab()
     for season in range(5):
       for wk in range(25):

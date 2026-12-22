@@ -8,7 +8,7 @@ SIZES_ALL={'duoC':(390,844),'small':(375,667),'duoO':(860,900),'duoR':(669,950),
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     for name,(w,h) in SIZES.items():
       pg=await b.new_page(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=w<1000)
       await fonts(pg)

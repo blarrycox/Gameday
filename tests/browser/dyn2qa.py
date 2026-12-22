@@ -8,7 +8,7 @@ SHOT=os.path.join(OUT,"d2_")
 SIZES_ALL={'duoC':(390,844),'small':(375,667),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860),'phL':(844,390)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 async def click(pg,sel):
-    await pg.evaluate("document.querySelectorAll('.moment,.tip').forEach(e=>e.remove())")
+    await pg.evaluate("document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove())")
     el=await pg.query_selector(sel)
     if not el:return False
     await el.click(timeout=3000);await pg.wait_for_timeout(250);return True
@@ -16,7 +16,7 @@ async def overflow(pg):
     return await pg.evaluate("document.documentElement.scrollWidth>window.innerWidth+1")
 async def run(b,name,w,h):
     pg=await b.new_page(viewport={'width':w,'height':h});await fonts(pg)
-    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.moment').forEach(e=>e.remove()),50)")
+    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.tkz,.moment').forEach(e=>e.remove()),50)")
     errs=[];bad=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.on('response',lambda r:bad.append(r.url) if r.status>=400 and 'localhost' in r.url else None)
     await pg.goto(BASE+'/index.html');await pg.evaluate("localStorage.clear();localStorage.setItem('gd-pref',JSON.stringify({look:'classic'}))")  # the old to-do list; phoneqa covers the texts

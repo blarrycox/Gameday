@@ -6,7 +6,7 @@ from common import *
 SIZES={'duoC':(390,844),'small':(375,667),'ipadP':(820,1180),'lt':(1440,860)}
 async def run(p,sz):
     w,h=SIZES[sz]
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -19,8 +19,8 @@ async def run(p,sz):
       for cls,q in [('dd','.bc.dd'),('l3','.bc.l3:not(.drv)'),('drv','.bc.drv')]:
         if cls not in seen and await pg.query_selector(q):
           seen.add(cls);await pg.wait_for_timeout(500);await pg.screenshot(path=f'{OUT}/bc_{sz}_{cls}.png')
-      if not half and await pg.query_selector('.moment.half'):
-        half=True;await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/bc_{sz}_half.png');await pg.click('.moment.half button');await pg.wait_for_timeout(500)
+      if not half and await pg.query_selector(':is(.moment,.tkz).half'):
+        half=True;await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/bc_{sz}_half.png');await pg.click(':is(.moment,.tkz).half button');await pg.wait_for_timeout(500)
         await pg.evaluate("CFB.g.q=4;CFB.g.clock=20")
       if await pg.query_selector('.fin'):
         fin=True;await pg.wait_for_timeout(700);await pg.screenshot(path=f'{OUT}/bc_{sz}_final.png');break

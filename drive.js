@@ -109,7 +109,7 @@ let el=null,back=null;
    in the strips an iPhone leaves above and below the page */
 function cover(c){document.documentElement.classList.toggle('cvr',!!c);if(c)document.documentElement.style.setProperty('--cv',c)}
 function close(){if(!el)return;el.remove();el=null;cover();document.removeEventListener('keydown',key);if(back&&back.isConnected)back.focus()}
-function key(e){if(e.key==='Escape')close();else if(e.key==='Tab'&&el){const B=[...el.querySelectorAll('button')].filter(b=>b.offsetParent),i=B.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();B.at(-1).focus()}else if(!e.shiftKey&&i===B.length-1){e.preventDefault();B[0].focus()}}}
+function key(e){if(e.key==='Escape'){if(!el.classList.contains('tkz'))close()}else if(e.key==='Tab'&&el){const B=[...el.querySelectorAll('button')].filter(b=>b.offsetParent),i=B.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();B.at(-1).focus()}else if(!e.shiftKey&&i===B.length-1){e.preventDefault();B[0].focus()}}}
 const rays=Array.from({length:18},(_,a)=>{const r=x=>[(50+90*Math.cos(x*.1745)).toFixed(1),(100-90*Math.sin(x*.1745)).toFixed(1)].join(' ');return `M50 100L${r(a)}L${r(a+.5)}z`}).join('');
 function show(o){
  close();back=document.activeElement;
@@ -133,14 +133,22 @@ function show(o){
  const go=el.querySelector('#tkGo');if(go)tear(go);(go||el.querySelector('.tkx')).focus({preventScroll:true});
 }
 /* pull the stub down (or tap it) and the game starts */
-function tear(go){let y0=null,dy=0,done=false,drag=false;const set=d=>{go.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
- const rip=()=>{if(done)return;done=true;try{SFX.whoosh&&SFX.whoosh(1)}catch(e){}const end=()=>{close();Hub.playMine()};if(calm()||!go.animate)return end();
+function tear(go,then){let y0=null,dy=0,done=false,drag=false;const set=d=>{go.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
+ const rip=()=>{if(done)return;done=true;try{SFX.whoosh&&SFX.whoosh(1)}catch(e){}const end=()=>{if(!el||!el.contains(go))return;close();then?then():Hub.playMine()};if(calm()||!go.animate)return end();
   go.animate([{transform:go.style.transform||'none'},{transform:`translateY(${dy+30}px) rotate(5deg)`,offset:.35},{transform:'translateY(70vh) rotate(16deg)',opacity:.9}],{duration:420,easing:'cubic-bezier(.5,0,.9,.6)',fill:'forwards'});setTimeout(end,400)};
  go.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;drag=false;go.style.transition='none';try{go.setPointerCapture(e.pointerId)}catch(x){}});
  go.addEventListener('pointermove',e=>{if(y0==null||done)return;dy=Math.max(0,Math.min(180,e.clientY-y0));if(dy>6)drag=true;set(dy)});
  const up=()=>{if(y0==null||done)return;y0=null;if(drag&&dy>=60)rip();else{go.style.transition='';set(0)}};
  go.addEventListener('pointerup',up);go.addEventListener('pointercancel',()=>{y0=null;drag=false;go.style.transition='';set(0)});
  go.addEventListener('click',()=>{if(drag){drag=false;return}dy=0;rip()})}
+/* the big moments as tickets: halftime, "you're in", the Heisman ceremony, the draft. Tear the stub to move on.
+   o: k (which one), c (main color), tl/tr (top line), head, body, go, hint, then(), wide, gold, bits (confetti colors) */
+function stage(o){close();back=null;el=document.createElement('div');el.className=`tko tkz ${o.k}${o.wide?' wd':''}`;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',o.tl);
+ el.style.setProperty('--hc',o.c);el.style.setProperty('--tc',o.bg||o.c);
+ el.innerHTML=`<div class="tkw"><div class="tk"><div class="tkf${o.gold?' sp':''}"><div class="tka"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${rays}"/></svg><div class="tkh"><span>${esc(o.tl)}</span><span>${esc(o.tr||'')}</span></div>${o.head}</div><div class="tkb">${o.body}</div></div></div>
+  <button class="tkr"><span><b>${o.go}</b><small>${o.hint||'Pull this end down, or tap it'}</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg></button></div>${o.bits&&!calm()?Array.from({length:40},(_,i)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*1.6).toFixed(2)}s;background:${o.bits[i%o.bits.length]}"></i>`).join(''):''}`;
+ document.body.appendChild(el);cover(getComputedStyle(el).getPropertyValue('--tc').trim());fit(el);document.fonts.ready.then(()=>{if(el)fit(el)});document.addEventListener('keydown',key);
+ const b=el.querySelector('.tkr');tear(b,o.then);b.focus({preventScroll:true})}
 const conf=(a,h)=>{const A=T(a).conf,H=T(h).conf;return A===H&&A!=='IND'?F.confs[A].n:'Nonconference'};
 function openGame(id){const L=Lg(),g=L.s.games.find(x=>x.id===id);if(!g)return;
  if(g.played){sync();return openStub(`${L.s.year}|${g.id}`)}
@@ -159,5 +167,5 @@ document.getElementById('hBody').addEventListener('click',e=>{if(!on())return;
  if(e.target.closest('[data-reg]')){openReg=!openReg;return Hub.render()}
  if(e.target.closest('[data-todo]')){const c=document.querySelector('#hBody .todoc');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}});
 addEventListener('resize',()=>{const f=document.querySelector('#hBody .dvf');if(f)fit(f);if(el)fit(el)});
-return {on,accent,cover,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
+return {on,stage,accent,cover,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
 })();

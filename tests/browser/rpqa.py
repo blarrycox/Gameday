@@ -4,7 +4,7 @@ import asyncio
 from common import *
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True)
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))

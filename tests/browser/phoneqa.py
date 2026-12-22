@@ -13,7 +13,7 @@ SETUP="""(()=>{const L=Hub.L,s=L.s;for(let i=0;i<4;i++)Season.advance(L);const u
  h.inj=2;h.injT='Ankle sprain';s.inj=s.inj||[];s.inj.push({id:h.id,nm:Dyn.nm(h),g:h.g,w:2,t:'Ankle sprain',wk:s.week});const p=bench[0];s.ask={pid:p.id,nm:Dyn.nm(p),g:p.g,wk:s.week};window.T_={h:h.id,p:p.id,n:Dyn.nm(p)};Hub.render()})()"""
 async def run(b,name,w,h):
     pg=await b.new_page(viewport={'width':w,'height':h});pg.set_default_timeout(20000);await fonts(pg)
-    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.moment,.tip').forEach(e=>e.remove()),50)")
+    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove()),50)")
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append(m.text) if m.type=='error' and 'ERR_' not in m.text else None)
     sh=lambda n:pg.screenshot(path=SHOT+name+'_'+n+'.png');ev=pg.evaluate;bad=[]
     def ck(k,v):

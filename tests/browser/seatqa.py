@@ -9,7 +9,7 @@ SIZES_ALL={'duoC':(390,844),'duoO':(860,900),'ipadP':(820,1180),'lt':(1440,860)}
 SIZES={k:v for k,v in SIZES_ALL.items() if len(sys.argv)<2 or k in sys.argv[1].split(',')}
 async def run(b,name,w,h):
     pg=await b.new_page(viewport={'width':w,'height':h});await fonts(pg)
-    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.moment,.tip').forEach(e=>e.remove()),50)")
+    await pg.add_init_script("setInterval(()=>document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove()),50)")
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.goto(BASE+'/index.html');await pg.evaluate('localStorage.clear()');await pg.reload();await pg.wait_for_timeout(800)
     await pg.click('#mDyn');await pg.wait_for_timeout(300);await pg.fill('#nCoach','Test Coach')

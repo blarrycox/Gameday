@@ -29,7 +29,7 @@ async def device(b,name,w,h):
   return pg,errs
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     A,eA=await device(b,'A',390,844);B,eB=await device(b,'B',1440,860)
     out=[]
     out.append(['A can sign in',await A.evaluate("Store.canSignIn"),'user',await A.evaluate("Store.user")])

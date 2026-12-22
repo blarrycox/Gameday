@@ -155,11 +155,16 @@ function paTick(){const g=E.g;if(!g||watchFast||!curV)return;const H=g.T[1],hm=H
  paFd=[g.T[0].fd,H.fd];paPrev={down:g.down,poss:g.poss};
  if(!curV.neutral&&g.poss===0&&g.down===3&&!g.kick&&!g.over&&g.c3k!==g.ball+':'+g.togo){g.c3k=g.ball+':'+g.togo;F.rockCrowd(3);try{SFX.roar(.5)}catch(e){}if(Math.random()<.4)SFX.speak('Third down! Make some noise!','pa','pa/gen-3d')}}
 /* halftime: the score, the numbers, and what's working, before the second half kicks off */
+const venueName=()=>{try{const v=venueFor(cur);return v&&v.n||''}catch(e){return ''}};
 function halftime(){const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),g=E.g,u=g.user,me=g.T[u],op=g.T[1-u],yd=t=>t.py+t.ry,ypc=t=>t.car?(t.ry/t.car).toFixed(1):'0.0';
  const keys=[];
  if(me.to>op.to)keys.push(`Turnovers are hurting you (${me.to} to ${op.to}). Take care of the ball.`);else if(op.to>me.to)keys.push(`You're winning the turnover battle ${op.to} to ${me.to}.`);
  keys.push(me.car&&me.ry/me.car>=5?`The run game is working: ${ypc(me)} a carry. Keep leaning on it.`:me.car>=6&&me.ry/me.car<3?`The run is stalling (${ypc(me)} a carry). Throw to set it up.`:`You're throwing ${me.cmp} of ${me.att} for ${me.py} yards.`);
  keys.push(op.py>op.ry*1.6&&op.py>120?`They're beating you through the air (${op.py} passing yards). Try more Zone or Prevent.`:op.ry>100?`They're running on you (${op.ry} yards). Call Stop the run.`:`Your defense is holding them to ${yd(op)} yards.`);
+ if(newLook()&&window.Drive){const n=x=>typeof x==='number'?x:0,bar=(l,f,plain)=>{const p=f(g.T[0]),q=f(g.T[1]),w=n(p)+n(q)?Math.round(n(p)/(n(p)+n(q))*100):50;return `<div class="htr"><b>${p}</b><span>${l}</span><b>${q}</b>${plain?'':`<i style="--w:${w}%"></i>`}</div>`};
+  const hm=g.T[1].t;Drive.stage({k:'half',wide:1,c:hm.c,tl:'Halftime',tr:venueName(),head:`<div class="hts">${g.T.map((T,i)=>`<div>${F.helmet(T.t.id,i?-1:1,'thm')}<b data-fit="20">${esc(T.t.n)}</b><strong>${T.pts}</strong></div>`).join('')}</div>`,
+   body:`<div>${lineScore(g,2)}<div class="htg" style="--ca:${g.T[0].t.c};--cb:${hm.c}"><div class="htr nm"><b>${esc(g.T[0].t.ab)}</b><span></span><b>${esc(hm.ab)}</b></div>${bar('Total yards',yd)}${bar('Passing',t=>t.py)}${bar('Rushing',t=>t.ry)}${bar('First downs',t=>t.fd)}${bar('Turnovers',t=>t.to,1)}</div></div><div>${leaders(g)}<div class="htk"><h3>In the locker room</h3>${keys.map(k=>`<p>${k}</p>`).join('')}</div></div>`,go:'Second half',then:()=>next()});
+  try{SFX.roar&&SFX.roar(.6);SFX.band&&SFX.band(1.2)}catch(e){}return}
  const row=(l,f)=>`<div class="hr"><b>${f(g.T[0])}</b><span>${l}</span><b>${f(g.T[1])}</b></div>`;
  const el=document.createElement('div');el.className='moment half';el.style.setProperty('--mc',me.t.c);
  el.innerHTML=`<div class="mbox"><small>Halftime</small><b>${esc(g.T[0].t.ab)} ${g.T[0].pts} · ${esc(g.T[1].t.ab)} ${g.T[1].pts}</b>
@@ -175,6 +180,8 @@ function sideline(){const g=E.g,b=cur.bench;let n=0;
  if(!g.rtgIn)return final();
  g.user=b.side;g.half=true;$('game').style.setProperty('--tm',g.T[b.side].t.c);render();
  const me=g.T[b.side],op=g.T[1-b.side],qn=['','1st','2nd','3rd','4th'][g.q]||'OT',mm=Math.floor(g.clock/60),ss=String(Math.floor(g.clock%60)).padStart(2,'0');
+ if(newLook()&&window.Drive){Drive.stage({k:'half',c:me.t.c,tl:`${qn==='OT'?'Overtime':qn+' quarter'}, ${mm}:${ss}`,tr:venueName(),head:`<div class="tkn"><b data-fit="34">You're in</b></div><div class="tkm">${F.helmet(me.t.id,1,'thm')}</div>`,
+  body:`<p>${g.rtgIn==='inj'?`${esc(me.t.n)}'s starter is hurt. Coach points at you.`:"It's garbage time. Coach gives you the rest of the game."}</p><div class="tkg"><div>${esc(me.t.ab)}<b>${me.pts}</b></div><div>${esc(op.t.ab)}<b>${op.pts}</b></div></div>`,go:'Take the field',then:()=>next()});try{SFX.roar&&SFX.roar(1)}catch(e){}return}
  const el=document.createElement('div');el.className='moment half';el.style.setProperty('--mc',me.t.c);
  el.innerHTML=`<div class="mbox"><small>${qn} quarter · ${mm}:${ss}</small><b>You're in</b><p>${g.rtgIn==='inj'?`${esc(me.t.ab)}'s starter is hurt. Coach points at you.`:"It's garbage time. Coach gives you the rest of the game."}</p><p>${esc(me.t.ab)} ${me.pts} · ${esc(op.t.ab)} ${op.pts}</p><button>Take the field</button></div>`;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(1)}catch(e){}}

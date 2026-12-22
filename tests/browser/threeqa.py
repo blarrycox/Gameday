@@ -27,10 +27,11 @@ async def one(b,n):
             if await pg.evaluate("Field.phase!=='live'"):return True
             await pg.wait_for_timeout(80)
         return False
-    await pg.evaluate("()=>{"+I+"Field.setTime('night');Field.setWeather('rain');Field.setup({...i,los:93,down:1,togo:7,y:93});Field.setPlay(Field.PLAYS.find(p=>p.id==='iz'));Field.snap();/* this machine draws a few frames a second: run the play itself at full rate so the replay has something to show */for(let k=0;k<45;k++)Field.tick(1/60)}")
+    await pg.evaluate("()=>{"+I+"Field.setTime('night');Field.setWeather('rain');Field.setup({...i,los:93,down:1,togo:7,y:93});Field.setPlay(Field.PLAYS.find(p=>p.id==='iz'));Field.snap()}")
     try:await pg.wait_for_function("!!Field._st().carrier&&Field._st().t>.5",timeout=12000)
     except Exception:pass
-    await pg.evaluate("()=>{const S=Field._st();S.D.forEach((d,i)=>{d.x=i%2?1:52;d.y=80});if(S.carrier)S.carrier.y=99}");await end();await pg.wait_for_timeout(500)
+    # hold the runner at the 90 until enough frames are recorded for a replay (this machine draws only a few a second)
+    await pg.evaluate("()=>new Promise(r=>{const S=Field._st(),t0=Date.now(),f=()=>{S.D.forEach((d,i)=>{d.x=i%2?1:52;d.y=80});if(S.carrier&&(S.rec||[]).length<23&&Date.now()-t0<22000){S.carrier.y=90;return requestAnimationFrame(f)}if(S.carrier)S.carrier.y=99;r()};f()})");await end();await pg.wait_for_timeout(500)
     ck(n,'touchdown party',await pg.evaluate("Field.bodies3()"));await (await pg.query_selector('#stage canvas')).screenshot(path=OUT+f'/three_{n}_td.png')
     await pg.evaluate("Field.setWeather('snow')");await pg.wait_for_timeout(300)
     ok=await pg.evaluate("Field.hasReplay()&&Field.replay()!==false");await pg.wait_for_timeout(1200);ck(n,'replay runs',ok);await (await pg.query_selector('#stage canvas')).screenshot(path=OUT+f'/three_{n}_rp.png')

@@ -4,7 +4,7 @@ import asyncio,sys,json
 from common import *
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     pg=await b.new_page(viewport={'width':390,'height':844})
     await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
@@ -14,8 +14,8 @@ async def main():
     await pg.click('#nMan [data-v="%s"]'%(sys.argv[2] if len(sys.argv)>2 else 'light'));await pg.click('#nGo');await pg.wait_for_timeout(700)
     moms=[];seen=set()
     async def grab():
-      t=await pg.evaluate("[...document.querySelectorAll('.moment')].map(e=>e.innerText.replace(/\\n+/g,' | '))")
-      moms.extend(t);await pg.evaluate("document.querySelectorAll('.moment,.tip').forEach(e=>e.remove())")
+      t=await pg.evaluate("[...document.querySelectorAll('.tkz,.moment')].map(e=>e.innerText.replace(/\\n+/g,' | '))")
+      moms.extend(t);await pg.evaluate("document.querySelectorAll('.tkz,.moment,.tip').forEach(e=>e.remove())")
     async def home(tag):
       t=await pg.evaluate("(document.getElementById('hBody')||{}).innerText||''")
       t=t.replace('\n',' | ')

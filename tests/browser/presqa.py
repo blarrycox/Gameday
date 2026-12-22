@@ -10,7 +10,7 @@ HOMES=(sys.argv[2].split(',') if len(sys.argv)>2 else ['tenn','bsu','ccu','lsu',
 SPY="""(()=>{window.__said=[];const os=SFX.speak;SFX.speak=(t,w,id)=>{if(SFX.vmode==='rec'&&id)__said.push('[clip '+id+'] '+t);return os(t,w,id)};if(window.speechSynthesis){const o=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{if(u&&u.text.trim())__said.push(u.text);try{o(u)}catch(e){}}}})()"""
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     for name,(w,h) in SIZES.items():
       pg=await b.new_page(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=w<1000)
       await fonts(pg)
@@ -27,7 +27,7 @@ async def main():
         # wait for the user's call sheet or kickoff, then snap a play and catch players mid-run
         for i in range(120):
           await pg.wait_for_timeout(120)
-          await pg.evaluate("document.querySelectorAll('.tip button,.moment button').forEach(b=>b.click())")
+          await pg.evaluate("document.querySelectorAll('.tip button,.tkz button,.moment button').forEach(b=>b.click())")
           if await pg.evaluate("CFB.userTurn()&&Field.phase==='pre'&&!!document.querySelector('#call button[data-p]')"):break
           await pg.evaluate("(()=>{for(const id of ['aSkip','aDeep','aXP','aCoach']){const b=document.getElementById(id);if(b&&b.offsetParent){b.click();return}}})()")
         await pg.evaluate("(()=>{const b=document.querySelector('#call button[data-p=\"oz\"]')||document.querySelector('#call button[data-p]');b&&b.click()})()")

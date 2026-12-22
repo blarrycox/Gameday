@@ -6,7 +6,7 @@ import asyncio,time,json
 from common import *
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(**CHROME,args=['--no-sandbox'])
+    b=await p.chromium.launch(**CHROME)
     ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True)
     pg=await ctx.new_page();await fonts(pg)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
