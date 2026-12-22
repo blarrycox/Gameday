@@ -25,6 +25,10 @@ async def main():
         await pg.screenshot(path=f'{OUT}/b3_tippocket.png');print('paused tip',bool(await pg.query_selector('.tip')))
         break
       s=await pg.query_selector('#aSkip')
-      if s and await s.is_visible():await s.click()
+      try:  # the screen can redraw between finding the button and clicking it; the loop tries again
+        if s and await s.is_visible():await s.click(timeout=800)
+      except Exception:pass
+    else:errs.append('never got to snap a play')
     print(errs)
+    if errs:sys.exit(1)
 asyncio.run(main())
