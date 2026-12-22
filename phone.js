@@ -144,8 +144,9 @@ function rtgSync(L){
   else if(i>0)mate('hz',wr,WRo,[`You see the Heisman list?? No. ${i+1}! I'm telling everybody that's my quarterback.`,`No. ${i+1} in the Heisman race. Remember me when you're in New York 😂`])}
  /* a teammate you throw to, or who blocks for you, gets hurt */
  const key=[...best(L,me,'WR').slice(0,3),...best(L,me,'TE').slice(0,1),...best(L,me,'RB').slice(0,1),...best(L,me,'OL').slice(0,2)];
- const hit=(s.inj||[]).filter(x=>w-x.wk<=1).map(x=>key.find(p=>p.id===x.id&&p.inj)).filter(p=>p&&!m.k['hp:'+p.id])[0];
- if(hit&&(reg||mg))mate('hp:'+hit.id,hit,{WR:WRo,TE:'Your tight end',RB:RBo,OL:OLo}[hit.g],hit.se||hit.inj>=20?[`I'm done for the year. Hardest text I've ever sent. Keep it going for me.`,`Season's over for me. Win it anyway.`]:[`Doctor says ${wk(hit.inj)}. I hate this. Win some games for me.`,`I'm out ${wk(hit.inj)}. Don't get too used to throwing to somebody else.`].slice(hit.g==='OL'||hit.g==='RB'?0:0,hit.g==='OL'||hit.g==='RB'?1:2));
+ /* one of these a week: with two hurt at once, the second one texts next week (not on the next repaint) */
+ const hit=m.hw===W?null:(s.inj||[]).filter(x=>w-x.wk<=1).map(x=>key.find(p=>p.id===x.id&&p.inj)).filter(p=>p&&!m.k['hp:'+p.id])[0];
+ if(hit&&(reg||mg))m.hw=W,mate('hp:'+hit.id,hit,{WR:WRo,TE:'Your tight end',RB:RBo,OL:OLo}[hit.g],hit.se||hit.inj>=20?[`I'm done for the year. Hardest text I've ever sent. Keep it going for me.`,`Season's over for me. Win it anyway.`]:[`Doctor says ${wk(hit.inj)}. I hate this. Win some games for me.`,`I'm out ${wk(hit.inj)}. Don't get too used to throwing to somebody else.`].slice(hit.g==='OL'||hit.g==='RB'?0:0,hit.g==='OL'||hit.g==='RB'?1:2));
  if(m.first)delete m.first;
  if(L.tx.length>140)L.tx.splice(0,L.tx.length-140);
 }
