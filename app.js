@@ -109,7 +109,7 @@ $('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOver
 
 /* backs get tired: every carry takes something out of him and every play off gives a little back. The backup comes in when he's
    worn down (or when you swap them before the snap), and the starter returns once he's caught his breath */
-const EN=()=>{const g=E.g;if(!g.en)g.en=[{RB:1,RB2:1},{RB:1,RB2:1}];if(g.enD!==g.drive){g.enD=g.drive;g.bkM=null;for(const e of g.en)for(const k in e)e[k]=Math.min(1,e[k]+.2)}return g.en};
+const EN=()=>{const g=E.g;if(!g.en)g.en=[{RB:1,RB2:1},{RB:1,RB2:1}];if(g.enD!==g.drive){g.enD=g.drive;g.bkM=null;for(const e of g.en)for(const k of ['RB','RB2'])e[k]=Math.min(1,e[k]+.2)}return g.en};
 function backNow(){const g=E.g,e=EN()[g.poss],ro=E.off().t.roster||{};if(!ro.RB2)return ['RB',1];
  if(g.bkM)return [g.bkM,e[g.bkM]];if(e.out){if(e.RB>.72||e.RB2<.35)e.out=0}else if(e.RB<.42&&e.RB2>.5)e.out=1;const k=e.out?'RB2':'RB';return [k,e[k]]}
 function tire(r){const g=E.g,e=EN()[g.poss],k=(r.kind==='run'||r.kind==='pass')&&/^RB/.test(r.carrierPos||'')?r.carrierPos:null;for(const q of ['RB','RB2'])e[q]=q===k?Math.max(.1,e[q]-(.1+((r.y||0)>=12?.04:0))):Math.min(1,e[q]+.035)}
@@ -235,7 +235,7 @@ function watchD(){const g=E.g,pr=cur&&cur.prac?prac:null;defSheet();const inf=in
  const on=F.ctlOn();
  acts(`<div class="hint">${on?`You're the ${CTLN[PREF.dctl]} (blue ring). ${ph('Tap another defender to be him','Switch as soon as the ball is snapped')}. Your call snaps the ball`:'Pick a formation, then your call to snap the ball'}</div>${pr?'':'<button id="aSkip">Skip to my ball</button>'}<button id="aCtl" aria-pressed="${on}">${on?'Just watch':'Play defense'}</button>`+(pr?'':toBtn()));
  if($('aSkip'))$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();
- $('aCtl').onclick=()=>{PREF.dctl=on?'off':'LB';savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';watchD()};
+ $('aCtl').onclick=()=>{PREF.dctl=on?'off':'LB';if(!on)PREF.wd=true;savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';watchD()};
  if(on)setTimeout(()=>tip(ph('dctl','dctlP')),300);
  const go=()=>{if(document.querySelector('#stage .tip')){timer=setTimeout(go,400);return}if(E.g===g&&(pr||E.cpuScrimmage())){if(inf.dcall!==g.dcall||inf.dform!==g.dform){inf.dcall=g.dcall;inf.dform=g.dform;F.setup(inf)}wdInf=null;F.cpuRun()}};dWait=go}
 
@@ -411,7 +411,7 @@ function bindMove(){for(const [id,x] of [['aL',-1],['aR',1]]){const b=$(id);if(!
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture&&b.setPointerCapture(e.pointerId);b.classList.add('dn');F.pocket(x)});
   for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,off);b.addEventListener('contextmenu',e=>e.preventDefault())}}
 /* your buttons while you control a defender: what they do depends on where the ball is */
-function defActs(p){if(!F.ctlOn())return acts('');
+function defActs(p){if(!F.ctlOn()){/* just watching: keep Skip on screen, but you can't take over halfway through a play */const b=$('aCtl');if(b)b.remove();return}
  if(p==='air'){acts(`<div class="hint">Get to the ball</div><button class="go" id="aPick">Pick it</button><button id="aSwat">Swat</button><button id="aSw">Switch</button>`);onTap('aPick',()=>F.playBall('pick'));onTap('aSwat',()=>F.playBall('swat'))}
  else if(p==='dead')return acts('');
  else{acts(`<div class="hint">${ph('Drag your man','Left stick moves your man')}</div><button class="go" id="aHit">${p==='run'?'Big hit':'Rush / hit'}</button><button id="aSw">Switch</button>`);onTap('aHit',()=>F.bigHit())}

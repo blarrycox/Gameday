@@ -740,7 +740,7 @@ function movePocket(p,v,dt){
  /* a short slide keeps his feet set; hold it and he tucks his shoulder and rolls out */
  const sp=st.pkH>.4?p.spd*.86:4.7;
  if(v.y>.4&&p.y>st.los-.7){scramble();return}
- moveTo(p,clamp(p.x+v.x*4,1,W-1),Math.min(clamp(p.y+v.y*4,st.los-13,st.los+1),102),sp*Math.min(1,hyp(v.x,v.y)),dt)}
+ moveTo(p,clamp(p.x+v.x*4,1,W-1),Math.min(clamp(p.y+v.y*4,Math.max(-8.5,st.los-13),st.los+1),102),sp*Math.min(1,hyp(v.x,v.y)),dt)}
 /* throwing on the run costs accuracy, and more if he throws back across his body */
 function onMove(qb,tx){if(!st.pkM)return 0;const v=hyp(qb.vx,qb.vy);return v*.05+(v>3&&Math.sign(tx-qb.x)!==Math.sign(qb.vx)&&Math.abs(tx-qb.x)>5?.4:0)}
 /* hold the ball too long on the move and a linebacker comes up after you, which leaves his spot open */
@@ -800,10 +800,10 @@ let kSteer=0;
 function down(e){if(rp){rp.done();return}
  /* before their snap, tap one of your defenders to be him */
  if(st&&st.phase==='pre'&&st.info.dcall&&ctlPos){const r=cv.getBoundingClientRect(),f=toField(e.clientX-r.left,e.clientY-r.top);let b=null,bd=3.2;for(const d of st.D){const k=hyp(d.x-f.x,d.y+.8-f.y);if(k<bd){bd=k;b=d}}if(b){st.ctl=b;st.info.ctlPick=b.pos;st.ctlFl=.35}return}
- if(st&&st.ai){if(st.ctl&&(st.phase==='live'||st.phase==='pre')){const r=cv.getBoundingClientRect();st.ctlT=toField(e.clientX-r.left,e.clientY-r.top);st.ctlDrag=true;pid=e.pointerId;cv.setPointerCapture?.(e.pointerId)}return}
+ if(st&&st.ai){if(st.ctl&&!st.ctlDrag&&(st.phase==='live'||st.phase==='pre')){const r=cv.getBoundingClientRect();st.ctlT=toField(e.clientX-r.left,e.clientY-r.top);st.ctlDrag=true;pid=e.pointerId;cv.setPointerCapture?.(e.pointerId)}return}
  if(!st)return;const r=cv.getBoundingClientRect(),f=toField(e.clientX-r.left,e.clientY-r.top);
  if(st.phase==='live'&&st.ball&&st.ball.state==='air'){st.fd=true;pid=e.pointerId;if(canGo()&&goLeft()<.3)goUp();return}/* a finger already down when he catches it starts steering */
- if(st.phase==='live'&&st.carrier){cv.setPointerCapture?.(e.pointerId);st.steer=f.x;st.steerPt=f;st.dragging=true;pid=e.pointerId;return}
+ if(st.phase==='live'&&st.carrier){if(st.dragging)return;cv.setPointerCapture?.(e.pointerId);st.steer=f.x;st.steerPt=f;st.dragging=true;pid=e.pointerId;return}
  if(st.phase==='live'&&st.play.k==='pass'&&st.ball.state==='held'&&st.ball.by===st.qb){
   if(hold&&!hold.pad)return;/* a second finger doesn't restart the throw */
   pid=e.pointerId;if(aimOn&&st.t>=.2){hold={aim:true,t0:performance.now(),still:performance.now(),lx:e.clientX,ly:e.clientY,lt:performance.now(),v:0};aimPt=toField(e.clientX-r.left,e.clientY-r.top-AIM_UP);cv.setPointerCapture?.(e.pointerId);return}
