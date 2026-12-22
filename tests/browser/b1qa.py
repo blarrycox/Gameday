@@ -30,7 +30,9 @@ async def main():
           await pg.wait_for_timeout(1250);await pg.screenshot(path=f'{OUT}/b1_pass{shots}.png')
         if shots>=10: break
         continue
-      s=await pg.query_selector('#aSkip')
-      if s and await s.is_visible():await s.click()
+      try:  # while the game is racing ahead this button is redrawn every play
+        s=await pg.query_selector('#aSkip')
+        if s and await s.is_visible():await s.click(timeout=1500)
+      except Exception:pass
     print('plays',shots,'replay',rpd,errs)
 asyncio.run(main())

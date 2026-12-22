@@ -20,8 +20,10 @@ async def main():
         await pg.wait_for_timeout(200)
         if await pg.evaluate("!!document.getElementById('aDeep')"):await pg.click('#aDeep');continue
         if await pg.evaluate("CFB.userTurn()&&Field.phase==='pre'"):break
-        s=await pg.query_selector('#aSkip')
-        if s and await s.is_visible():await s.click()
+        try:  # while the game is racing ahead this button is redrawn every play
+          s=await pg.query_selector('#aSkip')
+          if s and await s.is_visible():await s.click(timeout=1500)
+        except Exception:pass
       await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/{name}_2call.png')
       await pg.evaluate("(()=>{const b=document.querySelector('#call button[data-p]');if(b)b.click()})()");await pg.wait_for_timeout(200)
       sn=await pg.query_selector('#aSnap')

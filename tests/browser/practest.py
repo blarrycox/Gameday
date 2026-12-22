@@ -12,8 +12,8 @@ async def main():
     A="JSON.stringify([Hub.L.s.week,Object.values(Hub.L.rtg.att).map(x=>+x.toFixed(2)),Hub.L.rtg.ovr,Object.keys(Hub.L.rtg.prac).length])"
     print('start',await pg.evaluate(A))
     await pg.click('[data-act="prac"]');await pg.wait_for_timeout(300);print('after prac',await pg.evaluate(A))
-    await pg.click('#hSim,#hNext');await pg.wait_for_timeout(500);print('after sim',await pg.evaluate(A))
+    await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())");await pg.click('#hSim,#hNext');await pg.wait_for_timeout(500);print('after sim',await pg.evaluate(A))
     await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())")
-    await pg.click('#hSim,#hNext');await pg.wait_for_timeout(500);print('after sim2 (no prac)',await pg.evaluate(A))
-    await pg.click('#hToPost');await pg.wait_for_timeout(800);print('after to post',await pg.evaluate(A))
+    await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())");await pg.click('#hSim,#hNext');await pg.wait_for_timeout(500);print('after sim2 (no prac)',await pg.evaluate(A))
+    await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())");await pg.click('#hToPost');await pg.wait_for_timeout(800);print('after to post',await pg.evaluate(A))
 asyncio.run(main())
