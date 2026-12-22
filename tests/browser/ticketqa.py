@@ -30,7 +30,10 @@ async def one(b,n):
     await pg.evaluate("document.querySelectorAll('.moment').forEach(e=>e.remove())")
     cer="""me=>{const L=Hub.L,r=L.rtg,F=[{nm:r.name,tid:r.team,pos:'QB',line:'3,914 yards, 38 TD'},{nm:'Marcus Bell',tid:'msst',pos:'RB',line:'1,702 rushing yards, 21 TD'},{nm:'DeAndre Whitfield-Jones',tid:'lsu',pos:'WR',line:'101 catches, 1,544 yards'},{nm:'Cole Adams',tid:'ore',pos:'QB',line:'3,511 yards, 33 TD'}];if(!me)F.push(F.shift());L.seen={};L.s.vote=1;L.s.awards=[{k:'heisman',n:'Heisman Trophy',win:F[0],fin:F}];Hub.render()}"""
     for me in (True,False):
-        await pg.evaluate(cer,me);await pg.wait_for_timeout(400);ck(n,'ceremony shows',await pg.query_selector('.tkz.cer'));ck(n,'four finalists, winner kept secret',await pg.evaluate("document.querySelectorAll('.tkz .tfn').length===4&&!/finished|forever/.test(document.querySelector('.tkz').innerText)"))
+        await pg.evaluate(cer,me);
+        try:await pg.wait_for_selector('.tkz.cer .tfn',timeout=4000)
+        except Exception:pass
+        await pg.wait_for_timeout(250);ck(n,'ceremony shows',await pg.query_selector('.tkz.cer'));ck(n,'four finalists, winner kept secret',await pg.evaluate("document.querySelectorAll('.tkz .tfn').length===4&&!/finished|forever/.test(document.querySelector('.tkz').innerText)"))
         await fit(f'cer{int(me)}');await tear();ck(n,'winner',await pg.evaluate("me=>(me?/forever/:/finished 4th/).test((document.querySelector('.tkz')||{}).innerText||'')",me));await fit(f'win{int(me)}');await tear();ck(n,'ceremony done',not await pg.query_selector('.tkz'))
     await pg.evaluate("()=>{const L=Hub.L;L.s.vote=0;L.s.awards=[];L.seen={};L.rtg.ovr=96;Hub.act('declare')}");await pg.wait_for_timeout(700)
     ck(n,'draft shows',await pg.query_selector('.tkz.draft'));await fit('draft1');await tear();ck(n,'pick is in',await pg.evaluate("/select/.test((document.querySelector('.tkz')||{}).innerText||'')"));await fit('draft2');await tear();ck(n,'draft done',not await pg.query_selector('.tkz'))

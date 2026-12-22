@@ -208,6 +208,9 @@ async def hub(b,n,look):
         await P.press(R1)
     await pg.wait_for_timeout(200)
     if not {'Recruiting','Roster','Record book'}<=set(seen):bad.append(f'pages seen: {seen}')
+    if await pg.evaluate("!!document.querySelector('#hNext')"):
+        print('   bye week')
+        await P.pick('#hNext',bad,'next week after a bye',900)
     # a text thread, a ticket, then a game
     if look=='drive':
         if await P.pick('#hBody [data-ph]',bad,'a text',350):
@@ -220,7 +223,7 @@ async def hub(b,n,look):
             await reach(pg,bad,'ticket');await shot('g_ticket')
             if not await pg.evaluate("!!document.querySelector('.tko')"):bad.append('ticket did not open')
             await P.pick('.tkr',bad,'tear',900)
-    else:await P.pick('#hBody [data-act="play"],#hBody #playIt,#hBody .go',bad,'play it',900)
+    else:await P.pick('#hPlay',bad,'play it',900)
     for i in range(6):
         if await pg.evaluate("!document.querySelector('#game').hidden"):break
         await P.press(X,50,400)
