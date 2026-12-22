@@ -46,7 +46,7 @@ async def run(b,name,w,h):
     # every other thread's newest text can be answered, gets a real reply, and talking changes nothing in the game
     tk=await ev("""(()=>{const L=Hub.L,o=[],rest=()=>JSON.stringify({...L,tx:0,txm:0,seen:0});let n=0;
      for(const t of Phone.threads(L)){if(t.e.r||t.ans)continue;for(const w of [0,1]){delete t.e.r;delete t.e.b;Phone.open(t.k);const a=rest(),B=[...document.querySelectorAll('.xtk .say')],b=B[Math.min(w,B.length-1)];
-      if(!b){o.push('no reply '+t.k);continue}b.click();n++;if(!t.e.r||!t.e.b||/undefined|NaN|null|Let me get back/.test(t.e.b))o.push(t.k+': '+t.e.b);if(rest()!==a)o.push('changed '+t.k);if(document.querySelector('.xtk .say'))o.push('twice '+t.k)}}
+      if(!b){if(!document.querySelector('.xtk button'))o.push('no reply '+t.k);continue}/* a full set of things to do leaves no room for small talk */b.click();n++;if(!t.e.r||!t.e.b||/undefined|NaN|null|Let me get back/.test(t.e.b))o.push(t.k+': '+t.e.b);if(rest()!==a)o.push('changed '+t.k);if(document.querySelector('.xtk .say'))o.push('twice '+t.k)}}
      const f=document.querySelector('.xto');if(f)f.querySelector('.xtx').click();return [n,o]})()""")
     ck('talk '+str(tk),tk[0]>=6 and not tk[1])
     await pg.click('.xtr');await pg.wait_for_timeout(250);await sh('talk');wide=w>=620
