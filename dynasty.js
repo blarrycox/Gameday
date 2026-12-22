@@ -177,6 +177,8 @@ const aiMoodF=m=>clamp(1+(65-m)/35,.4,2.2);
 function lean(L){const S=staffOf(L);return {p:S.oc?OSTY[S.oc.sty][1]:0,d:S.dc?S.dc.sty:'bal'}}
 function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(1.5+pr/30+norm(0,1),1,5))));
  if(!out.some(c=>canPay(L,side,c.pay))){const c=newCoord(side,1);c.pay=150;out.push(c)}return out}
+/* the lists are made before you spend anything, so hiring one coordinator can price out everybody on the other list: an open job always has someone you can afford */
+function topUp(L,side,list){if(!staffOf(L)[side]&&!list.some(c=>canPay(L,side,c.pay))){const c=newCoord(side,1);c.pay=Math.max(0,Math.min(150,budget(L)-payroll(L,side)));list.push(c)}return list}
 function hireCoord(L,side,c){if(!canPay(L,side,c.pay))return false;L.staff[side]={...c,y:0};return true}
 /* the offseason staff questions: expiring contracts (re-sign at a raise) and other schools trying to hire yours away */
 function staffAsks(L){const o=L.off||{},S=staffOf(L);return (o.asks||[]).filter(a=>!a.done&&S[a.side]&&S[a.side].n===a.n)}
@@ -610,6 +612,6 @@ function signingDay(L){
 }
 function startSeasonHook(L){newPool(L);adGoals(L);L.s.startPres={};for(const t of F.teams)L.s.startPres[t.id]=P(L,t.id)}
 
-return {aiStaff,aiLean,aiMood,uniqNames,canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
+return {aiStaff,aiLean,aiMood,uniqNames,canRush,rushBack,mor,mood,chem,chemBonus,askAnswer,staffOf,fixC,lvlOf,budget,payroll,canPay,lean,OSTY,DSTY,staffAsks,topUp,staffAnswer,staffAuto,slv,scoutMax,scoutLeft,seen,shownPot,traitTxt,prone,invite,myHomeGame,classRanks,classRank,atRisk,meet,meetings,yr,outOfElig,attrs,arch,injuries,heal,CTR,coordCands,hireCoord,staffBonus,recBonus,dbOk,dbTxt,DBN,scout,shownOvr,hoursMax,adOf,adGoals,AWN,nflDraft,careerLog,statLine,csObj,awName,portalOdds,staffWeek,gain,TEMPLATE,GROUP_N,SLOTS,SLOT_N,YR,init,lineup,ratings,engineRoster,newPool,fit,need,board,addBoard,dropBoard,setHours,hoursUsed,commitsLeft,recruitWeek,
  afterSeason,takeJob,stay,extend,liveSec,coyRace,watching,fillOpenings,departures,portalOffer,signingDay,startSeasonHook,nm,short,coachName};
 })();

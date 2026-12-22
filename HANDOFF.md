@@ -562,6 +562,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
     - `facing()` decides which way he looks: quarterbacks look downfield on the drop, linemen stay square to their man, defenders backpedal.
     - Falls lean sideways on screen on purpose: a man falling straight away from the camera looks squashed.
     - Speed next to 0.12.1 on the test computer: about 25% more per frame on a phone, about the same on a laptop.
+    - Also fixed (older bug): in the Dynasty offseason, hiring one coordinator could leave nobody you could afford for the other job, so you couldn't move on. `topUp` in dynasty.js now always adds an affordable coach to an open job's list.
     - To go back to the old figures: `git checkout 682edb4 -- field.js`.
   - 0.12.1 (Dec 22): **3D removed.** Blaise: "The 3D is AWFUL. go back to the 2d models from before. Just make those better." field.js went back to the 0.11.1 file exactly; body.js, bowl.js, threeqa.py and the Players and stadium setting are gone (they're in git at 96d1af7). **Don't bring 3D back.** Tickets and the Road to Glory phone stay.
   - 0.12.0 (Dec 22): **3D players and stadium, tickets for the big nights, a Road to Glory phone** (Blaise: better players, "an overall graphical jump for in games as well", the ticket look for halftime/awards/draft, and texts in Road to Glory).

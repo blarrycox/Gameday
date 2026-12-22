@@ -84,6 +84,11 @@ async def run(b,w,h,name,full):
     await pg.screenshot(path=SHOT+name+'_signing2.png')
     await safe(pg,'[data-act="todraft"]');await pg.wait_for_timeout(300);await pg.screenshot(path=SHOT+name+'_draft.png')
     await safe(pg,'#hSaves');await pg.wait_for_timeout(300);await pg.screenshot(path=SHOT+name+'_saves.png');await safe(pg,'#savesClose')
+    # a slow computer can swallow one of the clicks above: walk the remaining steps, and say where it stuck if it truly can't get there
+    for i in range(12):
+        if await pg.query_selector('#hBody [data-act="newyr"]'):break
+        did=await pg.evaluate("(()=>{for(const a of ['sask','sno',...(Hub.L.staff.oc&&Hub.L.staff.dc?[]:['hire']),'staffok','retainok','sign','todraft']){const e=document.querySelector(`#hBody [data-act=\"${a}\"]:not([disabled])`);if(e){e.click();return a}}return 'none: '+[...document.querySelectorAll('#hBody [data-act]')].slice(0,12).map(e=>e.dataset.act+(e.disabled?'(off)':'')).join(' ')})()")
+        print(name,'extra offseason step:',did);await pg.wait_for_timeout(500)
     await pg.click('[data-act="newyr"]');await pg.wait_for_timeout(600);await pg.screenshot(path=SHOT+name+'_year2.png')
     if full:
         # play a game start + quit in dynasty
