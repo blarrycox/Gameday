@@ -41,7 +41,7 @@ async def run(b,name,w,h):
     # a short pull springs back, a long one tears it and starts the game
     await pg.select_option('#selA','unc');await pg.select_option('#selH','lsu');await pg.locator('#start').scroll_into_view_if_needed();bx=await pg.locator('#start').bounding_box();x=bx['x']+80;y=bx['y']+16
     await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(x,y+25,steps=3);await pg.mouse.up();await pg.wait_for_timeout(150);ck('springsBack',await pg.is_visible('#setup'))
-    await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(x,y+62,steps=5);await pg.mouse.up();await pg.wait_for_timeout(300);ck('tears',await pg.is_visible('#game'))
+    await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(x,y+62,steps=5);await pg.mouse.up();await pg.wait_for_timeout(700);ck('tears',await pg.is_visible('#game'))
     got=set()
     for i in range(120):
         if await pg.is_visible('#call button[data-p^="iz"]') and 'o' not in got:

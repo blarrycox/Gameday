@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.16.0';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.16.1';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -61,12 +61,17 @@ function tickets(A,H,rv){
  let m=$('sHelm');if(!m){m=document.createElement('div');m.id='sHelm';m.setAttribute('aria-hidden','true');s.querySelector('.mu').appendChild(m)}m.innerHTML=F.helmet(A.id,1,'thm')+F.helmet(H.id,-1,'thm');
  $('start').innerHTML=cfg.a===cfg.h?'<span><b>Pick two different teams</b></span>':'<span><b>Tear to play</b><small>Pull this end down, or tap it</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg>'}
 addEventListener('DOMContentLoaded',()=>{if(newLook())paintSetup();if(document.fonts&&document.fonts.load)document.fonts.load('40px Shrikhand').then(()=>{if(newLook())paintSetup()}).catch(()=>{});Store.onChange(()=>{if(newLook()&&!$('menu').hidden)paintSetup()})});
-/* pulling the exhibition stub down starts the game too (a plain tap works as always) */
-{let y0=null,dy=0;const b=$('start'),set=d=>{b.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
- b.addEventListener('pointerdown',e=>{if(!newLook()||b.disabled)return;y0=e.clientY;dy=0;try{b.setPointerCapture(e.pointerId)}catch(x){}});
+/* pulling the exhibition stub down starts the game (a plain tap works as always). The pull itself starts it: after a finger has moved,
+   phones never send a click, so nothing here may wait for one */
+const pullNeed=y=>Math.min(60,Math.max(28,(innerHeight-y)*.5));/* near the bottom edge there's little room to pull, so less is enough */
+{let y0=null,dy=0,need=60,going=false,upT=-1e9;const b=$('start'),set=d=>{b.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
+ const rip=()=>{going=true;try{SFX.whoosh&&SFX.whoosh(1)}catch(x){}const end=()=>{going=false;upT=-1e9;set(0);if(!$('setup').hidden)b.click()};
+  if(!b.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return setTimeout(end,40);
+  b.animate([{transform:b.style.transform||'none'},{transform:`translateY(${dy+30}px) rotate(5deg)`,offset:.35},{transform:'translateY(70vh) rotate(16deg)',opacity:.9}],{duration:420,easing:'cubic-bezier(.5,0,.9,.6)'});setTimeout(end,400)};
+ b.addEventListener('pointerdown',e=>{if(!newLook()||b.disabled||going||y0!=null)return;y0=e.clientY;dy=0;need=pullNeed(y0);try{b.setPointerCapture(e.pointerId)}catch(x){}});
  b.addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.max(0,Math.min(170,e.clientY-y0));set(dy)});
- const up=()=>{y0=null;set(0)};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
- b.addEventListener('click',e=>{if(dy>6&&dy<60){e.stopImmediatePropagation();e.preventDefault()}else if(dy>=60)try{SFX.whoosh&&SFX.whoosh(1)}catch(x){}dy=0})}
+ const up=()=>{if(y0==null)return;y0=null;if(dy>6)upT=performance.now();if(dy>=need)rip();else set(0)};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+ b.addEventListener('click',e=>{if(going||performance.now()-upT<350){e.stopImmediatePropagation();e.preventDefault()}})}
 function seg(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',String(+b.dataset.v===v))}
 let exL=null;
 function exWorld(){if(window.Hub&&Hub.L&&Hub.L.ros)return Hub.L;return exL||(exL=Season.newLeague({mode:'season',follow:'lsu'}))}
@@ -651,7 +656,7 @@ function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};P
 /* kickoff slot for a matchup: also printed on the ticket (drive.js) */
 function kickH(a,h,seed){return [...(a+h+(seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7)}
 function kick(a,h,seed){const n=kickH(a,h,seed);return World.rivalry(a,h)||n%3===0?'night':n%3===1?'noon':'late'}
-window.App={startPractice,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
+window.App={startPractice,pullNeed,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }

@@ -2,7 +2,7 @@
 
 Read this whole file before changing anything. It is the single source of truth for where the project stands, what the owner wants, and how to keep working on it.
 
-Last updated: Dec 22, 2026 — v0.16.0 (moving in the pocket, going up for the ball, playing defense, more runner moves, tired backs, practice field). Before that, v0.15.0 (controller support for the whole game), v0.14.0 (powerhouses stay strong, balanced plays, fewer interceptions, a defense that learns, cleaner layout).
+Last updated: Dec 23, 2026 — v0.16.1 (pulling the exhibition ticket works with a finger). Before that, v0.16.0 (moving in the pocket, going up for the ball, playing defense, more runner moves, tired backs, practice field). Before that, v0.15.0 (controller support for the whole game), v0.14.0 (powerhouses stay strong, balanced plays, fewer interceptions, a defense that learns, cleaner layout).
 
 ---
 
@@ -557,6 +557,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
 - **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
 - Changelog:
+  - 0.16.1 (Dec 23): **Exhibition ticket tears with a finger** (owner, open Duo: "I can't pull the end down"). `#start` waited for a click after the pull, and touch screens send no click once a finger has moved; the old test used a mouse, which does. The pull itself now starts the game (rip animation, like the Dynasty tickets). `App.pullNeed`: near the bottom of the screen a shorter pull is enough, on every ticket (phones had about 60px of room and needed 60). New `tearqa.py` uses real touch events on nine sizes.
   - 0.16.0 (Dec 22): **More to do during a play** (owner: "Do 1-4 and 5" from the ideas list: pocket, going up for the ball, defense, runner moves, practice field. Ideas 6 weekly game plan and 7 quick challenges were not picked).
     - **Pocket** (field.js `pocket(x)`, `movePocket`, `pocketV`): hold the on-screen arrows (`#aL`, `#aR`), the arrow keys or the left stick. A short slide keeps his feet set; past .4s he rolls out. `onMove` makes throws on the run less accurate (worse back across his body), rushers chase where he was a moment ago, and `spyOn` sends a linebacker after about half a second of moving. Pushing up at the line of scrimmage scrambles.
     - **Pump fake** (`pump`, P / L1): defenders within 11 yards of the likely target freeze; best the first time on a play, and `pumpH` makes the defense wise to it if you do it every snap.

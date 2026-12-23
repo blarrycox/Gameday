@@ -133,13 +133,13 @@ function show(o){
  const go=el.querySelector('#tkGo');if(go)tear(go);(go||el.querySelector('.tkx')).focus({preventScroll:true});
 }
 /* pull the stub down (or tap it) and the game starts */
-function tear(go,then){let y0=null,dy=0,done=false,drag=false;const set=d=>{go.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
+function tear(go,then){let y0=null,dy=0,need=60,done=false,drag=false;const set=d=>{go.style.transform=d?`translateY(${d}px) rotate(${(d*.045).toFixed(2)}deg)`:''};
  const rip=()=>{if(done)return;done=true;try{SFX.whoosh&&SFX.whoosh(1)}catch(e){}const end=()=>{if(!el||!el.contains(go))return;close();then?then():Hub.playMine()};if(calm()||!go.animate)return end();
   go.animate([{transform:go.style.transform||'none'},{transform:`translateY(${dy+30}px) rotate(5deg)`,offset:.35},{transform:'translateY(70vh) rotate(16deg)',opacity:.9}],{duration:420,easing:'cubic-bezier(.5,0,.9,.6)',fill:'forwards'});setTimeout(end,400)};
- go.addEventListener('pointerdown',e=>{y0=e.clientY;dy=0;drag=false;go.style.transition='none';try{go.setPointerCapture(e.pointerId)}catch(x){}});
+ go.addEventListener('pointerdown',e=>{y0=e.clientY;need=App.pullNeed(y0);dy=0;drag=false;go.style.transition='none';try{go.setPointerCapture(e.pointerId)}catch(x){}});
  go.addEventListener('pointermove',e=>{if(y0==null||done)return;dy=Math.max(0,Math.min(180,e.clientY-y0));if(dy>6)drag=true;set(dy)});
- const up=()=>{if(y0==null||done)return;y0=null;if(drag&&dy>=60)rip();else{go.style.transition='';set(0)}};
- go.addEventListener('pointerup',up);go.addEventListener('pointercancel',()=>{y0=null;drag=false;go.style.transition='';set(0)});
+ const up=()=>{if(y0==null||done)return;y0=null;if(drag&&dy>=need)rip();else{go.style.transition='';set(0)}};
+ go.addEventListener('pointerup',up);go.addEventListener('pointercancel',()=>{up();if(!done)drag=false});
  go.addEventListener('click',()=>{if(drag){drag=false;return}dy=0;rip()})}
 /* the big moments as tickets: halftime, "you're in", the Heisman ceremony, the draft. Tear the stub to move on.
    o: k (which one), c (main color), tl/tr (top line), head, body, go, hint, then(), wide, gold, bits (confetti colors) */
