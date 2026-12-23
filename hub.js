@@ -129,7 +129,7 @@ function week(){
   me=`<div class="mu2" style="--ta:${T(mg.a).c};--th:${T(mg.h).c}">
    ${mg.name||mg.riv?`<div class="mn">${esc(mg.name||mg.riv)}</div>`:''}${mg.wx&&mg.wx!=='clear'?`<span class="wxt">${esc(CFB.WX[mg.wx].n)}</span>`:''}
    <div class="mhm">${Field.helmet(mg.a,1,'hmb')}${Field.helmet(mg.h,-1,'hmb')}</div><div class="mt"><div>${rk(mg.a)}<b>${esc(T(mg.a).ab)}</b><small>${esc(T(mg.a).n)} · ${recTxt(mg.a)}</small></div><span>${mg.neutral?'vs':'at'}</span><div class="r">${rk(mg.h)}<b>${esc(T(mg.h).ab)}</b><small>${esc(T(mg.h).n)} · ${recTxt(mg.h)}</small></div></div>
-   <div class="mb">${L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'<button class="go" id="hPlay">Suit up</button>':'<button class="go" id="hPlay">Play it</button>'}<button id="hSim">Sim it</button></div>${L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'<small class="mbn">You\'re QB2. You go in if the starter gets hurt or it turns into a blowout.</small>':''}</div>`}
+   <div class="mb">${L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'<button class="go" id="hPlay">Suit up</button>':'<button class="go" id="hPlay">Play it</button>'}<button id="hQuick">Quick Call</button><button id="hSim">Sim it</button></div>${L.rtg&&!L.rtg.done&&!S.rtgStarts(L)?'<small class="mbn">You\'re QB2. You go in if the starter gets hurt or it turns into a blowout.</small>':''}</div>`}
  else if(played)me=`<div class="sheet"><div class="sh y">Your game · Final</div>${gameRow(played,true)}</div>`;
  else me=`<div class="sheet"><div class="sh gr">Your game</div><div class="pad">${s.phase==='reg'?'Bye week. Rest up.':'No game for you this round.'}</div></div>`;
  const big=wg.filter(g=>g.type!=='reg'||S.rankOf(L,g.a)||S.rankOf(L,g.h)).filter(g=>!(g.a===L.follow||g.h===L.follow));
@@ -291,7 +291,7 @@ function hist(){
 }
 function bind(){
  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
- on('hPlay',()=>window.Drive&&Drive.on()?Drive.play():playMine());on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
+ on('hPlay',()=>window.Drive&&Drive.on()?Drive.play():playMine());on('hQuick',()=>playMine(true));on('hSim',()=>step(false));on('hNext',()=>step(false));on('hToPost',()=>step(true));
  on('hNextSeason',()=>{if(L.rtg&&!L.rtg.done){rtgSeasonEnd();if(L.rtg.yr>=4){rtgDraft();S.nextSeason(L);Store.save('auto',L);render();return setTimeout(draftNight,400)}}
   S.nextSeason(L);const rr=L.rtg&&rtgOffseason();Store.later('auto',L,1);render();if(rr)setTimeout(rr,400)});
  on('hRedo',()=>{const x=Store.load('check');if(x){L=x;Store.save('auto',L);render()}});
@@ -310,14 +310,14 @@ function step(far,onlyMine){
  }finally{busy=false}
  Store.later('auto',L,1);render();
 }
-function playMine(){
+function playMine(q){
  const g=S.myGame(L);if(!g)return;
  Store.later('check',L,1);
  const A=S.team(L,g.a),H=S.team(L,g.h);if(!g.neutral){H.o+=1;H.d+=1}
  const r=L.rtg&&!L.rtg.done?L.rtg:null,side=g.a===L.follow?0:1,bench=r&&!S.rtgStarts(L)?{side,r}:null;
- App.startGame({A,H,seed:`${L.s.year||""}w${L.s.week||""}`,site:g.neutral?(g.site||g.name||'Neutral site'):null,user:side,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,rtgName:L.rtg&&L.rtg.name,bench,season:{
+ App.startGame({A,H,seed:`${L.s.year||""}w${L.s.week||""}`,site:g.neutral?(g.site||g.name||'Neutral site'):null,user:side,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,rtgName:L.rtg&&L.rtg.name,bench,quick:q===true,season:{
   done(G){S.record(L,g,G);Store.later('auto',L,1);tab='week';openHub()},
-  replay(){const x=Store.load('check');if(x)L=x;playMine()},
+  replay(){const x=Store.load('check');if(x)L=x;playMine(q)},
   quit(){openHub()}}});
  if(r&&!bench&&!r.starter)CFB.g.rtgIn='fill';
 }
@@ -848,9 +848,9 @@ function hsResult(i,G){const h=rgf.hs,x=h.games[i],me=G.T[x.side],op=G.T[1-x.sid
 function hsFinish(){const h=rgf.hs;if(h.done||!h.games.every(x=>x.res))return;h.done=true;const pl=h.games.filter(x=>!x.res.skip),avg=pl.reduce((a,x)=>a+x.res.sc,0)/pl.length,champ=h.games[2].res&&h.games[2].res.win;
  h.msg=[];if(avg>=13&&rgf.stars<5){rgf.stars++;h.msg.push(`Your film blew up. You're now a ${rgf.stars}-star recruit.`)}else if(avg>=13)h.msg.push('The No. 1 quarterback in the country. Everyone wants you.');else if(avg<5)h.msg.push('A quiet senior year. Scouts still like your tools.');else h.msg.push('A solid senior year. Your rating holds.');
  if(champ){rgf.ovrB=(rgf.ovrB||0)+1;h.msg.push('State champion. +1 overall.')}rgf.L0=null}
-function hsPlay(i){const h=rgf.hs,x=h.games[i],me=hsTeam(),home=i<2,A=home?x.t:me,H=home?me:x.t;x.side=home?1:0;
- App.startGame({A:{...A},H:{...H},user:x.side,qlen:Math.min(rgf.q,300),diff:rgf.diff,rtg:true,rtgName:rgf.name,season:{label:'Continue',
-  done(G){hsResult(i,G);App.show('srtg');paintRtg()},replay(){hsPlay(i)},quit(){App.show('srtg');paintRtg()}}})}
+function hsPlay(i,q){const h=rgf.hs,x=h.games[i],me=hsTeam(),home=i<2,A=home?x.t:me,H=home?me:x.t;x.side=home?1:0;
+ App.startGame({A:{...A},H:{...H},user:x.side,qlen:Math.min(rgf.q,300),diff:rgf.diff,rtg:true,rtgName:rgf.name,quick:q===true,season:{label:'Continue',
+  done(G){hsResult(i,G);App.show('srtg');paintRtg()},replay(){hsPlay(i,q)},quit(){App.show('srtg');paintRtg()}}})}
 function hsSim(i){const h=rgf.hs,x=h.games[i],me=hsTeam(),home=i<2;x.side=home?1:0;const G=CFB.newGame({...(home?x.t:me)},{...(home?me:x.t)},{qlen:300});let n=0;while(!G.over&&n++<5000)CFB.step();hsResult(i,G);paintRtg()}
 function paintRtg(){const b=$('rtgBody');b.onclick=null;
  if(rgf.step==='you'){b.innerHTML=`<div class="sheet"><div class="sh">Your quarterback</div>
@@ -868,12 +868,12 @@ function paintRtg(){const b=$('rtgBody');b.onclick=null;
   $('rNext').onclick=()=>{rgf.name=(rgf.name||'').trim()||'Jordan Avery';rgf.stars0=rgf.stars;rgf.ovrB=0;rgf.hs=hsMake();rgf.L0=null;rgf.step='hs';paintRtg();b.scrollTop=0};return}
  if(rgf.step==='hs'){const h=rgf.hs,nx=h.games.findIndex(x=>!x.res);
   b.innerHTML=`<div class="sheet"><div class="sh y">Senior season<span>${esc(h.me.n)} ${esc(h.me.m)}</span></div><div class="pad note">Scouts are in the stands. Big games can raise your recruit rating before signing day. Lose the semifinal and your season is over.</div>
-  ${h.games.map((x,i)=>`<div class="hsg"><span class="chip" style="background:${x.t.c}">${esc(x.t.ab)}</span><div><b>${x.label}</b><small>vs ${esc(x.t.n)} ${esc(x.t.m)}</small>${x.res&&x.res.skip?'<small>Season over</small>':x.res?`<small class="${x.res.win?'ok':'bad'}">${x.res.win?'W':'L'} ${x.res.us}-${x.res.them} · ${esc(x.res.line)}</small>`:''}</div>${x.res?'':i===nx?`<div class="hsb"><button class="sbtn go" data-hs="play" data-i="${i}">Play it</button><button class="sbtn" data-hs="sim" data-i="${i}">Sim it</button></div>`:'<small class="up">Up next</small>'}</div>`).join('')}
+  ${h.games.map((x,i)=>`<div class="hsg"><span class="chip" style="background:${x.t.c}">${esc(x.t.ab)}</span><div><b>${x.label}</b><small>vs ${esc(x.t.n)} ${esc(x.t.m)}</small>${x.res&&x.res.skip?'<small>Season over</small>':x.res?`<small class="${x.res.win?'ok':'bad'}">${x.res.win?'W':'L'} ${x.res.us}-${x.res.them} · ${esc(x.res.line)}</small>`:''}</div>${x.res?'':i===nx?`<div class="hsb"><button class="sbtn go" data-hs="play" data-i="${i}">Play it</button><button class="sbtn" data-hs="quick" data-i="${i}">Quick Call</button><button class="sbtn" data-hs="sim" data-i="${i}">Sim it</button></div>`:'<small class="up">Up next</small>'}</div>`).join('')}
   ${h.done?`<div class="pad">${h.msg.map(m=>`<p class="ok" style="margin:4px 0">${m}</p>`).join('')}</div>`:''}</div>
   <button class="next" id="rNext">${h.done?'Signing day: see your offers':'Skip to signing day'}</button><button class="ghost" id="rBack">Back</button>`;
   $('rBack').onclick=()=>{rgf.stars=rgf.stars0||rgf.stars;rgf.ovrB=0;rgf.step='you';paintRtg()};
   $('rNext').onclick=()=>{rgf.offers=rtgOffers();rgf.visits=[];rgf.step='offers';paintRtg();b.scrollTop=0};
-  b.onclick=e=>{const x=e.target.closest('[data-hs]');if(!x)return;const i=+x.dataset.i;if(x.dataset.hs==='play')hsPlay(i);else hsSim(i)};return}
+  b.onclick=e=>{const x=e.target.closest('[data-hs]');if(!x)return;const i=+x.dataset.i;if(x.dataset.hs==='play')hsPlay(i);else if(x.dataset.hs==='quick')hsPlay(i,true);else hsSim(i)};return}
  const ovr=rtgOvr(),L0=rtgLeague(),vl=3-rgf.visits.length;
  b.innerHTML=`<div class="sheet"><div class="sh y">Signing day<span>${rgf.stars}-star ${RSTY[rgf.style][0]} · ${ovr} ovr</span></div><div class="pad note">${esc(rgf.name)}, these programs want you. The depth chart line is your shot at starting as a freshman. Take up to three official visits to learn more: the staff you visit starts you with extra trust, and a school that's only interested might offer.<br><b>Visits left: ${vl}</b></div>
   ${rgf.offers.map(o=>{const t=T(o.id),q=qb1Of(L0,o.id),gap=ovr-q.o,v=rgf.visits.includes(o.id),chance=gap>=0?"You'd start right away":gap>=-6?'Competition for the job':q.sr?'Backup for a year, then the job opens':'Backup to start. Earn it';

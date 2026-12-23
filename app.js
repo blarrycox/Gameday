@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.17.0';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.18.0';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -42,7 +42,7 @@ function paintSetup(){
  const row=(n,a,h)=>{const t=Math.max(1,a+h-120);return `<div class="row"><span>${a}</span><div class="tr l"><i style="width:${Math.max(6,(a-60)/40*100)}%;background:${A.c}"></i></div><span>${n}</span><div class="tr"><i style="width:${Math.max(6,(h-60)/40*100)}%;background:${H.c}"></i></div><span>${h}</span></div>`};
  $('tapeRows').innerHTML=row('Offense',A.o,H.o)+row('Defense',A.d,H.d)+row('Overall',Math.round((A.o+A.d)/2),Math.round((H.o+H.d)/2));
  seg('segSide',cfg.side);seg('segQ',cfg.qlen);seg('segD',cfg.diff);
- $('start').disabled=cfg.a===cfg.h;$('start').textContent=cfg.a===cfg.h?'Pick two different teams':'Kick off';
+ $('start').disabled=cfg.a===cfg.h;$('startQ').disabled=cfg.a===cfg.h||cfg.side<0;$('start').textContent=cfg.a===cfg.h?'Pick two different teams':'Kick off';
  if(newLook())tickets(A,H,rv);
 }
 /* the new look's front page and exhibition ticket: each mode shows the save you'd go back to */
@@ -59,7 +59,7 @@ function tickets(A,H,rv){
  const s=$('setup');s.style.setProperty('--ac',Drive.accent(A.id,H.c));s.style.setProperty('--ho',Drive.accent(H.id,H.c));
  for(const [q,t] of [['selA',A],['selH',H]])$(q).style.setProperty('--wd',nameW(t.n));
  let m=$('sHelm');if(!m){m=document.createElement('div');m.id='sHelm';m.setAttribute('aria-hidden','true');s.querySelector('.mu').appendChild(m)}m.innerHTML=F.helmet(A.id,1,'thm')+F.helmet(H.id,-1,'thm');
- $('start').innerHTML=cfg.a===cfg.h?'<span><b>Pick two different teams</b></span>':'<span><b>Tear to play</b><small>Pull this end down, or tap it</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg>'}
+ $('start').innerHTML=cfg.a===cfg.h?'<span><b>Pick two different teams</b></span>':'<span><b>Tear to play</b><small>Pull down, or tap</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg>'}
 addEventListener('DOMContentLoaded',()=>{if(newLook())paintSetup();if(document.fonts&&document.fonts.load)document.fonts.load('40px Shrikhand').then(()=>{if(newLook())paintSetup()}).catch(()=>{});Store.onChange(()=>{if(newLook()&&!$('menu').hidden)paintSetup()})});
 /* pulling the exhibition stub down starts the game (a plain tap works as always). The pull itself starts it: after a finger has moved,
    phones never send a click, so nothing here may wait for one */
@@ -80,7 +80,7 @@ $('selA').addEventListener('change',e=>{cfg.a=e.target.value;paintSetup()});
 $('selH').addEventListener('change',e=>{cfg.h=e.target.value;paintSetup()});
 $('segSide').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.side=+b.dataset.v;paintSetup()}});
 $('segQ').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.qlen=+b.dataset.v;paintSetup()}});
-$('start').addEventListener('click',startGame);
+$('start').addEventListener('click',startGame);$('startQ').addEventListener('click',()=>startGame(null,true));
 const sndTxt=()=>{$('snd').textContent='Sound: '+(SFX.on?'on':'off')};sndTxt();
 $('snd').addEventListener('click',()=>{SFX.on=!SFX.on;sndTxt()});
 window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
@@ -88,14 +88,21 @@ window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
 /* ---------- game ---------- */
 F.init($('cv'),{phase:onPhase,done:onDone,call:(k,txt,id)=>{if(!watchFast&&cfg.screen==='game')SFX.speak(txt,'pbp',id)}});
 let cur=null;
-function startGame(opt){
+/* Quick Call (quick.js): call the plays, skip the field. It can be switched on or off between any two plays */
+let quick=false;const hush=()=>watchFast||quick;
+function setQuick(v){const g=E.g;if(!g||g.over||g.user===null||cur.prac)return;clearTimeout(timer);dWait=null;watchFast=false;coachDrive=null;chosen=null;quick=cur.quick=v;clearOverlays();
+ if(v)Quick.begin();else Quick.hide();E.setRetPlay(!v&&PREF.pr&&!g.rtg);F.clear();document.body.classList.remove('inplay');$('call').classList.remove('qbusy');$('call').innerHTML='';next()}
+const coach=pl=>{const f=F.famOf(pl.id);F.learn(pl.id);E.coachPlay(pl,f)};
+const quickBtn=()=>cur&&!cur.prac&&E.g.user!==null?'<button id="aQuick">Quick Call</button>':'';
+const bindQuick=()=>{const b=$('aQuick');if(b)b.onclick=()=>setQuick(true)};
+function startGame(opt,qc){
  /* exhibition uses the real league: your loaded season or dynasty if there is one, otherwise a fresh league */
- if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff}}
+ if(!opt||opt instanceof Event){const W=exWorld();opt={A:Season.team(W,cfg.a),H:Season.team(W,cfg.h),user:cfg.side<0?null:cfg.side,qlen:cfg.qlen,diff:cfg.diff,quick:qc===true}}
  cur=opt;clearTimeout(timer);watchFast=false;try{qstat(false)}catch(e){}
  /* indoor stadiums (domes and closed roofs): no weather, no cold, always lit */
  const vn0=venueFor(opt),indoor=INDOOR.test(vn0.n);curIndoor=indoor;
  const wx=indoor?'clear':opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);F.newGame();E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,indoor,cold:!indoor&&(Season.isCold?Season.isCold(opt.H.id):false)});E.g.rtg=!!opt.rtg;E.setPens(PREF.pen);E.setRetPlay(PREF.pr&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);F.newGame();E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,indoor,cold:!indoor&&(Season.isCold?Season.isCold(opt.H.id):false)});E.g.rtg=!!opt.rtg;E.setPens(PREF.pen);quick=!!opt.quick&&opt.user!=null&&!opt.prac;E.setRetPlay(PREF.pr&&!quick&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};try{F.setWind(E.g.wind)}catch(e){}
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=kickH(opt.A.id,opt.H.id,opt.seed);kickSlot=opt.night?'night':kick(opt.A.id,opt.H.id,opt.seed);todNow='';todSet(1);
   /* the home team wears an alternate in some games: throwbacks for rivalries, blackout or color rush under the lights, color rush now and then by day */
@@ -106,11 +113,12 @@ function startGame(opt){
  $('bA').style.background=g.T[0].t.c;$('bH').style.background=g.T[1].t.c;
  const gm=$('game');gm.style.setProperty('--ca',g.T[0].t.c);gm.style.setProperty('--ch',g.T[1].t.c);gm.style.setProperty('--tm',g.T[g.user==null?1:g.user].t.c);lastPoss=null;
  clearOverlays();tab('feed');
- if(opt.prac){g.kick=false;g.log.length=0;next();return}
- render();voiceLoad(vn,opt);welcome(vn,opt);
+ if(opt.prac){Quick.hide();g.kick=false;g.log.length=0;next();return}
+ if(quick){Quick.begin();render();voiceLoad(vn,opt);welcomeSay(vn,opt);return next()}
+ Quick.hide();render();voiceLoad(vn,opt);welcome(vn,opt);
 }
 function clearOverlays(){for(const el of $('stage').querySelectorAll('.fin,.kick,.wipe,.venue,.ctoss,.qst'))el.remove();kicking=false}
-$('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOverlays();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
+$('quit').addEventListener('click',()=>{clearTimeout(timer);SFX.hush();clearOverlays();Quick.hide();F.clear();acts('');if(cur&&cur.season)cur.season.quit();else show('menu')});
 
 /* backs get tired: every carry takes something out of him and every play off gives a little back. The backup comes in when he's
    worn down (or when you swap them before the snap), and the starter returns once he's caught his breath */
@@ -136,7 +144,7 @@ function venueFor(opt){const W=World;
 let kickSlot='night',todNow='',uniStyle='',curIndoor=false;
 const INDOOR=/Dome$|Superdome|Alamodome|AT&T Stadium|State Farm Stadium|Mercedes-Benz Stadium|Lucas Oil Stadium|Allegiant Stadium|Ford Field|U\.S\. Bank Stadium|Caesars/i;
 function todSet(q,ot){const t=curIndoor||kickSlot==='night'?'night':kickSlot==='noon'?'day':kickSlot==='night'?'night':ot||q>=4?'dusk':q===3?'gold':'day';if(t===todNow)return;const was=todNow;todNow=t;F.setTime(t);
- if(was&&t==='dusk'&&!watchFast){const c=document.createElement('div');c.className='mochip';c.style.background='#3a2a5a';c.textContent='Sun is down · lights on';$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
+ if(was&&t==='dusk'&&!hush()){const c=document.createElement('div');c.className='mochip';c.style.background='#3a2a5a';c.textContent='Sun is down · lights on';$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* broadcast open: "Welcome to ..." over the field, and the PA announcer says it */
 function welcome(v,opt){const el=document.createElement('div');el.className='venue';el.setAttribute('role','button');el.setAttribute('aria-label','Skip the stadium intro');el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();done()}});
  /* the game starts when the card is done (or tapped), so it never covers a live play */
@@ -150,8 +158,8 @@ function welcome(v,opt){const el=document.createElement('div');el.className='ven
   else done()};
  el.addEventListener('click',e=>{e.stopPropagation();done()});$('call').innerHTML='';acts('');try{F.standsShot(info(),2.6);SFX.band&&SFX.band(.5)}catch(e){}timer=setTimeout(go,2600);
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:'',`Kickoff ${{noon:'12:00',late:'3:30',night:'7:30'}[kickSlot]} PM`,uniStyle?`${esc(opt.H.m)} in ${{black:'blackout',rush:'color rush',throw:'throwback'}[uniStyle]} uniforms`:''].filter(Boolean).join(' · ')}</span>`;
- $('stage').appendChild(el);
- const vn=/ Bowl$|dome$/i.test(v.n)?'the '+v.n:v.n;
+ $('stage').appendChild(el);welcomeSay(v,opt)}
+function welcomeSay(v,opt){const vn=/ Bowl$|dome$/i.test(v.n)?'the '+v.n:v.n;
  setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${vn}!`:`Welcome to ${vn}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
 /* the recorded clips this game can use: every play-by-play call, plus the home team's stadium lines */
 const siteId=n=>'pa/site-'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -192,7 +200,7 @@ function coachStep(msg,run){$('call').innerHTML=`<p class="cpu">${msg}</p>`;acts
 function sideline(){const g=E.g,b=cur.bench;let n=0;
  while(!g.over&&!g.rtgIn&&n++<5000){E.step();Season.rtgBench(g,b.side,b.r)}
  if(!g.rtgIn)return final();
- g.user=b.side;g.half=true;$('game').style.setProperty('--tm',g.T[b.side].t.c);render();
+ g.user=b.side;g.half=true;if(quick)Quick.begin();$('game').style.setProperty('--tm',g.T[b.side].t.c);render();
  const me=g.T[b.side],op=g.T[1-b.side],qn=['','1st','2nd','3rd','4th'][g.q]||'OT',mm=Math.floor(g.clock/60),ss=String(Math.floor(g.clock%60)).padStart(2,'0');
  if(newLook()&&window.Drive){Drive.stage({k:'half',c:me.t.c,tl:`${qn==='OT'?'Overtime':qn+' quarter'}, ${mm}:${ss}`,tr:venueName(),head:`<div class="tkn"><b data-fit="34">You're in</b></div><div class="tkm">${F.helmet(me.t.id,1,'thm')}</div>`,
   body:`<p>${g.rtgIn==='inj'?`${esc(me.t.n)}'s starter is hurt. Coach points at you.`:"It's garbage time. Coach gives you the rest of the game."}</p><div class="tkg"><div>${esc(me.t.ab)}<b>${me.pts}</b></div><div>${esc(op.t.ab)}<b>${op.pts}</b></div></div>`,go:'Take the field',then:()=>next()});try{SFX.roar&&SFX.roar(1)}catch(e){}return}
@@ -201,10 +209,11 @@ function sideline(){const g=E.g,b=cur.bench;let n=0;
  el.querySelector('button').onclick=()=>{el.remove();next()};document.body.appendChild(el);try{SFX.roar&&SFX.roar(1)}catch(e){}}
 function next(){
  clearTimeout(timer);dWait=null;if(cur&&cur.prac)return pracNext();
- const g=E.g;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx,!!g.cold)}
+ const g=E.g;if(quick&&Quick.show(next))return;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx,!!g.cold)}
  if(g.over)return final();
  if(cur&&cur.bench&&!g.rtgIn)return sideline();
  if(g.q===3&&!g.half&&g.user!==null&&!watchFast){g.half=true;return halftime()}
+ if(quick&&g.user!==null)return Quick.turn();
  /* road to glory: you're the quarterback, so the head coach makes the kicking calls */
  if(g.rtg&&!watchFast){
   if(E.userConv())return coachStep('Touchdown! The coach sends out the kicking unit.',()=>E.step());
@@ -238,7 +247,7 @@ function next(){
 /* their snap on the field: your call sets the coverage, and you can take over a defender */
 function watchD(){const g=E.g,pr=cur&&cur.prac?prac:null;defSheet();const inf=info();inf.dcall=g.dcall;inf.dform=g.dform;inf.pers=E.persNow();if(pr&&pr.want!=='mix')inf.want=pr.want;wdInf=inf;F.setup(inf);
  const on=F.ctlOn();
- acts(`<div class="hint">${on?`You're the ${CTLN[PREF.dctl]} (blue ring). ${ph('Tap another defender to be him','Switch as soon as the ball is snapped')}. Your call snaps the ball`:'Pick a formation, then your call to snap the ball'}</div>${pr?'':'<button id="aSkip">Skip to my ball</button>'}<button id="aCtl" aria-pressed="${on}">${on?'Just watch':'Play defense'}</button>`+(pr?'':toBtn()));
+ acts(`<div class="hint">${on?`You're the ${CTLN[PREF.dctl]} (blue ring). ${ph('Tap another defender to be him','Switch as soon as the ball is snapped')}. Your call snaps the ball`:'Pick a formation, then your call to snap the ball'}</div>${pr?'':'<button id="aSkip">Skip to my ball</button>'}<button id="aCtl" aria-pressed="${on}">${on?'Just watch':'Play defense'}</button>`+(pr?'':toBtn()+quickBtn()));bindQuick();
  if($('aSkip'))$('aSkip').onclick=()=>{watchFast=true;F.clear();next()};bindTO();
  $('aCtl').onclick=()=>{PREF.dctl=on?'off':'LB';if(!on)PREF.wd=true;savePref();F.setCtl(PREF.dctl);$('call').innerHTML='';watchD()};
  if(on)setTimeout(()=>tip(ph('dctl','dctlP')),300);
@@ -317,7 +326,7 @@ function callSheet(rd){
   if(bt.dataset.s==='fg')return kickMeter('fg',fg).then(v=>{const w=E.clamp(.32-(fg-20)*.006,.08,.3),base=E.fgPct(fg),av=Math.abs(v);
    const made=Math.random()<(av<=w?Math.min(.99,base+.35):base*Math.max(0,1-(av-w)*1.8));E.userFG(made);F.clear();next()});
   if(bt.dataset.p)pick(F.PLAYS.find(p=>p.id===bt.dataset.p),rd)};
- acts(`<div class="hint hcall">${coachDrive&&coachDrive===E.g.drive?'Coaching this drive: call a play':'Call a play'}</div>`+(coachDrive&&coachDrive===E.g.drive?`<button id="aPlay">Play it myself</button>`:'')+clockBtns()+toBtn());bindTO();bindClock();
+ acts(`<div class="hint hcall">${coachDrive&&coachDrive===E.g.drive?'Coaching this drive: call a play':'Call a play'}</div>`+(coachDrive&&coachDrive===E.g.drive?`<button id="aPlay">Play it myself</button>`:'')+clockBtns()+toBtn()+quickBtn());bindTO();bindClock();bindQuick();
  if($('aPlay'))$('aPlay').onclick=()=>{coachDrive=null;callSheet(rd)};
  if(cur&&cur.prac){pracRd=rd;pracDress()}
  if(window.matchMedia('(max-width:599px)').matches)$('side').scrollTop=0;
@@ -364,7 +373,7 @@ function kickMeter(kind,dist){kicking=true;tip('kick');const game=E.g;return new
 /* coach this drive: you keep calling plays, your players run them, until the drive ends */
 let coachDrive=null;
 function pick(pl,rd){
- if(coachDrive&&coachDrive===E.g.drive){chosen=null;F.setPlay({k:'none'});E.coachPlay(pl);F.clear();return next()}
+ if(coachDrive&&coachDrive===E.g.drive){chosen=null;F.setPlay({k:'none'});coach(pl);F.clear();return next()}
  coachDrive=null;
  if(cur&&cur.prac)prac.last=pl.id;
  chosen=pl;F.setPlay(pl);$('side').scrollTop=0;
@@ -372,8 +381,8 @@ function pick(pl,rd){
  $('chg').onclick=()=>{chosen=null;F.setPlay({k:'none'});callSheet(rd)};bindPre(pl,rd);
  /* coach mode: let your players run it while you call it */
  acts(`<button class="go" id="aSnap">Hike</button>`+(cur&&cur.prac?'':`<button id="aCoach">Sim the snap</button><button id="aDrive">Coach this drive</button>`+toBtn()));
- $('aSnap').onclick=()=>F.snap();if(cur&&cur.prac)return;$('aCoach').onclick=()=>{chosen=null;E.coachPlay(pl);F.clear();next()};
- $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;E.coachPlay(pl);F.clear();next()};bindTO();
+ $('aSnap').onclick=()=>F.snap();if(cur&&cur.prac)return;$('aCoach').onclick=()=>{chosen=null;coach(pl);F.clear();next()};
+ $('aDrive').onclick=()=>{coachDrive=E.g.drive;chosen=null;coach(pl);F.clear();next()};bindTO();
 }
 window.addEventListener('keydown',e=>{if(dWait&&(e.key==='Enter'||e.key===' ')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target&&e.target.tagName)||'')&&!document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue')){const f=dWait;dWait=null;e.preventDefault();f();return}
  if(!chosen||F.phase!=='pre'||F.isCpu()||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'')||document.querySelector('.dlg:not([hidden]),#stage .tip,#stage .venue'))return;
@@ -441,7 +450,7 @@ function onDone(r){if(cur&&cur.prac)return pracDone(r);if(r.ret)E.finishRet(r);e
 /* ---------- scoreboard, feed, box ---------- */
 let lastPoss=null;
 function wipe(t,txt){
- if(watchFast)return;
+ if(hush())return;
  const w=document.createElement('div');w.className='wipe';w.innerHTML=`<div style="background:${t.c}"><span></span><i></i></div>`;w.querySelector('span').textContent=txt;
  $('stage').appendChild(w);setTimeout(()=>w.remove(),1150);
 }
@@ -466,7 +475,7 @@ function render(){
  info2();
 }
 /* a flag was thrown: who, what and how far, on a yellow chip. The ones called after the play get their announcer call here */
-function flagChip(){const f=E.takeFlag();if(!f||watchFast||cur&&cur.prac)return;const o=document.querySelector('#stage .flg');if(o)o.remove();
+function flagChip(){if(quick)return;const f=E.takeFlag();if(!f||watchFast||cur&&cur.prac)return;const o=document.querySelector('#stage .flg');if(o)o.remove();
  const c=document.createElement('div');c.className='mochip flg';c.setAttribute('role','status');c.innerHTML=`<b>Flag</b>${esc(f.t)}, ${esc(f.ab)}<small>${f.no?'declined':f.y+(f.y===1?' yard':' yards')}</small>`;$('stage').appendChild(c);setTimeout(()=>c.remove(),3000);
  if(!f.said&&/^(fs|hold|pi|rgh)$/.test(f.k))F.sayFlag(f.k)}
 /* momentum meter under the scorebug: it fills toward whichever team has it. A big swing gets a chip on the field and the crowd follows the home team */
@@ -474,11 +483,11 @@ function momPaint(g){const el=$('mom');if(!el)return;const m=Math.round(g.mo||0)
  i.style.left=(m<0?50+m/2:50)+'%';i.style.width=Math.abs(m)/2+'%';i.style.background=T.t.c;
  el.setAttribute('aria-label',Math.abs(m)<10?'Momentum: even':`Momentum: ${T.t.ab}`);el.title=el.getAttribute('aria-label');
  try{SFX.level&&SFX.level(cur&&cur.prac?.2:1+.7*m/100)}catch(e){}
- const sw=E.takeMoSwing();if(sw>=0&&!watchFast&&!g.over){const c=document.createElement('div');c.className='mochip';c.style.background=g.T[sw].t.c;c.textContent=`Momentum · ${g.T[sw].t.ab}`;$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
+ const sw=E.takeMoSwing();if(sw>=0&&!hush()&&!g.over){const c=document.createElement('div');c.className='mochip';c.style.background=g.T[sw].t.c;c.textContent=`Momentum · ${g.T[sw].t.ab}`;$('stage').appendChild(c);setTimeout(()=>c.remove(),2600)}}
 /* ---------- TV broadcast package: down-and-distance banner, big-play and scoring-drive lower thirds, linescore and leaders ---------- */
 const BC={g:null,key:'',snap:{},t3:[{a:0,c:0},{a:0,c:0}],p3:-1,p3pts:0,rz:null,two:0,dShown:null};
 function bcSnap(g){const s={};g.T.forEach((T,i)=>{for(const n in T.pl){const p=T.pl[n];s[i+'|'+n]=[(p.ry||0)+(p.recy||0),(p.rtd||0)+(p.rtd2||0)]}});return s}
-function bcShow(cls,html,ms,c){if(watchFast)return;const st=$('stage');st.querySelectorAll('.bc.'+cls).forEach(e=>e.remove());
+function bcShow(cls,html,ms,c){if(hush())return;const st=$('stage');st.querySelectorAll('.bc.'+cls).forEach(e=>e.remove());
  const el=document.createElement('div');el.className='bc '+cls;el.style.setProperty('--tc',c);el.style.animationDuration=ms+'ms';el.innerHTML=html;
  if(/l3/.test(cls)){/* sit just above the buttons at the bottom of the visible field: on phones the play panel covers the lower part of the stage */
   const sr=st.getBoundingClientRect(),sd=document.querySelector('#game .side');let vb=sr.bottom;
@@ -567,7 +576,7 @@ function qstat(show){const ex=document.querySelector('#stage .qst');const b=$('q
  const el=document.createElement('div');el.className='qst';el.setAttribute('role','dialog');el.setAttribute('aria-label','Game stats');
  el.innerHTML=`<table><thead><tr><th></th><th>${esc(A.t.ab)}</th><th>${esc(H.t.ab)}</th></tr></thead><tbody>${rows.map(([n,f])=>`<tr><td>${n}</td><td>${f(A)}</td><td>${f(H)}</td></tr>`).join('')}</tbody></table><div class="ql">${lines.join('')}</div><div class="qx">Tap to close</div>`;
  el.addEventListener('click',()=>qstat(false));$('stage').appendChild(el);if(b)b.setAttribute('aria-pressed','true')}
-$('qsBtn').onclick=()=>qstat();
+$('qsBtn').onclick=()=>{if(quick&&!$('box').hidden)tab('feed');else if(quick){tab('box');$('tBox').scrollIntoView({block:'start',behavior:'smooth'})}else qstat()};
 function tab(which){$('tFeed').setAttribute('aria-selected',String(which==='feed'));$('tBox').setAttribute('aria-selected',String(which==='box'));
  $('feed').hidden=which!=='feed';$('box').hidden=which!=='box';if(which==='box')box()}
 $('tFeed').onclick=()=>tab('feed');$('tBox').onclick=()=>tab('box');
@@ -589,6 +598,7 @@ function rtgLine(g){if(!g.rtg||!cur||!cur.rtgName)return '';const q=g.T.map(T=>T
  if(!q||!(q.att||q.car))return g.rtgIn?`<div class="fline sub">You got in late. Handoffs only.</div>`:cur.bench?`<div class="fline sub">You stayed on the sideline this week.</div>`:'';
  return `<div class="fline sub">Your day: ${q.cmp}/${q.att}, ${q.py} yds, ${q.ptd} TD${q.int?`, ${q.int} INT`:''}${q.car?`, ${q.ry} rush yds`:''}</div>`}
 function final(){
+ if(quick)Quick.hide();
  const g=E.g,[A,H]=g.T,w=A.pts>H.pts?A:H,l=w===A?H:A,you=g.user===null?null:g.T[g.user];
  acts('');$('call').innerHTML='';
  const m=w.pts-l.pts,head=you?(you===w?'Win it. Book it.':'Tough one. Run it back?'):
@@ -662,7 +672,7 @@ function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};P
 /* kickoff slot for a matchup: also printed on the ticket (drive.js) */
 function kickH(a,h,seed){return [...(a+h+(seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7)}
 function kick(a,h,seed){const n=kickH(a,h,seed);return World.rivalry(a,h)||n%3===0?'night':n%3===1?'noon':'late'}
-window.App={startPractice,pullNeed,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
+window.App={_q:{next:()=>next(),bench:b=>{cur.bench=b},set:setQuick,render,acts,art,famTxt,persLine,coach,PREF,save:savePref},startPractice,pullNeed,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }

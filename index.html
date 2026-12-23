@@ -136,7 +136,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <div class="opt"><h2 class="lbl">You play as</h2><div class="seg" id="segSide"><button data-v="0" aria-pressed="false" id="sideA">Away</button><button data-v="1" aria-pressed="true" id="sideH">Home</button><button data-v="-1" aria-pressed="false">Watch</button></div></div>
       <div class="opt"><h2 class="lbl">Difficulty</h2><div class="seg" id="segD"><button data-v="0">Freshman</button><button data-v="1">Varsity</button><button data-v="2" aria-pressed="true">All-American</button><button data-v="3">Heisman</button></div></div>
       <div class="opt"><h2 class="lbl">Quarter length</h2><div class="seg" id="segQ"><button data-v="300" aria-pressed="true">5 min</button><button data-v="480" aria-pressed="false">8 min</button><button data-v="900" aria-pressed="false">15 min</button></div></div>
-      <button id="start">Kick off</button>
+      <div class="strow"><button id="start">Kick off</button><button id="startQ"><b>Quick Call</b><small>Just pick the plays</small></button></div>
     </div>
   </div>
 </section>
@@ -449,6 +449,7 @@ button:not(:disabled):active{filter:brightness(1.18)}
 <p><b>Passing:</b> every receiver has a button over his head. Tap it for a bullet, or hold it and let go for a lob. The left stick moves your quarterback in the pocket. L1 / LB pump fakes, R2 / RT scrambles and L2 / LT throws it away. On a deep ball, press ✕ / A as the ring closes to go up for it.</p>
 <p><b>Running and returns:</b> left stick steers. ✕ / A jukes, ○ / B spins, □ / X stiff arms, △ / Y hurdles (or calls a fair catch on punts), R2 / RT trucks and L1 / LB dives or slides. Or flick the right stick: sideways to juke, down to spin, up to stiff arm. </p><p><b>Controlling a defender:</b> left stick moves him, ○ / B switches to another man, ✕ / A is a big hit or your move against a blocker. With the ball in the air, ✕ / A swats it and △ / Y goes for the pick.</p>
 <h3>Kicking</h3><p>Field goals and punts use a meter: stop the needle in the green. After your touchdowns choose the extra point or go for two. On your kickoffs choose deep or onside.</p>
+<h3>Quick Call</h3><p>For when you want to coach, not play. Pick <b>Quick Call</b> instead of Play before any game, or during one from the play sheet. Tap a play and it runs across a drive chart in about a second. When they have the ball, tap a defense, or <b>Skip to my ball</b>. Tap the chart to hurry a play along, and tap <b>On the field</b> any time to go play it yourself. Stats and records count the same. Call one play over and over and the defense catches on.</p>
 <h3>Penalties</h3><p>A <b>false start</b> costs 5 yards before the play begins. When their line jumps, you'll see <b>Free play</b>: throw it deep, because an interception won't count and your coach takes the better of the play or 5 yards. <b>Roughing the passer</b> is 15 yards and a first down, so on defense don't launch a big hit just as he throws. Holding and pass interference are called after the play. Turn it all off in Settings under Penalties.</p>
 <h3>Defense</h3><p>When the other team has the ball, the sheet shows their personnel (Heavy, Base, Spread or Empty). Pick a formation to match it: 4-3, 3-4, Nickel, Dime or Goal line. Too few defensive backs against a lot of receivers puts a linebacker on a receiver; too many against a heavy set leaves the box light against the run. Then pick a call: Zone, Man, Blitz, Stop the run or Prevent. They snap the ball once you pick the call (on a keyboard, Enter keeps your last call), and your players do the rest. <b>Skip to my ball</b> sims their drive. Want to get in on it? Tap <b>Play defense</b> before their snap. Drag and your man runs to your finger; let go and he plays his assignment. Tap any defender before the snap to be him, or press <b>Switch</b> (S key) during the play. <b>Hit</b> (space) lays into the ball carrier and can jar the ball loose, but a miss takes you out of the play; if a blocker has you, it's your move to beat him, and it works better if you're dragging around him instead of through him. When they throw, <b>Swat</b> (W) is the safe play and <b>Pick it</b> (space) is the gamble. Settings has which defender you start as. Late in each half you can call a <b>Timeout</b>.</p><h3>Returns</h3><p>When the other team kicks off or punts to you and it isn't a touchback, you steer the returner: drag to cut, <b>Juke</b> and <b>Spin</b> to beat tacklers. On punts you have a moment to call a <b>Fair catch</b>. Your blockers set up a wall: across the field on kickoffs, along one sideline on punts (the field shows which side). Get behind it. To let the sim handle returns, tap <b>Play returns: off</b> on the defense sheet.</p>
 <h3>Season and Dynasty</h3><p>Each week: <b>Play it</b>, <b>Sim it</b>, or sim the whole week. Your save is automatic, and playing a game first saves a "Before your last game" checkpoint so you can redo it.</p>
@@ -656,23 +657,24 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.17.0"></script>
-<script src="world.js?v=0.17.0"></script>
-<script src="engine.js?v=0.17.0"></script>
-<script src="sfx.js?v=0.17.0"></script>
-<script src="field.js?v=0.17.0"></script>
-<script src="season.js?v=0.17.0"></script>
-<script src="dynasty.js?v=0.17.0"></script>
-<script src="awards.js?v=0.17.0"></script>
-<script src="news.js?v=0.17.0"></script>
-<script src="lz.js?v=0.17.0"></script>
-<script src="firebase-config.js?v=0.17.0"></script>
-<script src="store.js?v=0.17.0"></script>
-<script src="app.js?v=0.17.0"></script>
-<script src="hub.js?v=0.17.0"></script>
-<script src="drive.js?v=0.17.0"></script>
-<script src="phone.js?v=0.17.0"></script>
-<script src="pad.js?v=0.17.0"></script>
+<script src="teams.js?v=0.18.0"></script>
+<script src="world.js?v=0.18.0"></script>
+<script src="engine.js?v=0.18.0"></script>
+<script src="sfx.js?v=0.18.0"></script>
+<script src="field.js?v=0.18.0"></script>
+<script src="season.js?v=0.18.0"></script>
+<script src="dynasty.js?v=0.18.0"></script>
+<script src="awards.js?v=0.18.0"></script>
+<script src="news.js?v=0.18.0"></script>
+<script src="lz.js?v=0.18.0"></script>
+<script src="firebase-config.js?v=0.18.0"></script>
+<script src="store.js?v=0.18.0"></script>
+<script src="app.js?v=0.18.0"></script>
+<script src="quick.js?v=0.18.0"></script>
+<script src="hub.js?v=0.18.0"></script>
+<script src="drive.js?v=0.18.0"></script>
+<script src="phone.js?v=0.18.0"></script>
+<script src="pad.js?v=0.18.0"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -1184,6 +1186,41 @@ body.lkd{--bc:"Saira Condensed","Barlow Condensed","Arial Narrow",sans-serif;--p
 .padg{padding:10px 6px 2px;font:800 17px var(--bc);color:#5b4f66}
 .keys .padl{grid-template-columns:repeat(6,1fr);padding:12px}.keys .padl button{text-align:center;padding:4px}.keys .padl .w{grid-column:span 2}.padt{grid-column:1/-1;min-height:48px;padding:8px 12px;border-radius:6px;background:#fff;font:700 24px/32px var(--bc);white-space:pre;overflow:hidden}
 .padn{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:121;width:max-content;max-width:min(88%,440px);padding:12px 18px;border-radius:8px;background:#0a0d10;color:#fff;font:700 17px/1.3 var(--bc);text-align:center;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.45)}.padn[hidden]{display:none}
+/* ---------- Quick Call: a drive chart, a result bar, and the play sheet. No field ---------- */
+.strow{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}@media(max-width:599px){#game:not(.qc) .acts:has(#aQuick){gap:6px}#game:not(.qc) .acts:has(#aQuick) button{padding:0 12px;font-size:18px}}.strow button{min-width:0}
+#startQ{padding:8px 12px;border-radius:0;background:var(--gph);color:#fff;text-align:left;border-left:2px solid var(--y)}#startQ b{display:block;font:800 23px/1.1 var(--bc)}#startQ small{display:block;font:600 16px/1.15 var(--bc)}#startQ:disabled{opacity:.5}
+.lkd #setup .cmp>.strow{background:none;margin-top:auto}.lkd #setup .strow #start{margin:0;padding:10px 12px 10px 16px;border-radius:0 0 0 14px}.lkd #setup .strow #start b{font-size:clamp(21px,5.9vw,30px);white-space:nowrap}.lkd #setup .strow #start:disabled b{white-space:normal}.lkd #setup .strow #start svg{width:20px;height:32px}
+.lkd #setup #startQ{border:0;border-top:3px dashed #a8935f;border-left:3px dashed #a8935f;border-radius:0 0 14px 0;background:#fffaf0;color:#241a2e;padding:10px 12px 10px 14px}.lkd #startQ b{font:400 clamp(20px,5.6vw,24px)/1.1 Shrikhand,var(--bc)}.lkd #startQ small{font:500 16px/1.2 var(--bc);margin-top:3px}
+.dvb:has(#hQuick){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dvb:has(#hQuick) .go{grid-column:1/-1}.mb:has(#hQuick){flex-wrap:wrap}.mb:has(#hQuick) .go{flex:1 0 100%}
+.hsg .hsb{flex-wrap:wrap;justify-content:flex-end}
+#game.qc .main{grid-template:auto minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"stage" "side"}
+#game.qc .side,body.inplay #game.qc .side{grid-area:side;align-self:stretch;height:auto;z-index:auto;box-shadow:none;transition:none}
+#game.qc,#game.qc #info{background:#0b2612}#game.qc #info{display:none}#game.qc #cv{visibility:hidden}
+#game.qc .stage{display:flex;flex-direction:column;overflow:visible;touch-action:auto;box-shadow:none;background:#0b2612;padding:8px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+#game.qc .acts,body:not(.inplay) #game.qc .acts{position:static;padding:8px 0;background:none;gap:8px;flex-wrap:nowrap;transition:none}
+#game.qc .acts button{flex:1 1 0;min-height:46px;padding:4px 6px;border-radius:8px;background:#174329;font:700 18px/1.1 var(--bc);text-transform:none;box-shadow:none}
+.qcv{display:grid;gap:8px;font-family:var(--bc);color:#fff}
+.qcf{position:relative;height:clamp(118px,19vh,220px);border-radius:8px;overflow:hidden;background:repeating-linear-gradient(90deg,#2c7a44 0 8.333%,#287040 8.333% 16.666%);transition:box-shadow .3s}.qcf.hot{box-shadow:0 0 0 3px var(--y)}
+.qe{position:absolute;top:0;bottom:0;width:8.333%;display:grid;place-items:center;font:800 clamp(16px,4.2vw,26px)/1 var(--bc);letter-spacing:.05em;text-shadow:0 1px 2px rgba(0,0,0,.6)}.qe b{writing-mode:vertical-rl;white-space:nowrap}.qe.l{left:0;background:var(--qh)}.qe.l b{transform:rotate(180deg)}.qe.r{right:0;background:var(--qa)}
+.ql{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.4)}.ql u{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);text-decoration:none;font:600 14px/1 var(--bc);color:rgba(255,255,255,.85)}
+.qls,.qtg{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px}.qls{background:#3f8cff}.qtg{background:var(--y)}
+.qs{position:absolute;height:8px;border-radius:2px;background:#fff}.qs.run{background:var(--y)}.qs.neg{background:#ff6b57}.qs.old{background:rgba(255,255,255,.35)}.qs.pen{background:repeating-linear-gradient(90deg,var(--y) 0 4px,transparent 4px 8px)}.qs.o{opacity:.55}
+.qb{position:absolute;width:22px;height:14px;margin:-3px 0 0 -11px;border-radius:50%/60%;background:#8a4a22;border:1.5px solid #fff;box-shadow:0 3px 5px rgba(0,0,0,.45)}.qb::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:1.5px;background:#fff}
+.qcr{background:#0d2a19;border-radius:8px;height:92px;padding:8px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;overflow:hidden}
+.qcr b{font:800 44px/1 var(--bc);min-width:70px;font-variant-numeric:tabular-nums}.qcr b.neg{color:#ff8a78}.qcr b.big{color:var(--y)}.qcr b:empty{display:none}.qcr b:empty+p{grid-column:1/-1}
+.qcr p{margin:0;font:600 19px/1.15 var(--bc)}.qcr span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.qcr small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 16px/1.2 var(--bc);color:#d3e2d8}
+.qcr.td,.qcr.to{text-shadow:0 1px 2px rgba(0,0,0,.5)}.qcr.td p{font-size:24px;font-weight:800}.qcr.td small,.qcr.to small{color:#fff}.qcr.to{background:#7d1420}.qcr.fl{background:var(--y);color:#14181c}.qcr.fl small{color:#3a3410}.qcr.fl b{font-size:36px}
+#call.qbusy{opacity:.72;pointer-events:none}#game.qc #call{transition:opacity .15s}
+.qtabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--soft)}.qtabs button{min-height:46px;background:none;color:var(--sub);font:700 19px var(--bc)}.qtabs button[aria-pressed=true]{background:#1f4fb0;color:#fff}.qtabs button:nth-child(2)[aria-pressed=true]{background:#b3261e}.qtabs button:nth-child(3)[aria-pressed=true]{background:#93450a}.qtabs button:nth-child(4)[aria-pressed=true]{background:#6b2c91}
+#game.qc #call .pb{grid-template-columns:repeat(3,minmax(0,1fr))}#game.qc #call .pb.two{grid-template-columns:repeat(2,minmax(0,1fr))}#game.qc #call .qsp{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.qdef{display:grid;gap:1px;background:var(--line)}.qdef button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:54px;padding:8px 14px;border-radius:0;background:var(--gph);color:#fff;text-align:left;font:700 21px/1.1 var(--bc)}.qdef small{font:500 16px/1.15 var(--bc);opacity:.85;text-align:right}.qdef .on{box-shadow:inset 6px 0 0 var(--y)}.qdef .go{background:var(--y);color:#14181c}
+.lkd .qdef button{background:#fdfdf8;color:#17131f}.lkd .qdef .go{background:var(--y)}.qdef button:active,.lkd .qdef button:active{background:var(--y);color:#14181c}
+.qpers{margin:0;padding:9px 14px;font:600 17px/1.25 var(--bc);border-bottom:1px solid var(--line)}
+@media(max-height:560px){.qcf{height:clamp(84px,27vh,140px)}.qcr{height:78px;padding:6px 12px}.qcr p{font-size:18px}}
+@media(min-width:600px) and (min-aspect-ratio:4/5){#game.qc .main{grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"stage side" "info side"}#game.qc #info{display:flex}}
+@media(min-width:600px) and (min-aspect-ratio:4/5) and (min-height:561px){.qcf{height:clamp(180px,32vh,330px)}.qcr{height:112px}.qcr b{font-size:56px}.qcr p{font-size:23px}.qcr small{font-size:18px}.qcr.td p{font-size:30px}}
+@media(min-width:1100px) and (min-aspect-ratio:4/5){#game.qc .main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.qcf,#game.qc #call{transition:none}}
 </style>
 </body>
 </html>

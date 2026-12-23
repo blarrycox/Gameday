@@ -34,7 +34,7 @@ function band(L,lab,mg,played,o){
   body=`<div class="dvw">${mg.name&&mg.type!=='reg'?esc(mg.name):mg.riv?esc(mg.riv):`${time(L,mg)}, ${mg.neutral?'neutral site':mg.h===me?'at home':'on the road'}`}</div>
    <b class="dvo" data-fit="26">${side(L,mg)}${esc(T(op).n)}</b><div class="dvw">${r?`No.\u00a0${r}, `:''}${rec(L,op)}${mg.wx&&mg.wx!=='clear'?`. ${esc(CFB.WX[mg.wx].n)} expected`:''}</div>
    ${bench?"<div class=\"dvw\">You're QB2. You go in if the starter gets hurt or it's a blowout.</div>":''}
-   <div class="dvb"><button class="go" id="hPlay">${bench?'Suit up':'Play'}</button><button id="hSim">Sim</button></div>`}
+   <div class="dvb"><button class="go" id="hPlay">${bench?'Suit up':'Play'}</button><button id="hQuick">Quick Call</button><button id="hSim">Sim</button></div>`}
  else if(played){const x=score(L,played),w=x.us>x.them;
   body=`<div class="dvw">Final${played.ot?', overtime':''}</div><b class="dvo" data-fit="26">${w?'Won':'Lost'} ${x.us}-${x.them}</b><div class="dvw">${side(L,played)}${esc(T(opp(L,played)).n)}</div>
    <div class="dvb"><button class="go" id="hNext">${o.next}</button><button data-tk="${played.id}">Stub</button></div>`}

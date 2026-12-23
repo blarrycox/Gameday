@@ -228,13 +228,18 @@ function doFourth(c,pre){pre=pre||ddText();const fg=117-g.ball;if(c==='fakefg')r
 /* a new quarterback comes in for one side (garbage time or an injury); the stats follow the name */
 function subQB(ti,p){const ro=g.T[ti].t.roster;if(!ro||!ro.QB||ro.QB.name===p.name)return false;ro.QB={...p,b:null};g.T[ti].sub=1;return true}
 /* CPU-simmed snap */
+/* gone: any play that already broke loose can go the distance, for either team in any game (yours, theirs, simmed around the country).
+   Tuned so an 80+ yard play comes about once every six games; the base chance of a big gain is a touch lower to pay for it, so yards and points stay where they were */
+const DEEP=['verts','posts','pashot','flea','hbpass','oz','toss','reverse'];
+function gone(k,y,id){const left=100-g.ball;return y>=14&&left>y&&R()<(k==='pass'?HP:HR)*Math.min(1.5,Math.pow(left/80,3))*(DEEP.includes(id)?1.7:1)?left:y}
+const HP=.077,HR=.155;
 function play(opt){
  const o=off(),d=def(),e=edge(),pre=ddText(),diff=o.pts-d.pts,QB=nm(o.t,'QB');
  const uD=g.user!==null&&g.poss!==g.user&&!!DC[g.dcall],m0=uD?{...DC[g.dcall]}:{cmp:0,big:0,sack:0,run:0,int:0},W=wx(),bias=(opt&&opt.bias)||{};
  /* your formation and how it matches their personnel */
  const pp=uD?persNow():null;if(uD&&DF[g.dform]){const F=DF[g.dform],mu=matchup(g.dform,pp);for(const k of ['cmp','big','sack','run','int'])m0[k]+=(F[k]||0)+(mu[k]||0)}
  /* defense call, weather, the defense's best players and (coach mode) the play you called */
- const m={cmp:m0.cmp+(W.cmp||0)-(d.dq.cov-74)*.002+(bias.cmp||0),big:m0.big+(W.big||0)+(bias.big||0),sack:m0.sack+(d.dq.pr-75)*.0012+(bias.sack||0),run:m0.run+(W.run||0)+(bias.run||0),int:m0.int+(d.dq.cov-74)*.0005};
+ const m={cmp:m0.cmp+(W.cmp||0)-(d.dq.cov-74)*.002+(bias.cmp||0),big:m0.big+(W.big||0)+(bias.big||0),sack:m0.sack+(d.dq.pr-75)*.0012+(bias.sack||0),run:m0.run+(W.run||0)+(bias.run||0),int:m0.int+(d.dq.cov-74)*.0005+(bias.int||0)};
  /* the defensive coordinator's style: blitzing gets more sacks and gives up more big plays */
  if(d.t.dsty==='blitz'){m.sack+=.007;m.big+=.01}else if(d.t.dsty==='soft'){m.big-=.01;m.cmp+=.012;m.sack-=.003}
  for(const k of ['DE1','DE2']){const a=arc(d.t,k);if(a==='Speed rusher')m.sack+=.006;else if(a==='Power rusher')m.run-=.12}
@@ -250,7 +255,7 @@ function play(opt){
  if(g.togo<=2)pass=.28;else if(g.down===3&&g.togo>=6)pass=.76;
  if(!g.ot&&g.q===4&&g.clock<480){if(diff<0)pass=.72;else if(diff>0)pass=.28}
  if(pp)pass=Math.min(.95,Math.max(.08,pass+PERS[pp].pass));
- const hurry=!g.ot&&(g.q===2||g.q===4)&&g.clock<120;
+ const hurry=!g.ot&&((g.q===2||g.q===4)&&g.clock<120||!!g.hurry&&g.poss===g.user);
  let y=0,txt,secs=rand(22,33.5)*(hurry?.45:1);
  if(force)pass=force==='pass'?1:0;
  const rz=g.ball>=80;
@@ -268,7 +273,7 @@ function play(opt){
    const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
    if(R()<.635+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
     const rn=nm(o.t,tg);
-    y=Math.round(Math.max(1,norm(8.5+1.3*e+.3*qd,6.5)));if(R()<.095+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,50));
+    y=Math.round(Math.max(1,norm(8.3+1.3*e+.3*qd,6.5)));if(R()<.089+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,47));y=gone('pass',y,opt&&opt.id);
     if(rz&&R()<.27+.03*e-.03*Math.max(0,qd-1))y=100-g.ball;/* star QBs still score a lot, just not 50 a year every year */
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;
@@ -280,9 +285,10 @@ function play(opt){
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
   const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB');
   if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}!`,'to');change(100-(g.ball+Math.round(rand(0,4))));useClock(secs);return}
-  y=Math.round(norm(3.2+.55*e+m.run,3.6));if(R()<.05+.008*e+m.big*.6)y+=Math.round(rand(8,45));
+  y=Math.round(norm(3.2+.55*e+m.run,3.6));if(R()<.047+.008*e+m.big*.6)y+=Math.round(rand(8,42));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
   if(ra==='Elusive back'&&R()<.03)y+=Math.round(rand(8,30));
+  y=gone('run',y,opt&&opt.id);
   if(rz&&g.ball>=90&&R()<.56+.04*e+(ra==='Power back'?.14:0))y=100-g.ball;
   y=clamp(y,-6,100-g.ball);if(g.ball+y<100)dstat(TK_RUN,'tk');rp.car++;rp.ry+=y;o.car++;o.ry+=y;
   txt=`${sh(rn)} ${R()<.5?'runs':'carries'} for ${yds(y)}.`;
@@ -346,8 +352,9 @@ function userTurn(){return g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==nu
 function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickTo}
 function userConv(){return g&&!g.over&&!!g.conv}
 /* coach mode: you call it, the sim runs it */
-function coachPlay(pl){moTick();const b={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08}}[pl.id]||{};
- play({force:pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true})}
+/* fam 0 to 1: how well the defense knows this call (Field.famOf). Run it over and over and it stops working */
+function coachPlay(pl,fam=0){moTick();const b0={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08}}[pl.id]||{},b={cmp:(b0.cmp||0)-.12*fam,big:(b0.big||0)-.05*fam,sack:(b0.sack||0)+.03*fam,run:(b0.run||0)-1.4*fam,int:.02*fam};
+ play({force:pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true,id:pl.id});injuryCheck()}
 function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)return convert(autoTwo());if(g.kick)kickoff();else{cpuTimeouts();moTick();play();injuryCheck()}}
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}

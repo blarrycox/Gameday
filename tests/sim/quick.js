@@ -1,0 +1,8 @@
+/* Quick Call: what each call is worth, and what happens if you call it every down. node tests/sim/quick.js [seconds] */
+const fs=require('fs'),D=__dirname+'/../../';global.window={addEventListener(){},devicePixelRatio:1};global.ResizeObserver=class{observe(){}};global.requestAnimationFrame=()=>0;global.setTimeout=()=>0;
+for(const f of['teams.js','world.js','engine.js','field.js'])eval(fs.readFileSync(D+f,'utf8').replace(/^window\.(\w+)=/m,'window.$1=global.$1='));
+const E=window.CFB,F=window.Field,B=window.FBS.byId,secs=+process.argv[2]||40,ids=F.PLAYS.map(p=>p.id),S={};const t0=Date.now();let k=0;
+const one=(id,spam)=>{const key=(spam?'every down ':'mixed ')+id,s=S[key]=S[key]||{n:0,y:0,to:0,g:0,p:0},g=E.newGame(B.uga,B.lsu,{user:1,qlen:900,diff:1});F.newGame();let n=0;
+ while(!g.over&&n++<900){if(E.userTurn()&&g.down<4){const pid=spam||Math.random()<.15?id:ids[Math.random()*ids.length|0],pl=F.PLAYS.find(p=>p.id===pid),fam=F.famOf(pid);F.learn(pid);const b=g.ball,ps=g.poss,L=g.log.length;E.coachPlay(pl,fam);if(pid===id){const l=g.log[L];if(!/^FLAG/.test(l.text)){s.n++;if(l.kind==='to')s.to++;else{const m=/for (a loss of )?(\d+)/.exec(l.text);if(m)s.y+=m[1]?-m[2]:+m[2]}}}}else E.step()}s.g++;s.p+=g.T[1].pts};
+while(Date.now()-t0<secs*1000){const id=ids[k%ids.length];one(id,false);one(id,true);k++}
+const L=Object.entries(S).map(([q,s])=>[q,s.y/s.n,s.to/s.n*100,s.p/s.g]);console.log('call'.padEnd(24),'yards  turnover%  points');for(const w of['mixed','every down'])for(const[q,y,t,p]of L.filter(x=>x[0].startsWith(w)).sort((a,b)=>b[1]-a[1]))console.log(q.padEnd(24),y.toFixed(2).padStart(5),t.toFixed(1).padStart(8),p.toFixed(1).padStart(8));

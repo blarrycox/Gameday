@@ -146,6 +146,8 @@ function step(p,dn,upB,now,t){
  wasField=field;if(frame%6===0||any)labels();
  if(dn(9))return settings();
  if(field){play(dn,upB,now,L,R);paint();return}
+ /* Quick Call: while a play runs there's nothing to pick, so X just hurries it along (and can't land on Menu) */
+ if(root.id==='game'&&window.Quick&&Quick.busy){if(dn(0)&&t>lock){Quick.hurry();lock=t+250}if(cur&&!vis(cur))cur=null;paint();return}
  /* the page redraws itself all the time: find the same button again, or the best place to start */
  if(!cur||!vis(cur)||!root.contains(cur)||cur.disabled){const s=sig,old=rect,I=s?items():[];let e=I.find(x=>sigOf(x)===s)||null;
   if(!e&&old&&root.id==='hub'){let bd=160;for(const x of I){const q=x.getBoundingClientRect(),d=Math.hypot(q.left-old.left,q.top-old.top);if(d<bd){bd=d;e=x}}}
@@ -160,6 +162,7 @@ function step(p,dn,upB,now,t){
   else if(dn(1))back();
   else if(root.id==='game'){
    if(dn(2))hit('#pMot');else if(dn(3))hit('#pFlip','#call [data-fl]');
+   else if((dn(4)||dn(5))&&document.querySelector('#call .qtabs')){const e=Quick.tabBy(dn(4)?-1:1);if(e)put(e)}
    else if(dn(5)){if($('pHot')){if(hit('#pHot')){const h=document.querySelector('#hotBox button');put(h||first())}}else group(1)}
    else if(dn(4)){if(!$('pHot'))group(-1)}
    else if(dn(8))hit('#qsBtn')}
