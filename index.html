@@ -449,6 +449,7 @@ button:not(:disabled):active{filter:brightness(1.18)}
 <p><b>Passing:</b> every receiver has a button over his head. Tap it for a bullet, or hold it and let go for a lob. The left stick moves your quarterback in the pocket. L1 / LB pump fakes, R2 / RT scrambles and L2 / LT throws it away. On a deep ball, press ✕ / A as the ring closes to go up for it.</p>
 <p><b>Running and returns:</b> left stick steers. ✕ / A jukes, ○ / B spins, □ / X stiff arms, △ / Y hurdles (or calls a fair catch on punts), R2 / RT trucks and L1 / LB dives or slides. Or flick the right stick: sideways to juke, down to spin, up to stiff arm. </p><p><b>Controlling a defender:</b> left stick moves him, ○ / B switches to another man, ✕ / A is a big hit or your move against a blocker. With the ball in the air, ✕ / A swats it and △ / Y goes for the pick.</p>
 <h3>Kicking</h3><p>Field goals and punts use a meter: stop the needle in the green. After your touchdowns choose the extra point or go for two. On your kickoffs choose deep or onside.</p>
+<h3>Penalties</h3><p>A <b>false start</b> costs 5 yards before the play begins. When their line jumps, you'll see <b>Free play</b>: throw it deep, because an interception won't count and your coach takes the better of the play or 5 yards. <b>Roughing the passer</b> is 15 yards and a first down, so on defense don't launch a big hit just as he throws. Holding and pass interference are called after the play. Turn it all off in Settings under Penalties.</p>
 <h3>Defense</h3><p>When the other team has the ball, the sheet shows their personnel (Heavy, Base, Spread or Empty). Pick a formation to match it: 4-3, 3-4, Nickel, Dime or Goal line. Too few defensive backs against a lot of receivers puts a linebacker on a receiver; too many against a heavy set leaves the box light against the run. Then pick a call: Zone, Man, Blitz, Stop the run or Prevent. They snap the ball once you pick the call (on a keyboard, Enter keeps your last call), and your players do the rest. <b>Skip to my ball</b> sims their drive. Want to get in on it? Tap <b>Play defense</b> before their snap. Drag and your man runs to your finger; let go and he plays his assignment. Tap any defender before the snap to be him, or press <b>Switch</b> (S key) during the play. <b>Hit</b> (space) lays into the ball carrier and can jar the ball loose, but a miss takes you out of the play; if a blocker has you, it's your move to beat him, and it works better if you're dragging around him instead of through him. When they throw, <b>Swat</b> (W) is the safe play and <b>Pick it</b> (space) is the gamble. Settings has which defender you start as. Late in each half you can call a <b>Timeout</b>.</p><h3>Returns</h3><p>When the other team kicks off or punts to you and it isn't a touchback, you steer the returner: drag to cut, <b>Juke</b> and <b>Spin</b> to beat tacklers. On punts you have a moment to call a <b>Fair catch</b>. Your blockers set up a wall: across the field on kickoffs, along one sideline on punts (the field shows which side). Get behind it. To let the sim handle returns, tap <b>Play returns: off</b> on the defense sheet.</p>
 <h3>Season and Dynasty</h3><p>Each week: <b>Play it</b>, <b>Sim it</b>, or sim the whole week. Your save is automatic, and playing a game first saves a "Before your last game" checkpoint so you can redo it.</p>
 <p>In Dynasty you also recruit every week (Team → Recruiting), set the depth chart, and run the offseason: awards night, coaching carousel, your staff, keeping your players, the transfer portal, signing day and the NFL Draft.</p>
@@ -655,23 +656,23 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.16.1"></script>
-<script src="world.js?v=0.16.1"></script>
-<script src="engine.js?v=0.16.1"></script>
-<script src="sfx.js?v=0.16.1"></script>
-<script src="field.js?v=0.16.1"></script>
-<script src="season.js?v=0.16.1"></script>
-<script src="dynasty.js?v=0.16.1"></script>
-<script src="awards.js?v=0.16.1"></script>
-<script src="news.js?v=0.16.1"></script>
-<script src="lz.js?v=0.16.1"></script>
-<script src="firebase-config.js?v=0.16.1"></script>
-<script src="store.js?v=0.16.1"></script>
-<script src="app.js?v=0.16.1"></script>
-<script src="hub.js?v=0.16.1"></script>
-<script src="drive.js?v=0.16.1"></script>
-<script src="phone.js?v=0.16.1"></script>
-<script src="pad.js?v=0.16.1"></script>
+<script src="teams.js?v=0.17.0"></script>
+<script src="world.js?v=0.17.0"></script>
+<script src="engine.js?v=0.17.0"></script>
+<script src="sfx.js?v=0.17.0"></script>
+<script src="field.js?v=0.17.0"></script>
+<script src="season.js?v=0.17.0"></script>
+<script src="dynasty.js?v=0.17.0"></script>
+<script src="awards.js?v=0.17.0"></script>
+<script src="news.js?v=0.17.0"></script>
+<script src="lz.js?v=0.17.0"></script>
+<script src="firebase-config.js?v=0.17.0"></script>
+<script src="store.js?v=0.17.0"></script>
+<script src="app.js?v=0.17.0"></script>
+<script src="hub.js?v=0.17.0"></script>
+<script src="drive.js?v=0.17.0"></script>
+<script src="phone.js?v=0.17.0"></script>
+<script src="pad.js?v=0.17.0"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -901,6 +902,8 @@ html,body{overscroll-behavior:none}
 .lead .tm{display:inline-block;text-decoration:none;font:italic 800 12px/1 var(--bc);padding:2px 5px;margin-right:6px;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .lead em{font-style:normal;color:#b8c1c9}
 .mochip{position:absolute;left:50%;top:clamp(96px,24%,190px);transform:translateX(-50%) skewX(-12deg);padding:5px 14px;font:italic 800 17px var(--bc);text-transform:uppercase;letter-spacing:.03em;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 -3px 0 var(--y);pointer-events:none;animation:mochip 2.6s ease forwards;white-space:nowrap;z-index:3}
+.mochip.flg{top:clamp(140px,calc(24% + 44px),234px);background:#ffd400;color:#1c1500;box-shadow:0 3px 10px rgba(0,0,0,.5);animation-duration:3s;max-width:calc(100% - 28px);width:max-content;text-align:center;z-index:4}.mochip.flg b{margin-right:8px;padding:0 7px;background:#1c1500;color:#ffd400}.mochip.flg small{margin-left:8px;font-size:14px;opacity:.85}
+.hint.fre{color:#ffd400}
 @keyframes mochip{0%{opacity:0;margin-top:-8px}10%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0}}
 @media(max-width:560px){.setr:has(.seg2 button:nth-child(4)){grid-template-columns:1fr}.setr:has(.seg2 button:nth-child(4)) .seg2{flex-wrap:wrap}.setr:has(.seg2 button:nth-child(4)) .seg2 button{flex:1}}
 /* the game's team-stat bars: one stat per row (a hub rule with the same class name was squeezing them into three columns) */

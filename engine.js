@@ -46,13 +46,31 @@ const off=()=>g.T[g.poss], def=()=>g.T[1-g.poss], edge=()=>(off().t.o-def().t.d)
 function momOf(ti){return g?(ti===1?g.mo:-g.mo)/100:0}
 function swing(ti,amt){const b=g.mo;g.mo=clamp(g.mo+(ti===1?amt:-amt),-100,100);if(Math.abs(g.mo)>=45&&Math.abs(b)<45&&Math.sign(g.mo)===(ti===1?1:-1))g.moT=ti}
 function moTick(){g.mo=g.mo*.985+(g.neutral?0:.15)}
-/* penalties: a few flags a game; offense holding/false start, defense offsides/pass interference */
-function flag(){const o=off(),d=def(),x=R();let t,y,fd=false,on;
- if(x<.3){on=o;y=-5;t='False start'}else if(x<.62){on=o;y=-10;t='Holding'}else if(x<.8){on=d;y=5;t='Offsides'}else{on=d;y=15;fd=true;t='Pass interference'}
- on.pen=(on.pen||0)+1;on.peny=(on.peny||0)+Math.abs(y);
- const ny=clamp(g.ball+y,1,99);if(y>0&&g.ball+y>=100){g.ball=99}else g.ball=ny;
- if(fd||(y>0&&y>=g.togo)){g.down=1;g.togo=Math.min(10,100-g.ball)}else g.togo=Math.min(99,g.togo-y);
- add(`FLAG: ${t}, ${on.t.ab}. ${Math.abs(y)} yards${fd?', automatic first down':y<0?', replay the down':''}.`,'info');useClock(5)}
+/* penalties. On snaps the sim runs, flag() throws one now and then: false start, holding, offside, interference, roughing the passer.
+   On plays you play, the field calls the false start, offside (a free play) and roughing (r.foul) and userPlay() enforces them; holding and
+   interference are called there too. Settings can turn all of it off for the games you play (g.nopen). The last flag waits in g.flag for the screen. */
+function flagOn(T,k,t,y,o){if(!(o&&o.no)){T.pen=(T.pen||0)+1;T.peny=(T.peny||0)+y}g.flag=Object.assign({k,t,y,ab:T.t.ab},o)}
+/* half the distance to the goal line when the full yardage would be more than that */
+const markD=(y,b=g.ball)=>Math.min(y,Math.floor((100-b)/2)),markO=y=>Math.min(y,Math.floor(g.ball/2));
+/* a half can't end on a foul by the defense: there's always time for one more play */
+function useClockD(s){useClock(g.q===2||g.q===4?Math.min(s,Math.max(0,(g.clock-1)/acc())):s)}
+const setPens=v=>{if(g)g.nopen=!v},takeFlag=()=>{const f=g&&g.flag;if(f)g.flag=null;return f};
+function flag(){const o=off(),d=def(),x=R();let t,k,y,fd=false,on;
+ if(x<.3){on=o;y=markO(5);t='False start';k='fs'}else if(x<.62){on=o;y=markO(10);t='Holding';k='hold'}else if(x<.79){on=d;y=markD(5);t='Offside';k='off'}
+ else{on=d;fd=true;if(x<.95){y=Math.min(15,99-g.ball);t='Pass interference';k='pi'}else{y=markD(15);t='Roughing the passer';k='rgh'}}
+ flagOn(on,k,t,y);
+ if(on===o){g.ball-=y;g.togo=Math.min(99,g.togo+y)}else{g.ball+=y;if(fd||y>=g.togo){o.fd++;g.down=1;g.togo=Math.min(10,100-g.ball)}else g.togo-=y}
+ add(`FLAG: ${t}, ${on.t.ab}. ${y} yards${fd?', automatic first down':on===o?', replay the down':''}.`,'info');if(on===d)useClockD(5);else useClock(5)}
+/* fouls on a play you played. Returns true when the penalty wipes the play out */
+function enforce(r,pre){const o=off(),d=def(),y=Math.round(r.y||0),good=r.kind==='pass'||r.kind==='run',td=good&&g.ball+y>=100;
+ if(r.kind==='pen'){if(g.nopen)return true;const n=markO(5);flagOn(o,'fs','False start',n,{said:1});g.ball-=n;g.togo=Math.min(99,g.togo+n);add(`${pre} · FLAG: False start, ${o.t.ab}. ${n} yards, replay the down.`,'info');return true}
+ const F=r.foul;r.foul=null;if(!F||g.nopen||g.ot)return false;
+ const rgh=F==='rgh',t=rgh?'Roughing the passer':'Offside';
+ /* the coach takes whichever is better: the play, or the penalty */
+ if(td||(!rgh&&good&&(y>=g.togo||(y>=8&&g.down<3)))){flagOn(d,F,t,0,{said:1,no:1});r.text+=` ${t} on ${d.t.ab}, declined.`;return false}
+ if(rgh&&r.kind==='pass'&&y>0){/* the catch counts, and 15 more on the end of it */r.tack=markD(15,g.ball+y);flagOn(d,F,t,r.tack,{said:1});r.text+=` FLAG: roughing the passer on ${d.t.ab}, ${r.tack} more yards and a first down.`;return false}
+ const n=markD(rgh?15:5),fd=rgh||n>=g.togo;flagOn(d,F,t,n,{said:1});g.ball+=n;if(fd){o.fd++;g.down=1;g.togo=Math.min(10,100-g.ball)}else g.togo-=n;
+ add(`${pre} · ${r.text} FLAG: ${t.toLowerCase()} on ${d.t.ab}. ${r.kind==='int'||r.kind==='fumble'?'The turnover doesn\'t count. ':''}${n} yards${rgh?', automatic first down':fd?' and a first down':', replay the down'}.`,'info');useClockD(6);return true}
 const KEYS=['cmp','att','py','ptd','int','car','ry','rtd','rec','recy','rtd2','tk','sk','dint','fgm','fga','lng','xpm','xpa','pnt','pyd','kry','krtd'];
 const P=(team,name,pos)=>{let q=team.pl[name];if(!q){q=team.pl[name]={pos};for(const k of KEYS)q[k]=0}return q};
 /* defense: who makes the tackle, sack or pick. Better players get credited (and matter) more */
@@ -226,7 +244,7 @@ function play(opt){
  const qd=Math.max(-2,Math.min(2.2,(ovr(o.t,'QB')-71)/10));
  if(g.ot>=3){const ok=R()<.46+.05*e;if(ok)scoreFor(g.poss,2);add(`${sh(QB)} two-point try ${ok?'is GOOD':'is stopped'}.`,ok?'td':'to');return endOTPoss()}
  if(g.down===4&&!(opt&&opt.go)){const c=fourthCall();if(c!=='go')return doFourth(c,pre)}
- if(!g.ot&&R()<.055)return flag();
+ if(!g.ot&&!g.nopen&&R()<.055)return flag();
  if(cpuKneel()&&g.poss!==g.user)return kneel();
  let pass=.43;const force=opt&&opt.force;
  if(g.togo<=2)pass=.28;else if(g.down===3&&g.togo>=6)pass=.76;
@@ -278,24 +296,28 @@ function play(opt){
    r = {kind:'pass'|'inc'|'run'|'sack'|'int'|'fumble', y, secs, text, passer, target, targetPos, carrier, carrierPos, newBall} */
 function userPlay(r){
  moTick();const o=off(),pre=ddText(),QB=r.passerPos?nm(o.t,r.passerPos):nm(o.t,'QB'),qb=P(o,QB,r.passerPos||'QB');
+ if((r.kind==='pen'||r.foul)&&enforce(r,pre))return;
  const y=Math.round(clamp(r.y||0,-99,100-g.ball));
  const td=g.ball+y>=100;
  if(r.kind==='int'){o.att++;qb.att++;qb.int++;o.to++;swing(1-g.poss,22);dstat(INTW,'dint');add(`${pre} · ${r.text}`,'to');change(r.newBall);useClock(r.secs);return}
  if(r.kind==='fumble'){o.to++;swing(1-g.poss,22);add(`${pre} · ${r.text}`,'to');change(r.newBall);useClock(r.secs);return}
- if(r.kind==='inc'&&!g.ot&&R()<.06){const d=def();d.pen=(d.pen||0)+1;d.peny=(d.peny||0)+15;add(`${pre} · ${r.text} FLAG: pass interference on ${d.t.ab}. 15 yards and a first down.`,'info');g.ball=Math.min(99,g.ball+15);g.down=1;g.togo=Math.min(10,100-g.ball);useClock(5);return}
+ if(r.kind==='inc'&&!r.away&&!g.ot&&!g.nopen&&R()<.06){const d=def(),n=Math.min(15,99-g.ball);flagOn(d,'pi','Pass interference',n);add(`${pre} · ${r.text} FLAG: pass interference on ${d.t.ab}. ${n} yards and a first down.`,'info');g.ball+=n;o.fd++;g.down=1;g.togo=Math.min(10,100-g.ball);useClockD(5);return}
  if(r.kind==='inc'){o.att++;qb.att++;add(`${pre} · ${r.text}`);advance(0,r.secs);return}
  if(r.kind==='sack'){o.sk++;swing(1-g.poss,5);dstat(SKW,'sk');add(`${pre} · ${r.text}`);advance(y,r.secs);return}
- if(r.kind==='pass'){
+ /* holding wipes the play out, so none of it goes in the stats */
+ const hold=!td&&y>=8&&!r.tack&&!g.ot&&!g.nopen&&(r.kind==='pass'||r.kind==='run')&&R()<.035;
+ if(r.kind==='pass'&&!hold){
   const rc=P(o,r.target,r.targetPos);o.att++;qb.att++;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;rc.rec++;rc.recy+=y;
   if(td){qb.ptd++;rc.rtd2++}
  }
- if(!td&&y>=8&&!g.ot&&R()<.035){o.pen=(o.pen||0)+1;o.peny=(o.peny||0)+10;add(`${pre} · ${r.text} FLAG: holding on ${o.t.ab}. The gain comes back, 10-yard penalty.`,'info');g.ball=Math.max(1,g.ball-10);g.togo+=10;useClock(r.secs);return}
+ if(hold){const n=markO(10);flagOn(o,'hold','Holding',n);add(`${pre} · ${r.text} FLAG: holding on ${o.t.ab}. The gain comes back, ${n}-yard penalty.`,'info');g.ball-=n;g.togo+=n;useClock(r.secs);return}
  if(r.kind==='run'){const rp=P(o,r.carrier,r.carrierPos);rp.car++;rp.ry+=y;o.car++;o.ry+=y;if(td)rp.rtd++}
  if(!td&&(r.kind==='run'||r.kind==='pass'))dstat(r.kind==='run'?TK_RUN:TK_PASS,'tk');
  injuryCheck();
  if(g.hurry&&g.poss===g.user&&!td)r.secs=Math.min(r.secs,14);
  add(`${pre} · ${r.text}`);
- advance(y,r.secs);
+ if(r.tack){g.togo=Math.min(g.togo,y+r.tack);if((g.q===2||g.q===4)&&!g.ot)r.secs=Math.min(r.secs,Math.max(0,(g.clock-1)/acc()))}
+ advance(y+(r.tack||0),r.secs);
 }
 /* ---------- playable returns ---------- */
 let retPlay=false;
@@ -330,6 +352,6 @@ function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)ret
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}
 
-return {DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {setPens,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();
