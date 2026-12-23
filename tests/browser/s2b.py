@@ -16,7 +16,7 @@ async def main():
     await pg.click('#rNext');await pg.wait_for_timeout(800)
     await pg.click('[data-commit]');await pg.wait_for_timeout(1200);await clr(pg)
     # 4th down: coach's call
-    await pg.evaluate("Hub.L.rtg.starter=true;Hub.L.rtg.ovr=96;Hub.render()");await pg.wait_for_timeout(300);await clr(pg)
+    await pg.evaluate("while(!Season.myGame(Hub.L))Season.advance(Hub.L);/* some schools have week 1 off */Hub.L.rtg.starter=true;Hub.L.rtg.ovr=96;Hub.render()");await pg.wait_for_timeout(300);await clr(pg)
     await pg.click('#hPlay');await pg.click('#tkGo');await pg.wait_for_timeout(1200)
     r=await pg.evaluate("""(()=>{const g=CFB.g;g.kick=false;g.conv=false;g.pendRet=null;g.poss=g.user;g.down=4;g.togo=9;g.ball=30;g.q=2;g.clock=200;App._next();return document.getElementById('call').innerText})()""")
     print('4th own 30:',r)
