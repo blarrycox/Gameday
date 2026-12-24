@@ -10,11 +10,10 @@ Last updated: Dec 23, 2026 — v0.18.0 (Quick Call: pick the plays and the defen
 
 **Gameday** is a personal college football video game that runs in a web browser. It's built and played on a phone (iPhone Duo foldable, folded and unfolded), iPad and laptop. It is **not for sale**. The owner plays it and may share it with a few friends.
 
-North star: **EA College Football 27's world and presentation, with arcade-style play on the field** (Retro Bowl / Dimes). Three modes that must feel fundamentally different: **Exhibition**, **Road to Glory** (high school QB → college → Heisman) and **Dynasty** (head coach).
+North star: **EA College Football 27's world and presentation, with arcade-style play on the field** (Retro Bowl / Dimes). Modes that must feel fundamentally different: **Exhibition**, **Season** (just play football), **Dynasty** (head coach) and **Road to Glory** (high school QB → college → Heisman), plus a **Practice field** and **Quick Call** (pick the plays, skip the field).
 
 - Live game: https://blarrycox.github.io/Gameday/ (GitHub Pages, serves `main`). The old Claude artifact link no longer gets updates.
-- It's a claude.ai **artifact** (a hosted web page). Artifact slug: `dbf48933-8519-445d-b3ab-7250a6243457`. Its sharing is set to **public** (anyone with the link).
-- If you're a Claude session with the artifact tools, republish with `publish_files` (mode `patch`, `shared_live: "public"`, `artifact_title: "Gameday"`). Only the owner's account can publish to that artifact. If you can't, host the folder anywhere static (Vercel, Netlify, GitHub Pages). The owner already uses Vercel.
+- The code is in the public GitHub repo blarrycox/gameday. A change is live once it's on `main` (GitHub Pages builds it in a minute or two).
 
 ## 2. Files (everything is in this folder)
 
@@ -27,7 +26,7 @@ North star: **EA College Football 27's world and presentation, with arcade-style
 | `awards.js` | `window.Awards`: the full awards slate (Heisman + finalists, Maxwell, Walter Camp, O'Brien, Unitas, Doak Walker, Biletnikoff, Mackey, Outland, Rimington, Bednarik, Nagurski, Butkus, Thorpe, Hendricks, Groza, Ray Guy, Burlsworth), All-American and All-Conference first teams, the weekly Heisman watch, and the record book (`L.rb`: program totals, single-season and single-game top 5s, rivalry series, draft counts). |
 | `dynasty.js` | `window.Dyn`: Dynasty mode engine. 45-man rosters for all 138 programs, lineups and the depth chart, team ratings from starters, the weekly recruiting board (1,650 recruits a year, interest race against the leading school, your staff spending unused hours), Coach of the Year, trophies, job security, firings, job offers, the AI coaching carousel, the offseason (graduation, early draft, transfers, development), the transfer portal and signing day. |
 | `lz.js` | lz-string 1.5.0 (MIT), bundled locally. Compresses saves (a dynasty is about 800 KB of data, about 170 KB packed). |
-| `store.js` | `window.Store`: save slots (autosave, "before your last game" checkpoint, 6 manual slots). Always saved in the browser (localStorage). Also synced to the viewer's Claude account via the artifact `db` + `user` capabilities when signed in (docs at `data/users/<id>/save-<slot>`). |
+| `store.js` | `window.Store`: save slots (autosave, "before your last game" checkpoint, 6 manual slots). Always saved in the browser (localStorage). Synced between devices through Firebase when signed in with Google (optional; `users/<uid>/saves/<slot>`). See "Synced saves with Firebase". |
 | `drive.js` | `window.Drive`: The Drive look (season home as a football field), the tickets and the ticket stubs. On by default; `App.pref.look` ('drive' or 'classic', saved in `gd-pref`) turns the whole thing off. See "The Drive look" |
 | `phone.js` | `window.Phone`: Coach's Phone in Dynasty, and the quarterback's phone in Road to Glory (`rtgSync`, `rtalk`, `RASK`). New look only. Texts from your staff, players, recruits and athletic director replace the to-do list. See the 0.11.0 notes under Version numbers |
 | `pad.js` | `window.Pad`: PS5 / Xbox / other Bluetooth controllers. Moves a highlight ring between the buttons already on screen and presses them; during a play it drives the field through `Field.padSteer`, `padThrow`, `juke`… Does nothing until a controller is connected. See the 0.15.0 note. |
@@ -56,10 +55,11 @@ No build step, no framework, no dependencies. Plain HTML/CSS/JS. Open with any s
 - **Game loop:** `app.js next()` decides what happens. If it's the user's snap (`CFB.userTurn()`), it calls `Field.setup(info)` and shows the play-call sheet. Otherwise it steps the CPU engine (`CFB.step()`) on a timer, and the field shows the formation (`Field.idle`).
 - **A user snap:** pick play → `Field.setPlay` → Hike → `Field.snap()` → the player throws, runs, etc. → `Field` calls `hooks.done(result)` → `CFB.userPlay(result)` → `next()`.
 - **Kicking:** FG and punt use a timing meter in `app.js kickMeter()`, then `CFB.userFG(made)` / `CFB.userPunt(distance)`.
-- **Defense:** the player's team is never controlled on defense. While the CPU has the ball, the player picks a call (zone, man, blitz, stop the run, prevent) stored in `g.dcall`. `engine.js play()` reads it through the `DC` table and shifts completion, big-play, sack, INT and run odds.
+- **Defense:** while the CPU has the ball, the player picks a call (zone, man, blitz, stop the run, prevent) stored in `g.dcall`. `engine.js play()` reads it through the `DC` table and shifts completion, big-play, sack, INT and run odds.
 - **Ratings:** each team has `o` (offense) and `d` (defense), roughly 70–91. **They are made up.** Player names and numbers are generated from a seeded random generator per team, so they're stable.
 - **Quarter length:** 5, 8 or 15 minutes. The clock runs off realistically per play (about 18 seconds of runoff on in-bounds plays, less in hurry-up).
-- **Hot reload snapshot:** the page saves only menu settings (`window.claude.hot`). There are no real saves yet.
+- **Playing defense yourself** is optional (`PREF.dctl`, off until asked for): `ctlDrive` in field.js. See 0.16.0.
+- **Saves:** `store.js`, 8 slots, packed in the background (see 0.13.1).
 
 ## 4. What's done
 
@@ -710,7 +710,7 @@ All in field.js (on-field play only; the sim engine, saves and stats are untouch
 - Penalties: the coach accepts or declines for you; there's no choice screen. Not in the game: spot-foul interference, personal fouls on returns, delay of game, intentional grounding.
 - The 0.16.0 moves were tuned with test players, never a person: how hard the timing feels on a real phone is a guess (`goUp` windows, `HURD`, `lunge`).
 - Saves exist (8 slots, compressed). Signed in with Google, they sync between devices through Firebase; signed out, they stay in that browser.
-- Dynasty has injuries (named, rush-back, injury-prone players), coordinators (three ratings, a style, contracts and a staff budget), player morale (all season, chemistry, transfer requests) and scouting (trips, hidden gems and busts). No NIL (the owner doesn't want it). Morale and coordinators only exist for your team; other programs don't have them.
+- Dynasty has injuries (named, rush-back, injury-prone players), coordinators (three ratings, a style, contracts and a staff budget), player morale (all season, chemistry, transfer requests) and scouting (trips, hidden gems and busts). No NIL (the owner doesn't want it). Other schools have coordinators and a simpler end-of-season morale that drives their transfers (Dec 16).
 - Phone landscape works, but the field is small. Portrait is the intended phone experience.
 - Simmed games match real college football per game (about 27–28 pts, 62% completions, 4.5 YPC; tuned Dec 16). Awards are voted after championship week (stats through the conference title games, like the real vote). Heisman winners split about 80% QB / 10–12% RB / 8% WR. All-American and All-Conference have first, second and freshman teams.
 
