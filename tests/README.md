@@ -6,6 +6,11 @@ Run from the repo root:
 - `node tests/season-sim.js` — 30 seasons: schedules, standings, playoff, issues list (should end with `issues 0`).
 - `node tests/dynasty-sim.js [years] [team] [staff]` — dynasty years: rosters, recruiting, coach, issues list.
 
+- `node tests/save-integrity.js` — damaged save list, two tabs, two signed-in devices, old saves, bad backup files.
+- `node tests/endzone-turnovers.js` — fumbles and interceptions in the end zones, on the field code and in the sim.
+- `node tests/gameplay-awards-fixes.js [seasons]` — late-game banners, kneeling, free plays, hurt stars on the ballots, 4th-year players, Coach of the Year split.
+- `node tests/rtg-battle.js` — Road to Glory practice limit and where a transfer lands. These four end with `issues 0`; `SRC=folder` runs them on another copy of the game.
+
 ### Balance harnesses (`tests/sim/`)
 - `node tests/sim/off5.js 1200 [path/to/field.js]` — an AI quarterback plays your offense on the real field code: completion %, INT %, sacks, yards per catch, runs. Compare against the numbers in HANDOFF.md.
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
@@ -44,6 +49,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `famqa.py [sizes]`: the defense remembers repeated plays and the card warns you; no blank boxes in the play sheet; the menu fills the page
 - `node tests/sim/plays.js [plays]`: yards, interceptions and big gains for every play (DIFF=0..3 level, ROT=slants REP=1 to call one play over and over)
 - `rtgaudit.py top 4` / `rtgaudit.py low 3` — a whole 4-year career with every screen's text printed (content audit). `dynaudit.py lsu light` — the same for dynasty. `textdump.py` — menu, How to Play, settings, exhibition and season text.
+- `polishqa.py [sizes, comma separated] [drive|classic]`: start buttons on screen, wrapped sub-tabs, button sizes, the field and sound stopping when they should, Reduce Motion, the save warnings.
 Screenshots go to `tests/out/` (ignored by git). Every script prints page errors at the end: `[]` means none.
 Optional env vars: `GAMEDAY_URL`, `CHROME_PATH`, `GAMEDAY_OUT`, `FONTS_DIR` (see `tests/browser/common.py`).
 Some tests remove pop-up "moments" before clicking; if one fails waiting for `#hSim`, rerun it once — a new moment card can cover the button.
