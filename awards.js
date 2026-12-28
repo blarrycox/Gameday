@@ -10,6 +10,9 @@ function pool(L){
  for(const t of F.teams){const u=D().lineup(L,t.id),st=s.stats[t.id]||{},r=s.rec[t.id],rk=S().rankOf(L,t.id),seen=new Set();
   const tf=.65+r.w/24+(rk&&rk<=10?.15:rk?.07:0)+(F.P4.includes(t.conf)||t.id==='nd'?.05:-.05);
   for(const [slot,p] of Object.entries(u)){if(p.walk||seen.has(p.id))continue;seen.add(p.id);out.push({p,slot,tid:t.id,conf:t.conf,q:st[D().nm(p)]||{},tf,o:p.o})}
+  /* a starter who got hurt stays on the ballot with the numbers he put up (linemen have none, so they need to be playing) */
+  const inj=L.ros[t.id].filter(p=>p.inj&&p.g!=='OL'&&!seen.has(p.id)),well=inj.length?Object.entries(D().lineup(L,t.id,true)):[];
+  for(const p of inj){const q=st[D().nm(p)],e=well.find(x=>x[1]===p),slot=e?e[0]:p.g;if(!q||!q.gp)continue;seen.add(p.id);out.push({p,slot,tid:t.id,conf:t.conf,q,tf,o:p.o})}
   /* road to glory: your quarterback is on the ballot with the stats he put up */
   if(L.rtg&&L.rtg.team===t.id&&st[L.rtg.name]){const r=L.rtg;out.push({p:{id:'rtg',g:'QB',o:Math.round(r.ovr),y:r.yr||1,rtgName:r.name,aw:[]},slot:'QB',tid:t.id,conf:t.conf,q:st[r.name],tf,o:Math.round(r.ovr)})}}
  return out}

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),E=CFB,F=Field,esc=E.esc;
 /* version: bump with every update pushed to main (patch for fixes and small changes, minor for a big feature). Shown on the menu and in Settings
    so a friend can say which version they were on. Keep HANDOFF's changelog in step. */
-const VERSION='0.18.0';window.GAMEDAY_VERSION=VERSION;
+const VERSION='0.19.0';window.GAMEDAY_VERSION=VERSION;
 try{$('ver').textContent='v'+VERSION;$('ver2').textContent='Gameday v'+VERSION}catch(e){}
 const team=id=>E.TEAMS.find(t=>t.id===id);
 const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
@@ -19,7 +19,10 @@ function paintLook(){document.body.classList.toggle('lkd',newLook());try{F.lette
 paintLook();
 
 /* ---------- screens ---------- */
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;if(cfg.screen!==id)scrollTo(0,0);cfg.screen=id;if(id==='menu'&&newLook()&&window.Drive)try{paintSetup()}catch(e){}try{SFX.ambient(id==='game')}catch(e){}}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;if(cfg.screen!==id)scrollTo(0,0);cfg.screen=id;if(id==='menu'&&newLook()&&window.Drive)try{paintSetup()}catch(e){}try{F.setVis(id==='game')}catch(e){}try{if(id!=='game')SFX.hush();SFX.ambient(id==='game')}catch(e){}}
+/* switching apps or locking the phone stops every sound; coming back to a game brings the crowd back */
+const awayNow=h=>{try{h?SFX.pause():SFX.resume(cfg.screen==='game')}catch(e){}};
+document.addEventListener('visibilitychange',()=>awayNow(document.hidden));addEventListener('pagehide',()=>awayNow(true));addEventListener('pageshow',()=>awayNow(document.hidden));
 document.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.to)));
 $('mPrac').addEventListener('click',()=>startPractice());
 $('mEx').addEventListener('click',()=>{show('setup');paintSetup()});
@@ -87,6 +90,7 @@ window.addEventListener('pointerdown',()=>SFX.unlock(),{once:true});
 
 /* ---------- game ---------- */
 F.init($('cv'),{phase:onPhase,done:onDone,call:(k,txt,id)=>{if(!watchFast&&cfg.screen==='game')SFX.speak(txt,'pbp',id)}});
+F.setVis(!$('game').hidden);
 let cur=null;
 /* Quick Call (quick.js): call the plays, skip the field. It can be switched on or off between any two plays */
 let quick=false;const hush=()=>watchFast||quick;
@@ -130,7 +134,7 @@ const backTxt=()=>{const [k,e]=backNow(),p=(E.off().t.roster||{})[k];return p?`$
 function info(){
  const bn=backNow();
  const g=E.g,hurry=g.hurry||((g.q===2||g.q===4)&&g.clock<150);
- const sc=g.T[g.poss].score-g.T[1-g.poss].score,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
+ const sc=g.T[g.poss].pts-g.T[1-g.poss].pts,late=(g.q>=4||g.ot)&&(g.ot||g.clock<=300)&&Math.abs(sc)<=8;
  return {los:g.ball,togo:g.togo,down:g.down,off:{t:E.off().t,home:g.poss===1},def:{t:E.def().t,home:g.poss===0},pens:PREF.pen&&!g.ot&&!(cur&&cur.prac),runoff:hurry?5:18,clutch:late,back:bn[0],backE:bn[1],trail:sc,mom:E.momOf(g.poss)};
 }
 let curWx='clear',curV=null,paSeen=0,paFd=[0,0],paPrev=null;

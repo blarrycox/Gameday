@@ -757,17 +757,26 @@ $('hBody').addEventListener('change',e=>{if(e.target.id==='progSel'&&L){progSel=
 function saveList(el,fromNew){
  const rows=Store.list().map(x=>`<div class="slot"><div><b>${esc(x.name)}</b><small>${x.at?esc(x.label)+' · '+new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Empty'}</small></div>
   <span>${x.at?`<button data-load="${x.k}">Load</button><button data-exp="${x.k}">Back up</button>`:''}${!fromNew&&L&&x.k!=='auto'&&x.k!=='check'?`<button data-save="${x.k}" class="go">${x.at?'Overwrite':'Save here'}</button>`:''}${x.at&&x.k!=='auto'?`<button data-del="${x.k}" class="del" aria-label="Delete ${esc(x.name)}">Delete</button>`:''}</span></div>`).join('');
- el.innerHTML=syncBox()+rows+`<div class="pad note">${Store.online==='claude'&&Store.synced?'Saves sync with your Claude account across devices.':Store.synced?'':'Saves are kept in this browser.'} "Back up" downloads a save file you can load on any device.</div><div class="pad"><label class="sbtn dk" style="display:inline-flex;align-items:center;padding:0 14px;cursor:pointer">Load a backup file<input type="file" accept=".json,application/json" hidden class="impF"></label></div>`;
+ el.innerHTML=warnBox()+syncBox()+rows+`<div class="pad note">${Store.online==='claude'&&Store.synced?'Saves sync with your Claude account across devices.':Store.synced?'':'Saves are kept in this browser.'} "Back up" downloads a save file you can load on any device.</div><div class="pad"><label class="sbtn dk" style="display:inline-flex;align-items:center;padding:0 14px;cursor:pointer">Load a backup file<input type="file" accept=".json,application/json" hidden class="impF"></label></div>`;
  el.querySelector('.impF').onchange=ev=>{const f=ev.target.files[0];if(!f)return;f.text().then(t=>{const free=['s1','s2','s3','s4','s5','s6'].find(k=>!Store.list().find(x=>x.k===k).at)||'s6';
   if(Store.importTo(free,t))saveList(el,fromNew);else alert('That file is not a Gameday save.')})};
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.sin){b.disabled=true;b.textContent='Opening Google...';Store.signIn();return}
   if(b.dataset.sout){Store.signOut();return}
+  if(b.dataset.rbad){if(b.dataset.confirm)Store.resetBad();else{b.dataset.confirm='1';b.textContent='Tap to confirm'}return}
+  if(b.dataset.cf){const k=b.dataset.k,open=!fromNew&&L&&k==='auto';
+   if(!Store.resolve(k,b.dataset.cf)){b.textContent='No empty slot. Delete one first';return}
+   /* the autosave is the season you have open: picking the online one opens it */
+   if(open&&b.dataset.cf==='cloud'){const x=Store.load('auto');if(ok(x)){L=x;closeSaves();tab='week';openHub()}}return}
   if(b.dataset.exp){backup(b.dataset.exp);return}
   if(b.dataset.load){const x=Store.load(b.dataset.load);if(ok(x)){L=x;closeSaves();tab='week';openHub()}else if(x){b.textContent='Old version';b.disabled=true}}
   else if(b.dataset.save){Store.save(b.dataset.save,L);saveList(el,fromNew)}
   else if(b.dataset.del){if(b.dataset.confirm){Store.remove(b.dataset.del);saveList(el,fromNew)}else{b.dataset.confirm='1';b.textContent='Tap to confirm'}}};
 }
+/* saves that need a decision: a damaged save list, or one save played on two devices */
+function warnBox(){const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ return (Store.damaged?`<div class="sync bad"><p><b>Your saves couldn't be read</b> The save list in this browser is damaged. A copy is set aside. Saving here is paused so nothing gets written over.</p><button data-rbad="1">Start a new save list</button></div>`:'')
+  +Store.conflicts().map(c=>`<div class="sync bad"><p><b>Two versions of ${esc(c.name)}</b><span>This device: ${esc(c.local.label)} (${when(c.local.at)})</span><span>Online: ${esc(c.cloud.label)} (${when(c.cloud.at)})</span></p><div class="cfb"><button data-cf="local" data-k="${c.k}">Keep this device</button><button data-cf="cloud" data-k="${c.k}">Use online</button><button data-cf="copy" data-k="${c.k}" class="go">Keep both</button></div></div>`).join('')}
 /* synced saves: sign in with Google and your saves follow you between devices */
 function syncBox(){if(!Store.canSignIn)return '';const u=Store.user,er=Store.error;
  return `<div class="sync${u?' on':''}">${u?`<p><b>Synced</b> Signed in as ${esc(u.name)}. Your saves follow you to any device where you sign in.</p><button data-sout="1">Sign out</button>`
@@ -900,7 +909,7 @@ function rtgOffseason(){const r=L.rtg,t=T(r.team);if(r.done)return null;
  const sn=((r.seasons||[]).at(-1)||{}).att||0;for(const k of Object.keys(r.att)){const a=r.att[k];r.att[k]=Math.min(99,a+(1+Math.random()*2.2+(sn>=200?1:sn>=50?.5:0))*(a<85?1:a<91?.6:.3))}r.ovr=rtgOvrCalc(r.att);r.yr++;r.last=null;r.portal=null;r.portalOpen=false;
  /* the depth chart resets on the new roster: seniors are gone, transfers and freshmen are in */
  const q=S.rtgQB1(L);r.qb1=q?q.o:60;const was=r.starter;
- if(!r.starter){r.starter=r.ovr>=r.qb1;r.trust=r.starter?100:Math.max(r.trust,45)}
+ if(!r.starter){r.starter=r.ovr>=r.qb1;r.trust=r.starter?100:r.xf?r.trust:Math.max(r.trust,45)}delete r.xf;
  const lines=[`Overall ${r.ovr} after the offseason.`,r.starter?(was?"You're QB1.":`You won the job in camp. Coach ${esc(coachOf(r.team))} names you QB1.`):`Still QB2. The starter is about ${r.qb1}. Win the job.`];
  return ()=>moment('rtgy'+L.year,t.c,['','','Sophomore year','Junior year','Senior year'][r.yr]||'New season',`${esc(r.name)} · ${esc(t.n)}`,lines)}
 function rtgArt(trophy){const r=L.rtg,t=T(r.team);return `<div class="mav">${avatar(r.av,t.c,t.c2||'#fff',r.num,150,trophy?TROPHY:'')}</div>`}
@@ -912,14 +921,14 @@ function rtgCard(){const r=L.rtg,s=L.s,t=T(r.team),wk=s.week;if(s.phase==='done'
  let hr=-1;try{hr=(s.week>=2?Awards.watch(L,10):[]).findIndex(x=>x.nm===r.name)}catch(e){}
  const pic=`<div class="rtgp">${avatar(r.av,t.c,t.c2||'#fff',r.num,92)}<button class="sbtn" data-act="avedit">${r.avEdit?'Done':'Edit look'}</button></div>`;
  return `<div class="sheet rtgc"><div class="sh y">${esc(r.name)} · #${r.num}<span>${r.starter?'QB1':S.rtgStarts(L)?'QB2 · starting':'QB2'} · ${['','Freshman','Sophomore','Junior','Senior','Senior'][r.yr]||''}</span></div>
-  <div class="rtgtop">${pic}<div class="pad" style="flex:1">${r.starter?`<b style="font:italic 800 22px var(--bc);text-transform:uppercase">The starter</b>`:`<b style="font:italic 800 22px var(--bc);text-transform:uppercase">Winning the job</b><div class="bar"><i style="width:${Math.min(100,r.trust)}%"></i></div><small style="color:var(--sub)">Coach's trust ${Math.round(r.trust)}/100. At 70 you're the starter.</small>`}
+  <div class="rtgtop">${pic}<div class="pad" style="flex:1">${r.starter?`<b style="font:italic 800 22px var(--bc);text-transform:uppercase">The starter</b>`:`<b style="font:italic 800 22px var(--bc);text-transform:uppercase">Winning the job</b><div class="bar"><i style="width:${Math.min(100,r.trust)}%"></i></div><small style="color:var(--sub)">Coach's trust ${Math.round(r.trust)}/100. At 70 you're the starter.${r.ovr<r.qb1?` Practice gets you to 69. After that, play well in a game or reach his overall (${r.qb1}).`:''}</small>`}
   ${!r.starter&&S.rtgStarts(L)?`<p class="ok" style="margin:6px 0 0">QB1 is hurt. You're starting until he's back.</p>`:''}${r.last&&r.last.y===s.year&&!r.starter?`<p style="margin:6px 0 0;color:var(--sub)">Last time out (${r.last.why==='garbage'?'garbage time':r.last.why==='inj'?'off the bench':'spot start'}): ${esc(r.last.line)}</p>`:''}
   ${line?`<p style="margin:8px 0 0">${line}</p>`:''}${hr>=0?`<p class="ok" style="margin:4px 0 0">No. ${hr+1} in the Heisman race</p>`:''}</div></div>${r.avEdit?avControls(r.av):''}
   <div class="att">${Object.entries(PRAC).map(([k,v])=>`<div><small>${v[0]}</small><b>${Math.round(r.att[k])}</b></div>`).join('')}</div>
   ${s.phase==='reg'&&!did?`<div class="pad" style="padding-bottom:0"><small style="color:var(--sub);font:700 12px var(--pr);text-transform:uppercase;letter-spacing:.06em">This week's practice: pick a focus</small></div><div class="prac">${Object.entries(PRAC).map(([k,v])=>`<button data-act="prac" data-v="${k}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>`:s.phase==='reg'?`<div class="pad note">Practice done this week.</div>`:''}${s.phase==='done'?rtgDecide():''}${rtgTrophies()}</div>`}
 function rtgPractice(k){const r=L.rtg,s=L.s,key=s.year+'-'+s.week;if(r.prac[key])return;r.prac[key]=k;
  const a=r.att[k],g=(.3+Math.random()*.4)*(a<80?1.15:a<88?.85:a<93?.5:.25);r.att[k]=Math.min(99,a+g);r.ovr=rtgOvrCalc(r.att);
- if(!r.starter){r.trust+=8+Math.random()*6+(r.ovr-r.qb1)*.5;if(r.trust>=70){r.starter=true;r.trust=100;const t=T(r.team);setTimeout(()=>moment('rtgw'+s.year+'-'+s.week,t.c,"You're the starter",`${esc(t.n)} · Week ${s.week}`,[`Coach names ${esc(r.name)} QB1.`]),300)}}
+ if(!r.starter){r.trust+=8+Math.random()*6+(r.ovr-r.qb1)*.5;/* practice alone gets you to the edge of the job: winning it takes real game snaps or being as good as the starter */if(r.ovr<r.qb1)r.trust=Math.min(69,r.trust);if(r.trust>=70){r.starter=true;r.trust=100;const t=T(r.team);setTimeout(()=>moment('rtgw'+s.year+'-'+s.week,t.c,"You're the starter",`${esc(t.n)} · Week ${s.week}`,[`Coach names ${esc(r.name)} QB1.`]),300)}}
  return `Practice: ${PRAC[k][0]} +${g.toFixed(1)}. Overall ${r.ovr}.`}
 
 /* ---------- Road to Glory stage 2: the moments around your guy ---------- */
@@ -970,8 +979,10 @@ function rtgPortalList(){const r=L.rtg,pool=F.teams.filter(x=>x.id!==r.team).sor
  const band=o>=88?[0,25]:o>=82?[10,60]:o>=76?[35,95]:[60,n];const c=pool.slice(band[0],band[1]),out=[];
  while(out.length<5&&out.length<c.length){const x=c[Math.floor(Math.random()*c.length)];if(!out.includes(x.id))out.push(x.id)}return out.sort((a,b)=>T(b).p-T(a).p)}
 function rtgTransfer(id){const r=L.rtg,from=r.team,t=T(id);r.tr={y:L.year,from,to:id};r.team=id;L.follow=id;(L.coach.teams=L.coach.teams||[]).push(id);
- r.starter=false;r.trust=40;r.portalOpen=false;r.last=null;Store.save('auto',L);render();
- setTimeout(()=>moment('rtgx'+L.year,t.c,'Transfer',`${esc(T(from).n)} to ${esc(t.n)}`,[`${esc(r.name)} is headed to ${esc(t.n)}.`,'Win the job in camp.']),300)}
+ /* where you land on the depth chart: ahead of their best returning quarterback if you're as good, behind him by how far off you are */
+ const q=nextQB1(id),gap=q?q.o-Math.round(r.ovr):0;r.qb1=q?q.o:60;r.starter=gap<=0;r.trust=r.starter?100:Math.max(10,69-gap*7);r.xf=1;
+ r.portalOpen=false;r.last=null;Store.save('auto',L);render();
+ setTimeout(()=>moment('rtgx'+L.year,t.c,'Transfer',`${esc(T(from).n)} to ${esc(t.n)}`,[`${esc(r.name)} is headed to ${esc(t.n)}.`,r.starter?`Coach ${esc(coachOf(id))} says the job is yours: QB1.`:`You start out QB2 behind ${esc(q.nm)}. Win the job.`]),300)}
 /* the NFL Draft: where you go depends on your overall, your awards and what you did on the field */
 function rtgDraft(){const r=L.rtg;if(r.done)return;const tr=r.trophies||[],c=careerTot(r);
  const sc=r.ovr+(tr.some(x=>x.k==='heisman')?4:tr.some(x=>x.k==='heisf')?1.5:0)+Math.min(4,(c.ptd||0)/25)+(tr.some(x=>x.k==='nc')?1:0)-((c.att||0)<150?4:0);

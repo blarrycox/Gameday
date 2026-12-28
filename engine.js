@@ -64,7 +64,7 @@ function flag(){const o=off(),d=def(),x=R();let t,k,y,fd=false,on;
 /* fouls on a play you played. Returns true when the penalty wipes the play out */
 function enforce(r,pre){const o=off(),d=def(),y=Math.round(r.y||0),good=r.kind==='pass'||r.kind==='run',td=good&&g.ball+y>=100;
  if(r.kind==='pen'){if(g.nopen)return true;const n=markO(5);flagOn(o,'fs','False start',n,{said:1});g.ball-=n;g.togo=Math.min(99,g.togo+n);add(`${pre} · FLAG: False start, ${o.t.ab}. ${n} yards, replay the down.`,'info');return true}
- const F=r.foul;r.foul=null;if(!F||g.nopen||g.ot)return false;
+ const F=r.foul;r.foul=null;if(F)r.free=1;if(!F||g.nopen||g.ot)return false;
  const rgh=F==='rgh',t=rgh?'Roughing the passer':'Offside';
  /* the coach takes whichever is better: the play, or the penalty */
  if(td||(!rgh&&good&&(y>=g.togo||(y>=8&&g.down<3)))){flagOn(d,F,t,0,{said:1,no:1});r.text+=` ${t} on ${d.t.ab}, declined.`;return false}
@@ -86,7 +86,7 @@ function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],r
  const IW={RB:1.5,RB2:.8,LB1:1.4,LB2:1.4,S1:1.2,S2:1.2,TE:1.2,QB:.8},wt=k=>(IW[k]||1)*(ro[k].fr?1.6:1);let x=R()*ks.reduce((a,k)=>a+wt(k),0),k=ks[ks.length-1];for(const q of ks){x-=wt(q);if(x<=0){k=q;break}}const p=ro[k],b=p.b||{name:'Walk-on Player',num:0,o:60};g.inj.push({ti,name:p.name,pos:k});ro[k]={...b,out:1};
  add(`INJURY: ${p.name} (${T.t.ab}) is down and won't return. ${b.name} comes in.`,'to')}
 /* clock management */
-function kneel(){const o=off(),pre=ddText();add(`${pre} · ${sh(nm(o.t,'QB'))} takes a knee.`);advance(-1,40)}
+function kneel(){const o=off(),pre=ddText();add(`${pre} · ${sh(nm(o.t,'QB'))} takes a knee.`);advance(g.ball>1?-1:0,40)}/* at your own 1 he goes down in front of the goal line: no safety */
 function spike(){const o=off(),pre=ddText();o.att++;P(o,nm(o.t,'QB'),'QB').att++;add(`${pre} · ${sh(nm(o.t,'QB'))} spikes it to stop the clock.`);g.lastRun=0;advance(0,3)}
 /* fakes: you call it, the sim decides. A real gamble */
 function fake(kind){const o=off(),d=def(),pre=ddText(),e=edge(),p=clamp((kind==='punt'?.42:.38)-g.togo*.035+e*.05,.12,.62);
@@ -95,7 +95,7 @@ function fake(kind){const o=off(),d=def(),pre=ddText(),e=edge(),p=clamp((kind===
  else{const y=Math.round(rand(-3,Math.max(0,g.togo-1)));swing(1-g.poss,16);add(`${pre} · Fake ${kind==='punt'?'punt':'field goal'}... ${d.t.ab} sniffs it out. Turnover on downs.`,'to');g.ball=clamp(g.ball+y,1,99);change(100-g.ball);useClock(8)}}
 function cpuKneel(){if(g.ot||g.kick)return false;const diff=off().pts-def().pts,dTO=g.tos[1-g.poss];
  if(g.q===4&&diff>0&&g.clock<=(5-g.down)*40*acc()-(dTO*35*acc()))return true;
- if(g.q===2&&g.clock<=25*acc()&&g.ball<55)return true;return false}
+ if(g.q===2&&diff>0&&g.clock<=25*acc()&&g.ball<55)return true;return false}/* only a team with the lead runs out the half */
 /* weather effects */
 const WX={clear:{n:'Clear'},heat:{n:'Hot'},rain:{n:'Rain',cmp:-.03,fum:.006,fg:-.05},snow:{n:'Snow',cmp:-.05,fum:.008,run:-.3,fg:-.09,big:-.01},wind:{n:'Windy',cmp:-.02,big:-.025,fg:-.12,punt:-5}};
 const wx=()=>WX[g.wx]||WX.clear;
@@ -133,6 +133,11 @@ function endOTPoss(){g.otPoss++;if(g.otPoss===2){if(g.T[0].pts!==g.T[1].pts)retu
 function endGame(){g.over=true;const [a,h]=g.T;const w=a.pts>h.pts?a:h,l=w===a?h:a;
  add(`FINAL${g.ot?' ('+(g.ot>1?g.ot+'OT':'OT')+')':''}: ${w.t.n} ${w.pts}, ${l.t.n} ${l.pts}`,'final')}
 function change(nb){if(g.ot)return endOTPoss();g.poss=1-g.poss;g.ball=clamp(Math.round(nb),1,99);g.down=1;g.togo=Math.min(10,100-g.ball);newDrive()}
+/* an interception or a lost fumble. nb = where the defense takes over, from its own goal line: at 0 or behind it's a touchback at the 20.
+   dtd = the defense fell on the ball in the offense's end zone: a touchdown (which ends an overtime game on the spot) */
+function takeaway(nb,dtd){if(!dtd)return change(nb<=0?20:nb);
+ if(g.ot){scoreFor(1-g.poss,6);g.poss=1-g.poss;add(`TOUCHDOWN ${off().t.n.toUpperCase()}!`,'td');return endGame()}
+ g.poss=1-g.poss;g.ball=100;g.down=1;g.togo=10;newDrive();touchdown()}
 
 function kickoff(onside){
  g.poss=g.kickTo;g.kick=false;const kt=def(),k=kt.t.ab,rt=off(),rn=nm(rt.t,R()<.5?'SL':'RB2');
@@ -267,8 +272,9 @@ function play(opt){
    o.att++;qb.att++;
    if(R()<Math.max(.005,.021-.004*e-.002*qd+m.int)){
     qb.int++;o.to++;swing(1-g.poss,22);const ry=Math.round(rand(0,25)),ip=dstat(INTW,'dint');
-    add(`${pre} · ${sh(QB)} pass INTERCEPTED by ${sh(nm(d.t,ip))}, returned ${ry} yards.`,'to');
-    change(100-(g.ball+Math.round(rand(8,22)))+ry);useClock(secs);return;
+    const nb=100-(g.ball+Math.round(rand(8,22)))+ry,tb=nb<=0;
+    add(`${pre} · ${sh(QB)} pass INTERCEPTED by ${sh(nm(d.t,ip))}${tb?' in the end zone. Touchback.':`, returned ${ry} yards.`}`,'to');
+    takeaway(nb);useClock(secs);return;
    }
    const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
    if(R()<.635+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
@@ -284,7 +290,7 @@ function play(opt){
  }else{
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
   const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB');
-  if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}!`,'to');change(100-(g.ball+Math.round(rand(0,4))));useClock(secs);return}
+  if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);const nb=100-(g.ball+Math.round(rand(0,4)));add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}${nb<=0?' in the end zone. Touchback.':'!'}`,'to');takeaway(nb);useClock(secs);return}
   y=Math.round(norm(3.2+.55*e+m.run,3.6));if(R()<.047+.008*e+m.big*.6)y+=Math.round(rand(8,42));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
   if(ra==='Elusive back'&&R()<.03)y+=Math.round(rand(8,30));
@@ -305,13 +311,13 @@ function userPlay(r){
  if((r.kind==='pen'||r.foul)&&enforce(r,pre))return;
  const y=Math.round(clamp(r.y||0,-99,100-g.ball));
  const td=g.ball+y>=100;
- if(r.kind==='int'){o.att++;qb.att++;qb.int++;o.to++;swing(1-g.poss,22);dstat(INTW,'dint');add(`${pre} · ${r.text}`,'to');change(r.newBall);useClock(r.secs);return}
- if(r.kind==='fumble'){o.to++;swing(1-g.poss,22);add(`${pre} · ${r.text}`,'to');change(r.newBall);useClock(r.secs);return}
+ if(r.kind==='int'){o.att++;qb.att++;qb.int++;o.to++;swing(1-g.poss,22);dstat(INTW,'dint');add(`${pre} · ${r.text}`,'to');takeaway(r.newBall,r.dtd);useClock(r.secs);return}
+ if(r.kind==='fumble'){o.to++;swing(1-g.poss,22);add(`${pre} · ${r.text}`,'to');takeaway(r.newBall,r.dtd);useClock(r.secs);return}
  if(r.kind==='inc'&&!r.away&&!g.ot&&!g.nopen&&R()<.06){const d=def(),n=Math.min(15,99-g.ball);flagOn(d,'pi','Pass interference',n);add(`${pre} · ${r.text} FLAG: pass interference on ${d.t.ab}. ${n} yards and a first down.`,'info');g.ball+=n;o.fd++;g.down=1;g.togo=Math.min(10,100-g.ball);useClockD(5);return}
  if(r.kind==='inc'){o.att++;qb.att++;add(`${pre} · ${r.text}`);advance(0,r.secs);return}
  if(r.kind==='sack'){o.sk++;swing(1-g.poss,5);dstat(SKW,'sk');add(`${pre} · ${r.text}`);advance(y,r.secs);return}
- /* holding wipes the play out, so none of it goes in the stats */
- const hold=!td&&y>=8&&!r.tack&&!g.ot&&!g.nopen&&(r.kind==='pass'||r.kind==='run')&&R()<.035;
+ /* holding wipes the play out, so none of it goes in the stats. Never on a free play: the defense's flag was already declined */
+ const hold=!td&&y>=8&&!r.tack&&!r.free&&!g.ot&&!g.nopen&&(r.kind==='pass'||r.kind==='run')&&R()<.035;
  if(r.kind==='pass'&&!hold){
   const rc=P(o,r.target,r.targetPos);o.att++;qb.att++;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;rc.rec++;rc.recy+=y;
   if(td){qb.ptd++;rc.rtd2++}

@@ -33,7 +33,7 @@ async def main():
     A,eA=await device(b,'A',390,844);B,eB=await device(b,'B',1440,860)
     out=[]
     out.append(['A can sign in',await A.evaluate("Store.canSignIn"),'user',await A.evaluate("Store.user")])
-    await A.evaluate("""Store.importTo('s1',JSON.stringify({gameday:1,label:'LSU · 2026 · Week 3 · 2-0',mode:'season',json:JSON.stringify({hello:1})}))""")
+    await A.evaluate("""Store.importTo('s1',JSON.stringify({gameday:1,label:'LSU · 2026 · Week 3 · 2-0',mode:'season',json:JSON.stringify({follow:'lsu',mode:'season',year:2026,s:{year:2026,phase:'reg',week:3,rec:{lsu:{w:2,l:0}}}})}))""")
     await A.evaluate("Store.signIn()");await A.wait_for_timeout(600)
     out.append(['A signed in',await A.evaluate("Store.user&&Store.user.name"),'server has s1',any(k.endswith('/s1') for k in SERVER)])
     out.append(['B before',await B.evaluate("Store.list().find(x=>x.k==='s1').at||null")])

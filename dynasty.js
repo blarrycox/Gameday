@@ -69,14 +69,15 @@ function arch(p){const a=ARCH[p.g];return a[hsh(akey(p))%a.length]}
 function attrs(p){const [n,off]=arch(p),ks=ATT[p.g],seed=hsh(akey(p)*31+5);
  return {arch:n,list:ks.map((k,i)=>[k,ATTN[k],Math.round(clamp(p.o+off[i]+((seed>>>(i*5))%9)-4,30,99))])}}
 function coachName(){let n;do{n=FIRST[ri(FIRST.length)]+' '+LAST[ri(LAST.length)]}while(REAL.has(n));return n}
-function lineup(L,id){
+/* well: as if everyone was healthy */
+function lineup(L,id,well){
  const ros=L.ros[id],byG={};for(const p of ros)(byG[p.g]=byG[p.g]||[]).push(p);
  for(const g in byG)byG[g].sort((a,b)=>b.o-a.o);
  const used=new Set(),out={},dep=id===L.follow?L.depth:{};
  /* your depth chart picks go in first, then the best remaining player fills each spot */
- for(const [slot,g] of SLOTS){const pid=dep[slot];if(pid&&!used.has(pid)){const pk=ros.find(p=>p.id===pid&&p.g===g&&!p.inj);if(pk){out[slot]=pk;used.add(pid)}}}
+ for(const [slot,g] of SLOTS){const pid=dep[slot];if(pid&&!used.has(pid)){const pk=ros.find(p=>p.id===pid&&p.g===g&&(well||!p.inj));if(pk){out[slot]=pk;used.add(pid)}}}
  for(const [slot,g] of SLOTS){if(out[slot])continue;let pk=null;
-  pk=(byG[g]||[]).find(p=>!used.has(p.id)&&!p.inj)||(byG[g]||[]).find(p=>!used.has(p.id));
+  pk=(byG[g]||[]).find(p=>!used.has(p.id)&&(well||!p.inj))||(byG[g]||[]).find(p=>!used.has(p.id));
   if(!pk)pk={id:-1,f:0,l:0,g,y:1,o:40,p:40,n:0,walk:true};
   used.add(pk.id);out[slot]=pk}
  return out;
@@ -366,7 +367,7 @@ function liveSec(L){const c=L.coach;if(!c||L.mode!=='dynasty')return null;const 
 /* the Coach of the Year race so far: the same scoring the end-of-season vote uses, without the luck */
 function coyRace(L,n=5){const s=L.s,pf=perfNow(L);
  return F.teams.map(t=>{const r=s.rec[t.id],inC=s.cfp&&s.cfp.seeds.includes(t.id),g6=F.G6.includes(t.conf);
-  return {id:t.id,n:L.coaches[t.id]?L.coaches[t.id].n:'Coach',me:t.id===L.follow,w:r.w,l:r.l,v:pf(t.id)*1.2+r.w*2.5+(inC?(g6?45:15):0)+(r.l===0&&r.w?12:0)}})
+  return {id:t.id,n:L.coaches[t.id]?L.coaches[t.id].n:'Coach',me:t.id===L.follow,w:r.w,l:r.l,v:pf(t.id)*1.2+r.w*2.5+(inC?(g6?32:15):0)+(r.l===0&&r.w?12:0)}})
  .sort((a,b)=>b.v-a.v).slice(0,n)}
 /* schools whose coach is on the hot seat and who would call you if the season ended today */
 function watching(L){const s=L.s,me=L.follow,c=L.coach;if(L.mode!=='dynasty'||!c||s.week<6)return [];const r=s.rec[me];
@@ -387,7 +388,7 @@ function afterSeason(L){
  /* Coach of the Year */
  /* the overachiever usually wins it (a Group of 6 team in the playoff beats an undefeated blue blood), but the best team's coach gets his due */
  let coy=null,cb=-1e9;for(const t of F.teams){const r=s.rec[t.id],inC=s.cfp&&s.cfp.seeds.includes(t.id),g6=F.G6.includes(t.conf);
-  const v=perf(t.id)*1.2+r.w*2.5+(inC?(g6?45:15):0)+(s.champ===t.id?22:0)+(r.l===0?12:0)+norm(0,6);if(v>cb){cb=v;coy=t.id}}
+  const v=perf(t.id)*1.2+r.w*2.5+(inC?(g6?32:15):0)+(s.champ===t.id?22:0)+(r.l===0?12:0)+norm(0,6);if(v>cb){cb=v;coy=t.id}}
  s.coy=coy;for(const p of L.ros[s.champ]||[])p.nt=(p.nt||0)+1;
  const tr=(k,t)=>c.troph.push({y:s.year,k,t,team:me});
  const champs=Object.entries(s.champs).filter(([,id])=>id===me).map(([k])=>F.confs[k].n);
@@ -522,7 +523,7 @@ function morale(L,p,ctx){const why=[];let m=1;
  return {m,why}}
 function riskOf(L,p,ctx){if(p.g==='K'||p.g==='P')return 0;const mo=morale(L,p,ctx);return clamp(portalOdds(p,ctx.starters.has(p.id),ctx.contender,ctx.g6,ctx.wp)*mo.m*(p.ret??1),0,.95)}
 function atRisk(L){const me=L.follow,ctx=teamCtx(L,me);
- return L.ros[me].filter(p=>!outOfElig(L,p)&&!(L.elig!=='classic'&&p.y===4)).map(p=>({p,risk:riskOf(L,p,ctx),why:morale(L,p,ctx).why})).filter(x=>x.risk>=.06).sort((a,b)=>b.p.o-a.p.o).slice(0,10)}
+ return L.ros[me].filter(p=>!outOfElig(L,p)).map(p=>({p,risk:riskOf(L,p,ctx),why:morale(L,p,ctx).why})).filter(x=>x.risk>=.06).sort((a,b)=>b.p.o-a.p.o).slice(0,10)}
 const meetings=L=>4+(['oc','dc'].some(k=>{const c=staffOf(L)[k];return c&&c.dev>=4})?1:0);
 function meet(L,pid,kind){const o=L.off,me=L.follow;o.met=o.met||0;if(o.met>=meetings(L))return false;const p=L.ros[me].find(x=>x.id===pid);if(!p||p.ret!=null)return false;
  o.met++;const S=L.staff||{},side=['QB','RB','WR','TE','OL'].includes(p.g)?S.oc:S.dc,rec=L.s.rec[me],win=rec.w/((rec.w+rec.l)||1);

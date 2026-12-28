@@ -152,7 +152,7 @@ function rtgSync(L){
 }
 const low=r=>Object.entries(r.att).sort((a,b)=>a[1]-b[1])[0];
 const RASK={
- job(L){const r=L.rtg,v=Math.round(r.trust);return v>=60?`Really close. I'm at about ${v} out of 100 with you. Get me to 70 and it's yours.`:v>=40?`You're getting there. Call it ${v} out of 100. At 70 I'm making the change.`:`You've got a ways to go. I'd say ${v} out of 100, and I need 70. Win the practices first.`},
+ job(L){const r=L.rtg,v=Math.round(r.trust);return v>=69&&r.ovr<r.qb1?`You've done all you can in practice. Show me in a game, or get as good as the guy ahead of you. He's about a ${r.qb1}.`:v>=60?`Really close. I'm at about ${v} out of 100 with you. Get me to 70 and it's yours.`:v>=40?`You're getting there. Call it ${v} out of 100. At 70 I'm making the change.`:`You've got a ways to go. I'd say ${v} out of 100, and I need 70. Win the practices first.`},
  need(L){return {acc:'Hit the easy ones. Your accuracy is what I worry about.',arm:"I need the deep ball. Defenses don't respect it yet.",read:'Study. You see it a half second late sometimes.',spd:'Work on your feet. You need to escape when it breaks down.'}[low(L.rtg)[0]]},
  weak(L){const a=low(L.rtg),b=Object.entries(L.rtg.att).sort((x,y)=>y[1]-x[1])[0];return `${FOCUS[a[0]][2].replace(/^./,c=>c.toUpperCase())}. You're ${an(Math.round(a[1]))} there. Your best is ${FOCUS[b[0]][2]}, ${an(Math.round(b[1]))}.`},
  cb(L,e,p){const o=foe(L),c=o&&best(L,o,'CB')[0];if(!c)return "Nobody. No game this week. Want to throw?";return `${D.nm(c)}. ${c.o>=p.o+3?"He's good. Put it where only I can get it.":c.o<=p.o-3?"He can't run with me. Look my way early.":"It'll be a fight all night. I like my chances."}`},

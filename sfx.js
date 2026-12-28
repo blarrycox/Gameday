@@ -2,12 +2,12 @@
    free licenses, credits in sound/CREDITS.txt) when they've loaded; sounds made on the fly with Web Audio until then
    or if a file can't load. */
 window.SFX=(function(){
- let ac=null,on=true,nb=null;
+ let ac=null,on=true,nb=null,away=false;/* away: the game is in the background, so nothing plays */
  try{on=localStorage.getItem('gd-sound')!=='off'}catch(e){}
  function ctx(){
-  if(!on)return null;
+  if(!on||away)return null;
   if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}
-  if(ac.state==='suspended')ac.resume().catch(()=>{});
+  if(ac.state!=='running')ac.resume().catch(()=>{});
   return ac;
  }
  function noise(a){
@@ -27,7 +27,7 @@ window.SFX=(function(){
  let rT=0;function roarRec(k){const a=ctx();if(!a||!RS.roar1)return null;if(a.currentTime-rT<.9)return {};rT=a.currentTime;const n=k>=1.3?'roar3':['roar1','roar2'][rr++%2];return rplay(n,Math.min(.9,.28*k),k>=1.3?0:.2*Math.random(),1.2+1.6*Math.min(1.5,k))}
  /* the band: plays after scores, before kickoff and at halftime; never two at once */
  function band(k=1){if(bandOn)return;const n=Math.random()<.5?'band':'drums',b=RS[n];if(!b)return;const d=Math.min(b.duration-4,6+6*k),off=Math.random()*Math.max(0,b.duration-d-3);
-  const p=rplay(n,.42,off,d);if(p){bandOn=p;setTimeout(()=>{bandOn=null},(d+1.3)*1000)}}
+  const p=rplay(n,.42,off,d);if(p){bandOn=p;setTimeout(()=>{if(bandOn===p)bandOn=null},(d+1.3)*1000)}}
  function whistle(){if(RS.whistle&&rplay('whistle',.4))return;const a=ctx();if(!a)return;const t=a.currentTime,o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=a.createGain();
   o.type='sine';o.frequency.value=2850;l.frequency.value=34;lg.gain.value=160;l.connect(lg);lg.connect(o.frequency);o.connect(g);g.connect(a.destination);
   env(g,t,.02,.08,.34);o.start(t);l.start(t);o.stop(t+.42);l.stop(t+.42)}
@@ -45,7 +45,8 @@ window.SFX=(function(){
   o.connect(g);g.connect(a.destination);env(g,t,.002,.2,.08);o.start(t);o.stop(t+.12)}
  /* stadium bed: a low, always-on crowd murmur during games that you can swell for big moments */
  let amb=null;
- function ambient(v){const a=ctx();if(!a)return;
+ function ambient(v){if(!v&&bandOn){const p=bandOn;try{p.g.gain.cancelScheduledValues(0);p.g.gain.setTargetAtTime(.0001,ac.currentTime,.2);setTimeout(()=>{try{p.s.stop()}catch(e){}},900)}catch(e){}bandOn=null}
+  const a=ctx();if(!a)return;
   if(!v){if(amb){try{amb.g.gain.setTargetAtTime(.0001,a.currentTime,.4);const s0=amb.s;setTimeout(()=>{try{s0.stop()}catch(e){}},1500)}catch(e){}amb=null}return}
   rall();if(amb&&(amb.rec||!RS.bed))return;
   if(RS.bed){const old=amb,s=a.createBufferSource(),g=a.createGain();s.buffer=RS.bed;s.loop=true;g.gain.value=.0001;s.connect(g);g.connect(a.destination);s.start();
@@ -95,7 +96,7 @@ window.SFX=(function(){
   /* never swap to the device voice mid-game just because a clip is slow: a late play-by-play line is dropped (it would be stale anyway) */
   let done=false;const t=setTimeout(()=>{if(!done){done=true;if(pa)devSpeak(text,'pa')}},pa?1500:600);
   load(id).then(b=>{if(done)return;done=true;clearTimeout(t);go(b)})}
- function speak(text,who,id){if(!on||!von||!text)return;
+ function speak(text,who,id){if(!on||!von||!text||away)return;
   if(vmode==='rec'&&id){playRec(id,text,who==='pa');return}
   devSpeak(text,who)}
  function devSpeak(text,who){if(!SS||!on||!von||!text)return;
@@ -106,9 +107,11 @@ window.SFX=(function(){
   u.rate=pa?.94:1.06;u.pitch=pa?.96:1;u.volume=pa?.95:1;cur=pa?'pa':'pbp';u.onend=()=>{if(!SS.pending&&!SS.speaking)cur=null};
   try{SS.speak(u)}catch(e){}}
  function hush(){if(SS)try{SS.cancel()}catch(e){}cur=null;rQ=null;for(const s of [rPbp,rPa])if(s)try{s.stop()}catch(e){}rPbp=rPa=null}
+ function pause(){if(away)return;away=true;hush();if(ac)ac.suspend().catch(()=>{})}
+ function resume(game){if(!away)return;away=false;if(on&&ac){ctx();ambient(!!game)}}
  /* iPhone only lets a page speak after a tap: say nothing once on the first tap */
  function voiceUnlock(){if(!SS)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
  function setVoice(n){if(n==='@rec'){vmode='rec'}else{vmode='dev';vname=n||'';try{localStorage.setItem('gd-vname',vname)}catch(e){}vs=[];pickVoices()}try{localStorage.setItem('gd-vmode',vmode)}catch(e){}}
- return {speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,band,_rs:()=>Object.keys(RS).filter(k=>RS[k]).join(),_amb:()=>!!(amb&&amb.rec),hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();rall();voiceUnlock()},
+ return {pause,resume,_state:()=>ac?ac.state:'none',speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,band,_rs:()=>Object.keys(RS).filter(k=>RS[k]).join(),_amb:()=>!!(amb&&amb.rec),hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();rall();voiceUnlock()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on){hush();if(ac)ac.suspend().catch(()=>{})}else ctx()}};
 })();

@@ -521,8 +521,8 @@ function flight(dt){
 }
 function yacBlocks(c){for(const p of elig())if(p!==c){const [d]=nearestD(p.x,p.y);if(d&&d.role!=='rush'){p.blk=d;p.lock=false}}}
 function pick(d,x,y){sfx('crowd',.8);
- const ret=Math.round(Math.max(0,norm(8,8)));
- end({kind:'int',newBall:100-y+ret,text:`${sh(st.qb.name)} pass INTERCEPTED by ${sh(d.name)}, returned ${ret} yards.`},'INTERCEPTED','bad');
+ const ret=Math.round(Math.max(0,norm(8,8))),nb=Math.round(100-y+ret),tb=y>=100&&nb<=0;/* caught in his end zone and not brought out */
+ end({kind:'int',newBall:tb?0:clamp(nb,1,99),text:`${sh(st.qb.name)} pass INTERCEPTED by ${sh(d.name)}${tb?' in the end zone. Touchback.':`, returned ${ret} yards.`}`},'INTERCEPTED','bad');
 }
 function runCarrier(p,dt){
  if(st.ai)aiSteer(p);
@@ -602,7 +602,10 @@ function looseUpd(dt){const b=st.ball,L=st.los;
  if(!best&&st.t-b.t0>3){[best]=all.filter(p=>!p.fall).sort((p,q)=>hyp(p.x-b.x,p.y-b.y)-hyp(q.x-b.x,q.y-b.y))}
  if(!best)return;
  best.dive={t:0,a:Math.atan2(-(b.y-best.y),b.x-best.x)};burst(b.x,b.y,10,.8);sfx('hit',.6);
- if(best.side==='D')return end({kind:'fumble',newBall:100-Math.round(b.y),ret:0,y:Math.round(b.y),text:`${sh(who.name)} FUMBLES! Forced by ${sh(b.forcer.name)}, recovered by ${sh(best.name)}, ${st.info.def.t.ab}.`},'FUMBLE','bad');
+ /* in the end zone: the defense gets a touchback in its own, or a touchdown in the offense's; the offense scores by falling on it in theirs */
+ const ez=b.y>=100?1:b.y<=0?-1:0;
+ if(best.side==='D')return end({kind:'fumble',newBall:ez>0?0:clamp(100-Math.round(b.y),1,99),dtd:ez<0?1:0,ret:0,y:Math.round(b.y),text:`${sh(who.name)} FUMBLES! Forced by ${sh(b.forcer.name)}, recovered by ${sh(best.name)}, ${st.info.def.t.ab}${ez>0?', in the end zone. Touchback.':ez<0?', in the end zone!':'.'}`},ez<0?'FUMBLE · DEFENSE SCORES':'FUMBLE','bad');
+ if(ez>0){who.x=b.x;who.y=b.y;who.fall=null;st.carrier=who;st.ball={state:'held',by:who};st.fumNote=` Fumbled, and ${best===who?'he':sh(best.name)} fell on it in the end zone.`;return finishRun(who,'td')}
  /* the offense falls on it: the play is over at the spot of the recovery */
  who.x=b.x;who.y=Math.min(b.y,99);st.carrier=who;st.ball={state:'held',by:who};st.fumNote=` Fumbled, but ${best===who?'he':sh(best.name)} fell on it.`;sfx('crowd',.6);return finishRun(who,'tackle')}
 function finishRun(c,how,tk){
@@ -978,9 +981,9 @@ function replay(done){if(!hasReplay()||rp)return false;const keep=st,P=lastPlay,
  rp={i:0,K,p2:false,done:()=>{P.O.concat(P.D).forEach((p,k)=>{[p.x,p.y,p.vx,p.vy,p.fall,p.dive]=pos[k]});Object.assign(P,saved);st=keep;if(st)camY=camTarget();rp=null;zf=1;done&&done()}};return true}
 const sfx=(n,a)=>{try{window.SFX&&SFX[n]&&SFX[n](a)}catch(e){}};
 function burst(x,y,n,pow){rings.push({x,y,t:0,k:pow});for(let i=0;i<n;i++){const a=R()*Math.PI*2,v=rand(1,4)*pow;parts.push({x,y,z:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:rand(3,9)*pow,l:rand(.4,.9),c:R()<.6?'#3f8a3f':'#6b4a2a'})}}
-function fireworks(cols){const M=Math.random;for(let i=0;i<7;i++)fw.push({x:(.12+M()*.76)*Wp,y:(.07+M()*.3)*Hp,d:i*.32+M()*.2,t:0,c:cols[i%cols.length],n:22+Math.floor(M()*10),r:(.13+M()*.08)*Math.min(Wp,Hp)})}
-function confetti(cols){if(cols.length&&cols[0]!=='#ffffff'){fireworks([cols[0],'#ffd21f','#ffffff',cols[0]]);flash={c:cols[0],t:.7}}for(let i=0;i<150;i++)conf.push({x:R()*Wp,y:-R()*Hp*.5,vx:rand(-40,40),vy:rand(40,170),r:R()*6,vr:rand(-8,8),w:rand(5,10),h:rand(3,6),c:cols[i%cols.length],l:rand(2.5,4)})}
-function bump(k){shake=Math.max(shake,k)}
+function fireworks(cols){if(calm())return;const M=Math.random;for(let i=0;i<7;i++)fw.push({x:(.12+M()*.76)*Wp,y:(.07+M()*.3)*Hp,d:i*.32+M()*.2,t:0,c:cols[i%cols.length],n:22+Math.floor(M()*10),r:(.13+M()*.08)*Math.min(Wp,Hp)})}
+function confetti(cols){if(calm())return;if(cols.length&&cols[0]!=='#ffffff'){fireworks([cols[0],'#ffd21f','#ffffff',cols[0]]);flash={c:cols[0],t:.7}}for(let i=0;i<150;i++)conf.push({x:R()*Wp,y:-R()*Hp*.5,vx:rand(-40,40),vy:rand(40,170),r:R()*6,vr:rand(-8,8),w:rand(5,10),h:rand(3,6),c:cols[i%cols.length],l:rand(2.5,4)})}
+function bump(k){if(!calm())shake=Math.max(shake,k)}
 function camTarget(){
  if(st.empty)return pan>1.7?-25:clamp(st.los-viewH*.5,-17,117-viewH);
  let f=st.los;
@@ -995,9 +998,13 @@ function camTarget(){
 function quality(raw){if(!st||document.hidden||!(st.phase==='live'||st.phase==='pre')||raw<=0||raw>400)return;qAcc+=raw;if(++qN<120)return;
  const avg=qAcc/qN;qAcc=qN=0;let n=qS;if(avg>38&&qS>.5)n=Math.max(.5,qS*.8);else if(avg<19&&qS<1)n=Math.min(1,qS*1.15);
  if(n!==qS){qS=n;try{localStorage.setItem('gd-q',String(qS))}catch(e){}resize()}}
-let asleep=false;/* Quick Call covers the field: don't spend the battery drawing it */
+/* the field is only drawn while you can see it: not behind the menus (vis) and not under Quick Call (asleep). wake() starts it again at once */
+let asleep=false,vis=true;
+function wake(){if(!raf&&cx&&vis&&!asleep){lastTs=0;raf=requestAnimationFrame(loop)}}
+/* the device's Reduce Motion setting: no shaking, flashes, fireworks or confetti */
+const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null,calm=()=>!!(RM&&RM.matches);
 function loop(ts){
- raf=requestAnimationFrame(loop);if(asleep){lastTs=ts;return}quality(ts-lastTs);
+ raf=0;if(asleep||!vis)return;raf=requestAnimationFrame(loop);quality(ts-lastTs);
  const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;fdt=dt;
  if(paused){}
  else if(rp&&st){const K=rp.K,near=rp.p2&&rp.i>K-4&&rp.i<K+9;const was=rp.i;rp.i+=dt*30*(rp.p2?(near?.15:.45):.5);const k=Math.floor(rp.i);
@@ -1438,6 +1445,7 @@ function bigFx(){
   cx.fillStyle=f.c;cx.globalAlpha=al;for(let j=0;j<f.n;j++){const a=j/f.n*Math.PI*2,rx=f.x+Math.cos(a)*f.r*e,ry=f.y+Math.sin(a)*f.r*e+k*k*40;
    cx.beginPath();cx.arc(rx,ry,Math.max(1.2,2.6*(1-k/1.5)),0,7);cx.fill();cx.fillRect(rx-Math.cos(a)*6*e,ry-Math.sin(a)*6*e,1.5,1.5)}cx.globalAlpha=1}
  fw=fw.filter(f=>f.t<f.d+1.5);
+ if(flash&&calm())flash=null;
  if(flash){flash.t-=fdt;if(flash.t<=0)flash=null;else{cx.fillStyle=hexA(flash.c.startsWith('#')?flash.c:'#ffffff',.3*flash.t/.7);cx.fillRect(0,0,Wp,Hp)}}}
 function para(x,y,w,h,fill){const sk=h*.3;cx.fillStyle=fill;cx.beginPath();cx.moveTo(x+sk,y);cx.lineTo(x+w+sk,y);cx.lineTo(x+w,y+h);cx.lineTo(x,y+h);cx.closePath();cx.fill()}
 function draw(){
@@ -1476,7 +1484,7 @@ function draw(){
    if(waveT>0){waveT-=fdt;const wy=-20+(1-waveT/6)*150,c2=crowdC[2],y0=Math.max(-24,wy-4),y1=Math.min(124,wy+4);
     if(y1>y0){const sy=(124-y1)*s*c2.cd,sh=(y1-y0)*s*c2.cd;cx.drawImage(c2,0,sy,c2.width,sh,0,Y(y1),Wp,(y1-y0)*s)}}
    drawBoard(120.6);drawBoard(-21.4);
-   if(rock>0&&dayT!=='day'&&ox>3*s){for(let i=0;i<6;i++){if(R()>.5)continue;const side=R()<.5?-1:1,x=side<0?-7-R()*24:W+7+R()*24,y=-20+R()*140;cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(X(x),Y(y),Math.max(1,s*.28),0,7);cx.fill()}}}}
+   if(rock>0&&dayT!=='day'&&ox>3*s&&!calm()){for(let i=0;i<6;i++){if(R()>.5)continue;const side=R()<.5?-1:1,x=side<0?-7-R()*24:W+7+R()*24,y=-20+R()*140;cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(X(x),Y(y),Math.max(1,s*.28),0,7);cx.fill()}}}}
  if(wxK==='snow'||wxK==='rain'){cx.fillStyle=wxK==='snow'?'rgba(240,245,255,.17)':'rgba(15,30,45,.16)';cx.fillRect(X(-6),0,(W+12)*s,Hp)}
  const L=st.los;
  cx.lineWidth=Math.max(2,s*.32);
@@ -1669,5 +1677,5 @@ let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 /* time of day: day, gold (late-afternoon sun), dusk (sun down, lights on), night. Day and gold paint the stadium in daylight; dusk and night light it */
 function setTime(v){tod=['day','gold','dusk','night'].includes(v)?v:'night';const nd=tod==='day'||tod==='gold'?'day':'night';if(nd!==dayT){dayT=nd;fcache=null}}
-return {famOf,learn,sleep:v=>{asleep=!!v},/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {famOf,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();
