@@ -264,7 +264,7 @@ async def full(b,n,look):
     for i in range(420):
         el=asyncio.get_event_loop().time()-t0
         if el>75:bad.append(f'the game never ended, at {last}');break
-        if el>38 and not cut:cut=1;saw.add('jump to the last play: '+await pg.evaluate("(()=>{const g=CFB.g,r=g.q+' '+g.clock+' '+g.T.map(t=>t.pts);g.half=true;g.q=4;g.clock=1;if(g.T[0].pts===g.T[1].pts)g.T[0].pts++;return r})()"))
+        if el>38 and not cut:cut=1;saw.add('jump to the last play: '+await pg.evaluate("(()=>{const g=CFB.g,r=g.q+' '+g.clock+' '+g.T.map(t=>t.pts);g.half=true;g.q=4;g.clock=1;g.qlen=900;if(g.T[0].pts===g.T[1].pts)g.T[0].pts++;return r})()"))
         w,k=await pg.evaluate(WH);saw.add(w)
         if w=='final':break
         same=same+1 if (w,k)==last else 0;last=(w,k)
