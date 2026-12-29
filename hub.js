@@ -140,7 +140,7 @@ function week(){
   const ph=window.Phone&&Phone.on()?Phone.card(isDyn()?manSeg():''):'',un=ph?Phone.unread():0;
   return `<div class="wk dvwk">${Drive.field({todo:ph?un:n,texts:!!ph,next:nextLabel()})}
   ${chk&&!mg&&played?`<button class="redo" id="hRedo">Replay your last game</button>`:''}
-  ${ph||todo.replace('class="sheet"','class="sheet todoc"')}${keepCard()}${L.rtg?rtgCard()+watchCard():''}${isDyn()?seatCard()+injCard():''}
+  ${planCard(mg)}${ph||todo.replace('class="sheet"','class="sheet todoc"')}${keepCard()}${L.rtg?rtgCard()+watchCard():''}${isDyn()?seatCard()+injCard():''}
   ${s.vote&&s.phase!=='done'?awardsBlock(1):''}${seasonCard()}${starsCard()}${topStories()}
   <div class="sheet"><div class="sh">${label}<span>${wg.filter(g=>g.played).length}/${wg.length} final</span></div>${big.slice(0,8).map(g=>gameRow(g)).join('')||'<div class="pad">No ranked matchups this week.</div>'}${big.length>8?`<details class="moreg"><summary>${big.length-8} more</summary>${big.slice(8).map(g=>gameRow(g)).join('')}</details>`:''}</div>
   <div class="row2"><button class="ghost" id="hToPost">${s.phase==='reg'?'Sim to the postseason':'Sim to season end'}</button><button class="ghost" data-act="look" data-v="classic">Use the classic look</button></div></div>`}
@@ -149,7 +149,7 @@ function week(){
   ${nextBtn}
   ${L.rtg?rtgCard():''}
   ${L.rtg?watchCard():''}
-  ${mg?pregame(mg):''}
+  ${planCard(mg)}${mg?pregame(mg):''}
   ${isDyn()?todoCard(mg,played):''}
   ${keepCard()}
   ${isDyn()?seatCard():''}
@@ -223,6 +223,15 @@ function pregame(mg,raw){const s=L.s,me=L.follow,op=mg.a===me?mg.h:mg.a,home=mg.
   ${st.length?`<div class="pgst">${st.slice(0,3).map(x=>`<p>${x}</p>`).join('')}</div>`:''}
   <div class="pgk"><small>Keys to the game</small>${keys.map((k,i)=>`<div><i>${i+1}</i><span>${k}</span></div>`).join('')}</div>
   <div class="pgm"><div><small>Your O / their D</small><b>${tM.o} <em>vs</em> ${tO.d}</b></div><div><small>Their O / your D</small><b>${tO.o} <em>vs</em> ${tM.d}</b></div><div><small>${esc(tO.ab)}</small><b>${ro.w}-${ro.l}</b></div></div></div>`}
+/* the weekly game plan: a short scouting report and two things to work on */
+function planCard(mg){if(!mg||!S.planOK(L))return '';const c=S.scout(L,mg);if(!c)return '';
+ const on=S.planOf(L,mg),t=c.t,B=Field.BOOKS[Field.bookOf(t)],P=S.PLANS,ks=Object.keys(P),by=ks.slice().sort((a,b)=>c.G[a].d-c.G[b].d),lo=by[0],hi=by[by.length-1],light=isDyn()&&L.manage==='light'&&!(L.s.plan&&L.s.plan.g===mg.id);
+ const say={bal:'They mix the run and the pass.',air:'They throw it all over: four and five wide.',spread:'They spread you out and throw it quick.',power:'They line up big and run it at you.',option:'They run the option: quarterback keeps it or pitches it.'}[Field.bookOf(t)],d={blitz:' Their defense blitzes a lot.',soft:' Their defense gives up short stuff to stop the big play.'}[t.dsty]||'';
+ const btn=k=>{const g=c.G[k],i=on.includes(k);return `<button data-act="plan" data-v="${k}" aria-pressed="${i}"><b>${P[k].n}</b><small>${g.lv==='weak'?`Their ${P[k].w} ${/s$/.test(P[k].w)?'are':'is'} a weak spot`:g.lv==='strong'?`Their ${P[k].w} ${/s$/.test(P[k].w)?'are':'is'} a strength`:`Their ${P[k].w} ${/s$/.test(P[k].w)?'are':'is'} about average`}</small></button>`};
+ return `<div class="sheet plc" id="planC"><div class="sh y">Game plan<span>${esc(T(c.op).n)}</span></div>
+  <div class="plr"><p>${say}${d}</p><p>Best thing about them: their ${P[hi].w} (${c.G[hi].o}). Softest: their ${P[lo].w} (${c.G[lo].o}).</p>${c.star?`<p>Watch ${esc(c.star.n)}, ${c.star.k}, rated ${c.star.o}.</p>`:''}</div>
+  <div class="plh"><b>${light?'Your staff picked these':on.length===2?'You worked on these all week':on.length?'Pick one more':'Pick two things to work on this week'}</b><small>Those players play better in this game. It helps most against a weak spot.</small></div>
+  <div class="plb"><h3>Offense</h3>${ks.filter(k=>P[k].s==='o').map(btn).join('')}<h3>Defense</h3>${ks.filter(k=>P[k].s==='d').map(btn).join('')}</div></div>`}
 /* your stars: who's carrying your team this year */
 function starsCard(){const me=L.follow,s=L.s;if(s.week<2&&s.phase==='reg')return '';const out=[];
  const top=(k,f,lab)=>{const p=S.leaders(L,k,400).find(x=>x.tid===me);if(p&&p[k]>0)out.push({p,txt:f(p),lab})};
@@ -313,7 +322,7 @@ function step(far,onlyMine){
 function playMine(q){
  const g=S.myGame(L);if(!g)return;
  Store.later('check',L,1);
- const A=S.team(L,g.a),H=S.team(L,g.h);if(!g.neutral){H.o+=1;H.d+=1}
+ const A=S.withPlan(L,g,S.team(L,g.a)),H=S.withPlan(L,g,S.team(L,g.h));if(!g.neutral){H.o+=1;H.d+=1}
  const r=L.rtg&&!L.rtg.done?L.rtg:null,side=g.a===L.follow?0:1,bench=r&&!S.rtgStarts(L)?{side,r}:null;
  App.startGame({A,H,seed:`${L.s.year||""}w${L.s.week||""}`,site:g.neutral?(g.site||g.name||'Neutral site'):null,user:side,qlen:L.qlen,diff:L.diff??2,wx:g.wx,rtg:!!L.rtg,rtgName:L.rtg&&L.rtg.name,bench,quick:q===true,season:{
   done(G){S.record(L,g,G);Store.later('auto',L,1);tab='week';openHub()},
@@ -730,6 +739,7 @@ function dAct(a,b){
  else if(a==='portal'&&L.rtg){L.rtg.portal=L.rtg.portal||rtgPortalList();L.rtg.portalOpen=!L.rtg.portalOpen}
  else if(a==='xfer'&&L.rtg){rtgTransfer(b.dataset.v);return}
  else if(a==='declare'&&L.rtg){rtgSeasonEnd();rtgDraft();Store.save('auto',L);render();setTimeout(draftNight,300);return}
+ else if(a==='plan'){const g=S.myGame(L);if(!g)return;S.togglePlan(L,g,b.dataset.v)}
  else if(a==='man'){L.manage=b.dataset.v;if(L.rc){L.rc.auto=L.manage==='light'?true:L.rc.auto;L.staffAuto=L.rc.auto}toast=`You run: ${MAN[L.manage][0]}. ${MAN[L.manage][1]}`}
  else if(a==='ostep')L.off.step=b.dataset.v;
  else if(a==='osim'){S.autoOffseason(L);L.off.finished=false;L.off.step='signing'}

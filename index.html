@@ -73,7 +73,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 .mode.soon{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:8px 14px}
 .mode.soon b{font-size:20px}
 .mf2{display:flex;gap:8px;flex-wrap:wrap}
-#mPrac,#mSeasonNew,#mDynNew,#mRtgNew,#mHow,#mSet{min-height:40px;font:italic 800 16px var(--bc);text-transform:uppercase;background:#fff;color:var(--ink)}
+#mPrac,#mChal,#mSeasonNew,#mDynNew,#mRtgNew,#mHow,#mSet{min-height:40px;font:italic 800 16px var(--bc);text-transform:uppercase;background:#fff;color:var(--ink)}
 @media(hover:hover){.mode.ex:hover{transform:translateY(-2px)}.mode.ex{transition:transform .2s}}
 .mfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font:400 14px var(--pr);color:#fff}
 .mfoot>span{background:var(--gph);padding:9px 12px}
@@ -91,7 +91,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
       <button class="mode ex ex2" id="mDyn"><span class="t"><b>Dynasty</b><span>Head coach. Recruit, build, take bigger jobs. No year limit.</span></span><span class="go">Coach<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
       <button class="mode ex ex2" id="mRtg"><span class="t"><b>Road to Glory</b><span>Be the quarterback. Pick your school, win the job, chase the Heisman.</span></span><span class="go">Play<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></span></button>
     </div>
-    <div class="mfoot"><span>Real schools and colors. Players are made up. <b class="ver" id="ver"></b></span><span class="mf2"><button id="mPrac">Practice field</button><button id="mSeasonNew">New season</button><button id="mDynNew">New dynasty</button><button id="mRtgNew">New career</button><button id="mHow">How to play</button><button id="mSet">Settings</button><button id="snd" hidden>Sound: on</button></span></div>
+    <div class="mfoot"><span>Real schools and colors. Players are made up. <b class="ver" id="ver"></b></span><span class="mf2"><button id="mPrac">Practice field</button><button id="mChal">Challenges</button><button id="mSeasonNew">New season</button><button id="mDynNew">New dynasty</button><button id="mRtgNew">New career</button><button id="mHow">How to play</button><button id="mSet">Settings</button><button id="snd" hidden>Sound: on</button></span></div>
   </div>
 </section>
 
@@ -122,6 +122,36 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 #start{width:100%;min-height:64px;border-radius:0;background:var(--y);color:var(--ink);font:italic 800 30px var(--bc);text-transform:uppercase}
 #start:disabled{background:var(--soft);color:var(--sub);font-size:22px}
 </style>
+<section id="chal" class="screen" hidden>
+  <div class="sw">
+    <button class="back" data-to="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
+    <div class="chh"><h1>Challenges</h1><span id="chN"></span></div>
+    <p class="chp">One situation, late in a game. Win it. Your saves aren't touched.</p>
+    <div class="cho"><label>Your team<select id="chT" aria-label="Your team"></select></label><div class="seg" id="chD" role="group" aria-label="Difficulty"><button data-v="0">Freshman</button><button data-v="1">Varsity</button><button data-v="2">All-American</button><button data-v="3">Heisman</button></div></div>
+    <div id="chL"></div>
+  </div>
+</section>
+<style>
+#chal{position:relative;min-height:100%;background:var(--ch);padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left));color:#fff}
+.lkd #chal{background:var(--grass)}
+.chh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:4px}.chh h1{font:italic 800 clamp(32px,9vw,52px)/1.05 var(--bc)}.lkd .chh h1{font:400 clamp(32px,9vw,50px)/1.15 Shrikhand,var(--bc);text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.chh span{font:700 18px var(--bc);white-space:nowrap}.chp{font:500 17px/1.3 var(--bc);margin:2px 0 12px}
+.cho{display:grid;gap:8px;margin-bottom:12px}.cho label{display:grid;gap:3px;font:700 16px var(--bc)}.cho select{width:100%;min-height:46px;border:0;border-radius:6px;padding:0 12px;background:#fff;color:#14181c;font:700 19px var(--bc)}
+.cho .seg button{min-height:46px;padding:0 2px;font-size:18px;line-height:1.05}
+#chL{display:grid;gap:10px}.chc{display:grid;grid-template-columns:74px minmax(0,1fr);gap:0 12px;background:#fffaf0;color:#241a2e;border-radius:10px;overflow:hidden}
+.chs{grid-row:1/3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#241a2e;color:#fff;font-variant-numeric:tabular-nums}.chs b{font:800 25px/1.1 var(--bc);white-space:nowrap}.chs span{font:700 20px var(--bc);color:#ffd21f}.chc.ok .chs{background:#1c6b3a}
+.cht{padding:9px 12px 4px 0}.cht h2{font:800 22px/1.1 var(--bc)}.cht p{font:500 17px/1.25 var(--bc);color:#574c63;margin:2px 0 0;padding:0}.cht em{font:700 16px var(--bc);color:#1c6b3a}
+.chb{display:flex;gap:8px;padding:4px 12px 10px 0}.chb button{flex:1;min-height:44px;border-radius:6px;background:#e8dec6;color:#241a2e;font:700 18px var(--bc)}.chb .go{background:#241a2e;color:#fff}
+@media(min-width:660px){#chL{grid-template-columns:1fr 1fr}.cho{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end}}
+#exW{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;padding:6px 12px 8px;border-bottom:1px solid var(--line)}#exW:empty{display:none}.lkd #exW{padding:2px 14px 6px;border:0}
+#exW b{display:block;font:700 17px/1.2 var(--bc)}#exW span{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px;font:600 16px/1.3 var(--bc)}#exW i{font-style:normal;color:var(--sub)}#exW em{font-style:normal;font-variant-numeric:tabular-nums}
+.plc .plr{padding:10px 14px 2px;font:500 17px/1.3 var(--bc)}.plc .plr p{margin:0 0 5px;padding:0}.plc .plh{padding:6px 14px 8px}.plc .plh b{display:block;font:700 19px/1.2 var(--bc)}.plc .plh small{color:var(--sub);font:500 16px/1.25 var(--bc)}
+.plc .plb{display:grid;gap:7px;padding:0 14px 14px}.plc .plb h3{grid-column:1/-1;font:700 17px var(--bc);margin:2px 0 0;padding:0}
+.plc .plb button{min-height:48px;padding:6px 12px;border-radius:6px;text-align:left;background:var(--soft);color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:10px;align-items:center}.plc .plb b{font:700 18px/1.1 var(--bc)}.plc .plb small{font:500 16px/1.15 var(--bc);color:var(--sub)}
+.plc .plb button[aria-pressed=true]{background:var(--y);color:#14181c}.plc .plb button[aria-pressed=true] small{color:#14181c}
+@media(min-width:760px){.plc .plb{grid-template-columns:repeat(3,1fr)}.plc .plb button{grid-template-columns:none;gap:2px;align-content:center;min-height:62px}}
+</style>
+
 <section id="setup" class="screen" hidden>
   <div class="sw">
     <button class="back" data-to="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menu</button>
@@ -133,6 +163,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
     <div class="sheet cmp">
       <div class="sh">Matchup<span>Made-up ratings</span></div>
       <div id="tapeRows"></div>
+      <div id="exW" aria-label="Players to watch"></div>
       <div class="opt"><h2 class="lbl">You play as</h2><div class="seg" id="segSide"><button data-v="0" aria-pressed="false" id="sideA">Away</button><button data-v="1" aria-pressed="true" id="sideH">Home</button><button data-v="-1" aria-pressed="false">Watch</button></div></div>
       <div class="opt"><h2 class="lbl">Difficulty</h2><div class="seg" id="segD"><button data-v="0">Freshman</button><button data-v="1">Varsity</button><button data-v="2" aria-pressed="true">All-American</button><button data-v="3">Heisman</button></div></div>
       <div class="opt"><h2 class="lbl">Quarter length</h2><div class="seg" id="segQ"><button data-v="300" aria-pressed="true">5 min</button><button data-v="480" aria-pressed="false">8 min</button><button data-v="900" aria-pressed="false">15 min</button></div></div>
@@ -439,6 +470,10 @@ button:not(:disabled):active{filter:brightness(1.18)}
 <p><b>Going up for it.</b> On a throw that hangs in the air, a white ring closes on the landing spot. Press <b>Go up for it</b> (or tap the field, or space) as it meets the circle and your receiver wins more of those catches. Too early hurts him.</p>
 <p><b>Running:</b> drag (or use the arrow keys) to steer. <b>Juke</b> = space, <b>Spin</b> = S, <b>Stiff arm</b> = D, <b>Truck</b> = W, <b>Hurdle</b> = E, <b>Dive</b> = X (or the buttons on screen). Trucking works best with a big back. A hurdle only clears a man right in front of you and risks a fumble. A dive gets the last yard. With your quarterback it's a <b>slide</b>: feet first, down where he is, and he can't be hit. Keys 1–5 throw to receivers on a computer.</p>
 <p><b>Tired backs.</b> Every carry wears your back down and he gets slower. Your second back comes in when he needs a breather, or swap them yourself with the <b>Back</b> button after you pick a run.</p>
+<p><b>Your playbook.</b> Every school runs one of five kinds of offense: air raid, spread, balanced, power run or option. Its best plays sit at the top of the play sheet, and defenses are slower to catch on to them. In Dynasty it follows your offensive coordinator.</p>
+<p><b>Option plays.</b> Your quarterback carries it and the back trails outside. Tap <b>Pitch</b> (Q key, R1 or RB) just before a defender reaches the quarterback. The later you wait, the more room the back gets.</p>
+<p><b>Game plan</b> (Season and Dynasty): each week, read the scouting report and pick two things to work on. Those players play better in that one game, most of all against a weak spot.</p>
+<p><b>Challenges</b> (on the main menu): one tough situation late in a game. Win it. Your saves aren't touched.</p>
 <p><b>Practice field</b> (on the main menu): run any play against any defense, or work on defense. No clock, and nothing is saved.</p>
 <p><b>Before the snap</b>, after you pick a play: <b>Flip</b> runs it to the other side (F key). <b>Motion</b> sends the slot across the formation (M key): if a defender runs with him it's man coverage, if nobody follows it's zone, and the field tells you which. <b>Hot route</b> gives one receiver a new route (slant, go, out, curl or flat); changed routes show in blue.</p>
 <p><b>Momentum</b> is the thin bar under the scoreboard. Touchdowns, turnovers, big plays, sacks, three-and-outs and fourth-down stops push it toward one team. The team that has it gets a small edge, its quarterback throws a little more accurately, and the home crowd gets louder when the home team has it.</p>
@@ -672,6 +707,7 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 <script src="store.js?v=0.20.0"></script>
 <script src="app.js?v=0.20.0"></script>
 <script src="quick.js?v=0.20.0"></script>
+<script src="chal.js?v=0.20.0"></script>
 <script src="hub.js?v=0.20.0"></script>
 <script src="drive.js?v=0.20.0"></script>
 <script src="phone.js?v=0.20.0"></script>
@@ -715,7 +751,7 @@ th{font:italic 800 13px var(--bc);letter-spacing:.06em;text-transform:uppercase;
 .mode.ex{background:linear-gradient(100deg,rgba(14,18,22,.94),rgba(30,37,43,.9));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 16px 34px rgba(0,0,0,.45);color:#fff}
 .mode.ex b{color:#fff}.mode.ex span{color:#a9b3bc}
 .mode.ex:hover{background:linear-gradient(100deg,rgba(20,25,30,.96),rgba(40,48,55,.92))}
-#mPrac,#mSeasonNew,#mDynNew,#mRtgNew,#mHow,#mSet{background:linear-gradient(180deg,#3a444c,#1b2126);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.3)}
+#mPrac,#mChal,#mSeasonNew,#mDynNew,#mRtgNew,#mHow,#mSet{background:linear-gradient(180deg,#3a444c,#1b2126);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.3)}
 .tcard select{background-color:rgba(10,13,16,.85);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(0,0,0,.35)}
 #menu{background:var(--ch)}
 #menu .mw::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 80% at 50% 30%,rgba(0,0,0,0) 40%,rgba(0,0,0,.45) 100%)}
@@ -1103,7 +1139,7 @@ body.lkd{--bc:"Saira Condensed","Barlow Condensed","Arial Narrow",sans-serif;--p
 .lkd .mode.ex .go.ct{font-size:17px}
 .mhx{display:none}.lkd .mhx{display:block;position:absolute;right:6px;top:10px}.mhs{width:62px;height:48px;filter:drop-shadow(0 0 1.5px #fff)}
 .lkd .mfoot{color:#fff;font-size:16px;margin-top:auto}.lkd .mfoot>span{background:none;padding:4px 2px}.lkd .mf2{gap:4px 18px}
-.lkd :is(#mPrac,#mSeasonNew,#mDynNew,#mRtgNew,#mHow,#mSet){min-height:44px;padding:0;background:none;box-shadow:none;color:#fff;font-weight:700;font-size:19px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.lkd :is(#mPrac,#mChal,#mSeasonNew,#mDynNew,#mRtgNew,#mHow,#mSet){min-height:44px;padding:0;background:none;box-shadow:none;color:#fff;font-weight:700;font-size:19px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 @media(min-width:760px){.lkd .modes{gap:20px}.lkd .mode.ex{grid-column:auto;min-height:150px;--st:118px}}
 .lkd .mw{display:flex;flex-direction:column}
 @media(max-height:500px){.lkd .brand{padding:calc(8px + env(safe-area-inset-top)) 16px 6px}.lkd .brand h1{font-size:52px}.lkd .brand p{margin:0;font-size:17px}.lkd .mw{gap:12px}.lkd .modes{gap:12px}.lkd .mode.ex{min-height:104px}.lkd .mode.ex b{font-size:28px}.lkd .mode.ex .t{padding:10px 12px 10px 18px}.lkd .mode.ex .t span{font-size:17px}.lkd #setup .mu{justify-content:flex-start!important;padding-top:26px}}

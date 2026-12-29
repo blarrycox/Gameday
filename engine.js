@@ -127,6 +127,11 @@ function useClock(s){if(g.ot||g.over)return;const r=Math.round(s*acc());g.lastRu
 function timeout(i){if(g.ot||g.over||g.tos[i]<=0||g.kick)return false;g.tos[i]--;g.clock=Math.min(g.qlen,g.clock+g.lastRun);g.lastRun=0;add(`Timeout, ${g.T[i].t.n}. ${g.tos[i]} left this half.`,'info');return true}
 function cpuTimeouts(){if(g.ot||g.kick||!(g.q===2||g.q===4)||g.clock>110)return;const d=1-g.poss;if(g.user===d)return;
  const diff=g.T[d].pts-g.T[g.poss].pts;if((g.q===4&&diff<0&&diff>=-16)||(g.q===2&&g.ball<60&&R()<.5))timeout(d)}
+/* start in the middle of a game (quick challenges): qs = [away, home] points by quarter, ot = overtime about to start */
+function situation(o){o.qs.forEach((q,i)=>{const T=g.T[i];T.qs=[...q,0];T.pts=q.reduce((a,b)=>a+b,0)});
+ g.log.length=0;g.kick=false;g.half=true;g.q=o.q;g.clock=o.clock;g.tos=o.tos.slice();add(o.text,'info');
+ if(o.ot){g.clock=0;g.ot=1;g.otPoss=0;g.otFirst=o.poss;startOT();return}
+ g.poss=o.poss;g.ball=o.ball;g.down=o.down;g.togo=Math.min(o.togo,100-o.ball);newDrive()}
 function endQuarter(){
  if(g.q<4){add(g.q===2?'Halftime.':`End of the ${['','1st','2nd','3rd'][g.q]} quarter.`,'info');g.q++;g.clock=g.qlen;
   if(g.q===3){g.kick=true;g.kickTo=1-g.first;g.tos=[3,3]}wxShift()}
@@ -376,6 +381,6 @@ function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)ret
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}
 
-return {setPens,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {situation,setPens,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();

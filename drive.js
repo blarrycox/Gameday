@@ -34,7 +34,8 @@ function band(L,lab,mg,played,o){
   body=`<div class="dvw">${mg.name&&mg.type!=='reg'?esc(mg.name):mg.riv?esc(mg.riv):`${time(L,mg)}, ${mg.neutral?'neutral site':mg.h===me?'at home':'on the road'}`}</div>
    <b class="dvo" data-fit="26">${side(L,mg)}${esc(T(op).n)}</b><div class="dvw">${r?`No.\u00a0${r}, `:''}${rec(L,op)}${mg.wx&&mg.wx!=='clear'?`. ${esc(CFB.WX[mg.wx].n)} expected`:''}</div>
    ${bench?"<div class=\"dvw\">You're QB2. You go in if the starter gets hurt or it's a blowout.</div>":''}
-   <div class="dvb"><button class="go" id="hPlay">${bench?'Suit up':'Play'}</button><button id="hQuick">Quick Call</button><button id="hSim">Sim</button></div>`}
+   <div class="dvb"><button class="go" id="hPlay">${bench?'Suit up':'Play'}</button><button id="hQuick">Quick Call</button><button id="hSim">Sim</button></div>
+   ${S.planOK(L)?`<button class="dvtd dvpl" data-plan="1">${S.planOf(L,mg).length?`Game plan: ${S.planOf(L,mg).map(k=>S.PLANS[k].n.toLowerCase()).join(', ')}`:'Set your game plan'}</button>`:''}`}
  else if(played){const x=score(L,played),w=x.us>x.them;
   body=`<div class="dvw">Final${played.ot?', overtime':''}</div><b class="dvo" data-fit="26">${w?'Won':'Lost'} ${x.us}-${x.them}</b><div class="dvw">${side(L,played)}${esc(T(opp(L,played)).n)}</div>
    <div class="dvb"><button class="go" id="hNext">${o.next}</button><button data-tk="${played.id}">Stub</button></div>`}
@@ -165,6 +166,7 @@ function openStub(k){const L=Lg(),x=(L.stubs||[]).find(s=>`${s.y}|${s.id}`===k);
 document.getElementById('hBody').addEventListener('click',e=>{if(!on())return;
  const t=e.target.closest('[data-tk]');if(t)return openGame(t.dataset.tk);const s=e.target.closest('[data-stub]');if(s)return openStub(s.dataset.stub);
  if(e.target.closest('[data-reg]')){openReg=!openReg;return Hub.render()}
+ if(e.target.closest('[data-plan]')){const c=document.getElementById('planC');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}
  if(e.target.closest('[data-todo]')){const c=document.querySelector('#hBody .todoc');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}});
 addEventListener('resize',()=>{const f=document.querySelector('#hBody .dvf');if(f)fit(f);if(el)fit(el)});
 return {on,stage,accent,cover,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};

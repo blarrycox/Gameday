@@ -15,7 +15,7 @@ TAP="""()=>{const v=e=>e&&!e.disabled&&e.getClientRects().length;for(const s of 
  const x=[...c.querySelectorAll('[data-x]')].filter(v);if(x.length){x[0].click();return 'kick'}
  const d=[...c.querySelectorAll('[data-d]')].filter(v);if(d.length){d[Math.random()*d.length|0].click();return 'def'}
  const s=[...c.querySelectorAll('[data-s]')].filter(v);if(s.length&&CFB.g.down===4){s[Math.random()*Math.min(2,s.length)|0].click();return 'fourth'}
- const t=[...c.querySelectorAll('.qtabs button')];if(t.length&&Math.random()<.3){t[Math.random()*4|0].click()}
+ const t=[...c.querySelectorAll('.qtabs button')];if(t.length&&Math.random()<.3){t[Math.random()*5|0].click()}
  const p=[...c.querySelectorAll('[data-p]')].filter(v);if(p.length){p[Math.random()*p.length|0].click();return 'play'}return 'nothing: '+c.innerText.slice(0,80)}"""
 async def play(pg,tag,n,mode,limit=95):
     seen={};stall=0;last=None;fits=0;t=0

@@ -69,6 +69,34 @@ function team(L,id){const t=F.byId[id],r=L.s.R[id],me=L.rtg,mine=me&&!me.done&&m
   const ln=L.mode==='dynasty'?(id===L.follow?(L.staff?Dyn.lean(L):null):Dyn.aiLean(L,id)):null,sty=ln?ln.s:t.sty||'bal';
   return {...t,o:Math.round(o),d:Math.round(q.d+r.nd),roster:ro,sty,lean:Dyn.OSTY[sty][1],...(ln?{dsty:ln.d}:{})}}
  return {...t,o:r.o,d:r.d}}
+/* ---------- the weekly game plan (Season and Dynasty): two things your team works on for this week's game ----------
+   Those players play a few points above their ratings in that one game, more if it goes after a weak spot, less if it runs into a strength.
+   Kept in L.s.plan={g:game id,k:[...]}, so it's gone when the week is */
+const OLK=['OL1','OL2','OL3','OL4','OL5'];
+const PLANS={
+ run:{n:'Run it at them',s:'o',up:['RB','RB2','TE',...OLK],vs:['DT1','DT2','LB1','LB2'],w:'run defense',half:OLK},
+ pass:{n:'Attack their secondary',s:'o',up:['WR1','WR2','SL'],vs:['CB1','CB2','NB','S1','S2'],w:'secondary'},
+ prot:{n:'Protect the quarterback',s:'o',up:OLK,vs:['DE1','DE2'],w:'pass rush'},
+ stop:{n:'Stop the run',s:'d',up:['DT1','DT2','LB1','LB2'],vs:['RB','RB2'],w:'running backs'},
+ rush:{n:'Get to their quarterback',s:'d',up:['DE1','DE2'],vs:OLK,w:'offensive line'},
+ cover:{n:'Cover their receivers',s:'d',up:['CB1','CB2','NB','S1','S2'],vs:['WR1','WR2','SL','TE'],w:'receivers'}};
+const PLAN_UP={weak:8,ok:5,strong:2};
+/* the opponent, group by group, next to the rest of their own lineup */
+function scout(L,g){const op=g.a===L.follow?g.h:g.a,t=team(L,op),ro=t.roster;if(!ro)return null;
+ const av=ks=>{const v=ks.map(k=>ro[k]&&ro[k].o).filter(x=>x);return v.reduce((a,b)=>a+b,0)/Math.max(1,v.length)},all=av(Object.keys(ro).filter(k=>!/^[KP]$/.test(k))),G={};
+ for(const k in PLANS){const o=av(PLANS[k].vs),d=o-all;G[k]={o:Math.round(o),d,lv:d<=-2.5?'weak':d>=2.5?'strong':'ok'}}
+ const s=Object.entries(ro).filter(([k,p])=>!/^(OL|K$|P$|RB2)/.test(k)&&p.o).sort((a,b)=>b[1].o-a[1].o)[0];
+ return {op,t,G,star:s&&{k:s[0].replace(/\d$/,'').replace('SL','WR').replace('NB','CB'),n:s[1].name,o:s[1].o}}}
+const planOK=L=>!L.rtg&&!!L.ros;
+/* what your staff would pick: the softest spot on each side of the ball */
+function staffPlan(L,g){const c=scout(L,g);if(!c)return [];return ['o','d'].map(s=>Object.keys(PLANS).filter(k=>PLANS[k].s===s).sort((a,b)=>c.G[a].d-c.G[b].d)[0])}
+function planOf(L,g){if(!planOK(L)||!g||(g.a!==L.follow&&g.h!==L.follow))return [];const p=L.s.plan;if(p&&p.g===g.id)return p.k;return L.mode==='dynasty'&&L.manage==='light'?staffPlan(L,g):[]}
+function togglePlan(L,g,k){const c=planOf(L,g).slice(),i=c.indexOf(k);if(i>=0)c.splice(i,1);else{if(c.length>=2)c.shift();c.push(k)}L.s.plan={g:g.id,k:c}}
+/* t = your team for this game, with the plan worked in (a copy, so nobody's real rating moves) */
+function withPlan(L,g,t){if(t.id!==L.follow||!t.roster)return t;const ks=planOf(L,g);if(!ks.length)return t;const c=scout(L,g),up={};
+ for(const k of ks){const P=PLANS[k],b=PLAN_UP[c.G[k].lv];for(const q of P.up)up[q]=Math.max(up[q]||0,P.half&&P.half.includes(q)?b/2:b)}
+ const ro={...t.roster};for(const q in up)if(ro[q]&&ro[q].o)ro[q]={...ro[q],o:Math.min(99,Math.round(ro[q].o+up[q]))};
+ return {...t,roster:ro,plan:ks.map(k=>PLANS[k].n)}}
 function startSeason(L){
  const s=L.s={year:L.year,week:1,phase:'reg',R:rate(L),rec:{},games:[],polls:[],champs:{},cfp:null,stats:{},log:[]};
  for(const t of F.teams){
@@ -153,7 +181,7 @@ function schedule(L){
 
 /* ---------- playing games ---------- */
 function sim(L,g){
- const s=L.s,H=team(L,g.h),A=team(L,g.a);
+ const s=L.s,H=withPlan(L,g,team(L,g.h)),A=withPlan(L,g,team(L,g.a));
  if(!g.neutral){H.o+=1;H.d+=1}
  const qlen=900,G=E.newGame(A,H,{qlen,wx:g.wx,cold:isCold(g.h),neutral:!!g.neutral});
  const r=L.rtg,side=r&&!r.done&&(g.a===r.team||g.h===r.team)?(g.a===r.team?0:1):-1,bench=side>=0&&!rtgStarts(L);
@@ -334,5 +362,5 @@ function project(L){
  return [...field].sort((a,b)=>rank.indexOf(a)-rank.indexOf(b));
 }
 const stars=p=>Math.max(1,Math.min(5,Math.round(p/20)));
-return {rtgStarts,rtgBench,rtgQB1,meQB,cfpRank,isCold,wxFor,autoOffseason,prestige:P,stars,project,REALISM,ROUND_N,newLeague,startSeason,nextSeason,team,weekGames,myGame,sim,record,advance,confStand,rankOf,rankAll,leaders,winner,pct};
+return {rtgStarts,rtgBench,rtgQB1,meQB,cfpRank,isCold,wxFor,autoOffseason,prestige:P,stars,project,REALISM,ROUND_N,newLeague,PLANS,scout,staffPlan,planOf,planOK,togglePlan,withPlan,startSeason,nextSeason,team,weekGames,myGame,sim,record,advance,confStand,rankOf,rankAll,leaders,winner,pct};
 })();
