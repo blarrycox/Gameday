@@ -27,7 +27,7 @@ async def run(b,name,w,h):
     ck('week1',await ev("Hub.L.tx.some(e=>e.a==='rec')&&Hub.L.tx.some(e=>/athletic director/.test(e.ro))"));ck('noTodo',await ev("!document.querySelector('.todo')"))
     await ev(SETUP);await pg.wait_for_timeout(200)
     n=await ev("Hub.L.tx.length");await ev("Hub.render();Hub.render()");ck('once',n==await ev("Hub.L.tx.length"))
-    ck('badge',await ev("document.querySelector('.dvtd').textContent.includes(Phone.unread()+' new text')"));await pg.click('.dvtd');await pg.wait_for_timeout(700);await sh('list');ck('fits',not await ev(OVF))
+    ck('badge',await ev("document.querySelector('[data-todo]').textContent.includes(Phone.unread()+' new text')"));await pg.click('[data-todo]');await pg.wait_for_timeout(700);await sh('list');ck('fits',not await ev(OVF))
     ck('listInView',await ev("(()=>{const r=document.querySelector('.xt').getBoundingClientRect();return r.top<innerHeight-80&&r.bottom>80})()"))
     ck('askFirst',await ev("document.querySelector('.xtr').dataset.ph==='p:'+T_.p&&!!document.querySelector('.xtr em')"))
     # answer the player

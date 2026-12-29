@@ -18,7 +18,7 @@ async def one(b,n):
         if mode=='season':await shot('menu');await fit('#menu','menu')
         await pg.click('#mSeason' if mode=='season' else '#mDyn');await pg.wait_for_selector('#planC',timeout=8000);await pg.wait_for_timeout(500);await shot(mode+'_home')
         if look=='drive':
-            ok('Set your game plan' in await pg.inner_text('.dvpl'),'no game plan button on the field');await pg.click('.dvpl');await pg.wait_for_timeout(700);ok(await pg.evaluate("()=>{const r=document.getElementById('planC').getBoundingClientRect();return r.top<innerHeight*.6&&r.top>-5}"),'game plan button did not go to the card')
+            ok(await pg.evaluate("()=>{const r=[...document.querySelectorAll('.dvcur .dvtd')].map(e=>e.getBoundingClientRect());return r.every((a,i)=>!i||a.top>=r[i-1].bottom-1)}"),'links on the field run together');ok('Set your game plan' in await pg.inner_text('.dvpl'),'no game plan button on the field');await pg.click('.dvpl');await pg.wait_for_timeout(700);ok(await pg.evaluate("()=>{const r=document.getElementById('planC').getBoundingClientRect();return r.top<innerHeight*.6&&r.top>-5}"),'game plan button did not go to the card')
         else:await pg.evaluate("document.getElementById('planC').scrollIntoView()")
         ks=['run','cover','prot']
         for k in ks:await pg.click(f'[data-act=plan][data-v={k}]');await pg.wait_for_timeout(120)
