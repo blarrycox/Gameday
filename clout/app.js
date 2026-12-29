@@ -3,7 +3,7 @@
 const $ = (i) => document.getElementById(i), W = window.Writing, G = window.Rules, by = window.Replies.by, KEY = 'clout-sample-1';
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (n) => n < 1e4 ? n.toLocaleString('en-US') : n < 1e6 ? (n / 1e3).toFixed(n < 1e5 ? 1 : 0) + 'K' : (n / 1e6).toFixed(n < 1e8 ? 1 : 0) + 'M';
-let s = null, tab = 'feed', chat = 'dee', open = null, newest = 0, onOk = null;
+let s = null, tab = 'feed', chat = 'dee', view = 'all', open = null, newest = 0, onOk = null;
 
 // Drawn faces: skin, background, hair, then something that is only theirs.
 const F = {
@@ -43,10 +43,12 @@ const mine = () => `<svg class="f" viewBox="0 0 100 100" aria-hidden="true"><pat
 const who = () => `<b>${esc(s.me.name)}</b> <i>@${esc(s.me.handle || 'you')}</i>`;
 const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = { reply: ico('M4 5h16v11H11l-5 4v-4H4z'), share: ico('M3 10v5h4l11 5V5L7 10zM7 15l1 6h3l-1-4.600M21 10v5'), like: ico('M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z') };
+const first = (id) => by[id].name.split(' ')[0];
+const replyBox = (p, to, id) => `${open === id ? `<form class="row" data-reply="${p.id}" data-who="${esc(to)}"><input id="rt" maxlength="500" autocomplete="off" aria-label="Your reply" style="flex:1 1 180px;width:auto"><button>Reply</button></form>` : `<button class="quiet" data-open="${id}">${I.reply}Reply</button>`}`;
 const comment = (c, p, i) => {
   if (c.who === 'me') return `<div class="c" style="--i:${i}">${mine()}<div>${who()}<i> to ${esc(by[c.to] ? by[c.to].name : c.to)}</i><div>${esc(c.text)}</div></div></div>`;
   const k = by[c.who], id = p.id + ':' + i;
-  return `<div class="c" style="--i:${i}">${face(c.who)}<div><b>${esc(k ? k.name : c.who)}</b> ${k ? `<i>@${k.handle}</i>` : ''}<div>${esc(c.text)}</div>${open === id ? `<form class="row" data-reply="${p.id}" data-who="${esc(c.who)}"><input id="rt" maxlength="500" autocomplete="off" aria-label="Your reply" style="flex:1 1 180px;width:auto"><button>Reply</button></form>` : `<button class="quiet" data-open="${id}">${I.reply}Reply</button>`}</div></div>`;
+  return `<div class="c" style="--i:${i}">${face(c.who)}<div><b>${esc(k ? k.name : c.who)}</b> ${k ? `<i>@${k.handle}</i>` : ''}<div>${esc(c.text)}</div>${replyBox(p, c.who, id)}</div></div>`;
 };
 function draw() {
   $('start').hidden = !!s; $('game').hidden = !s; if (!s) return;
@@ -55,7 +57,9 @@ function draw() {
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab));
   $('feed').hidden = tab !== 'feed'; $('chat').hidden = tab !== 'chat'; $('people').hidden = tab !== 'people';
   $('note').textContent = s.left ? `Trending today: ${W.topics[s.trend]}` : "You're out of energy. End the day to post again.";
-  $('posts').innerHTML = s.posts.length ? s.posts.map((p) => `<article class="post${p.id === newest ? ' new' : ''}"><div class="c" style="--i:0">${mine()}<div>${who()} <i>Day ${p.day}</i><p class="said">${esc(p.text)}</p><p class="res"><b>${OUT[p.out]}</b> because ${esc(p.reason)}. ${p.gain ? `<b>${p.gain < 0 ? 'Lost' : 'Gained'} ${num(Math.abs(p.gain))} ${Math.abs(p.gain) === 1 ? 'follower' : 'followers'}</b>` : 'No new followers'}</p><p class="acts"><span aria-label="${p.replies.length} replies">${I.reply}${num(p.replies.length)}</span><span aria-label="${num(Math.floor(p.likes / 6))} reposts">${I.share}${num(Math.floor(p.likes / 6))}</span><span aria-label="${num(p.likes)} likes">${I.like}${num(p.likes)}</span></p></div></div>${p.replies.map((c, i) => comment(c, p, i)).join('')}</article>`).join('') : '<p class="empty">Nobody has heard from you yet. Try an opinion about food, or pick a fight with Marcus.</p>';
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  const list = s.posts.filter((p) => view === 'all' || !p.by);
+  $('posts').innerHTML = list.length ? list.map((p) => `<article class="post${p.id === newest ? ' new' : ''}"><div class="c" style="--i:0">${p.by ? face(p.by) : mine()}<div>${p.by ? `<b>${by[p.by].name}</b> <i>@${by[p.by].handle}</i>` : who()} <i>Day ${p.day}</i><p class="said">${esc(p.text)}</p>${p.by ? "" : `<p class="res"><b>${OUT[p.out]}</b> because ${esc(p.reason)}. ${p.gain ? `<b>${p.gain < 0 ? 'Lost' : 'Gained'} ${num(Math.abs(p.gain))} ${Math.abs(p.gain) === 1 ? 'follower' : 'followers'}</b>` : 'No new followers'}</p>`}${p.feud ? `<p class="tag">Feud: ${first(p.feud[0])} and ${first(p.feud[1])}. Reply to either one to take a side.</p>` : ''}<p class="acts"><span aria-label="${p.replies.length} replies">${I.reply}${num(p.replies.length)}</span><span aria-label="${num(Math.floor(p.likes / 6))} reposts">${I.share}${num(Math.floor(p.likes / 6))}</span><span aria-label="${num(p.likes)} likes">${I.like}${num(p.likes)}</span></p>${p.by ? replyBox(p, p.by, p.id + ':own') : ''}</div></div>${p.replies.map((c, i) => comment(c, p, i)).join('')}</article>`).join('') : '<p class="empty">Nobody has heard from you yet. Try an opinion about food, or pick a fight with Marcus.</p>';
   $('mypic').innerHTML = mine(); $('trend').textContent = W.topics[s.trend][0].toUpperCase() + W.topics[s.trend].slice(1);
   const bar = (c) => `<div class="bar"><i style="width:${(s.rel[c.id] + 100) / 2}%"></i></div>`;
   $('mini').innerHTML = W.cast.map((c) => `<div class="p">${face(c.id)}<div><b>${c.name}</b><br>${mood(s.rel[c.id])}${bar(c)}</div></div>`).join('');
@@ -79,15 +83,15 @@ $('start').addEventListener('submit', (e) => { e.preventDefault(); const name = 
 $('compose').addEventListener('submit', (e) => { e.preventDefault(); const o = G.post(s, $('txt').value); if (!handle(o, $('txt'), 'note')) return; newest = o.post.id; open = null; draw(); newest = 0; if (o.stage) say(`<h2>${num(o.stage)} followers</h2><p>More strangers will find you now, and there's more to lose.</p>`, 'Keep going'); });
 $('dm').addEventListener('submit', (e) => { e.preventDefault(); if (handle(G.message(s, chat, $('dmt').value), $('dmt'), 'dmnote')) { draw(); $('dmt').focus(); } });
 $('txt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('compose').requestSubmit(); });
-document.addEventListener('submit', (e) => { const f = e.target; if (!f.dataset.reply) return; e.preventDefault(); const o = G.reply(s, +f.dataset.reply, f.dataset.who, $('rt').value); if (o.error) { $('rt').placeholder = o.error; $('rt').value = ''; return; } if (handle(o, $('rt'), 'note')) { open = null; draw(); } });
+document.addEventListener('submit', (e) => { const f = e.target; if (!f.dataset.reply) return; e.preventDefault(); const o = G.reply(s, +f.dataset.reply, f.dataset.who, $('rt').value); if (o.error) { $('rt').placeholder = o.error; $('rt').value = ''; return; } if (handle(o, $('rt'), 'note')) { open = null; draw(); if (o.sided) $('note').textContent = `You sided with ${first(o.sided)}.`; } });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.tab) { tab = d.tab; draw(); } else if (d.open) { const t = $('txt').value; open = d.open; draw(); $('txt').value = t; $('rt').focus(); }
+  if (d.view) { const t = $('txt').value; view = d.view; draw(); $('txt').value = t; } else if (d.tab) { tab = d.tab; draw(); } else if (d.open) { const t = $('txt').value; open = d.open; draw(); $('txt').value = t; $('rt').focus(); }
   else if (d.dm) { chat = d.dm; tab = 'chat'; draw(); $('dmt').focus(); } else if (d.chat) { chat = d.chat; draw(); }
 });
 $('end').addEventListener('click', () => {
   const r = G.endDay(s); open = null; save(); draw(); scrollTo(0, 0);
-  say(`<h2>Day ${r.day} is over</h2><p>You ${r.gain < 0 ? 'lost' : 'gained'} <b>${num(Math.abs(r.gain))}</b> followers. You now have ${num(r.followers)}.</p>${r.best ? `<p>Your best post: "${esc(r.best.text.slice(0, 90))}". It ${{ flop: 'flopped', normal: 'did fine', good: 'did well', viral: 'went viral', backfire: 'backfired' }[r.best.out]} because ${esc(r.best.reason)}.</p>` : '<p>You stayed quiet today.</p>'}${r.moves.map((m) => `<p>${by[m.id].name} feels ${m.d > 0 ? 'better' : 'worse'} about you.</p>`).join('')}<p>Tomorrow people will be talking about ${W.topics[r.trend]}.</p>`, 'Start day ' + s.day);
+  say(`<h2>Day ${r.day} is over</h2><p>You ${r.gain < 0 ? 'lost' : 'gained'} <b>${num(Math.abs(r.gain))}</b> ${Math.abs(r.gain) === 1 ? 'follower' : 'followers'}. You now have ${num(r.followers)}.</p>${r.best ? `<p>Your best post: "${esc(r.best.text.slice(0, 90))}". It ${{ flop: 'flopped', normal: 'did fine', good: 'did well', viral: 'went viral', backfire: 'backfired' }[r.best.out]} because ${esc(r.best.reason)}.</p>` : '<p>You stayed quiet today.</p>'}${r.moves.map((m) => `<p>${by[m.id].name} feels ${m.d > 0 ? 'better' : 'worse'} about you.</p>`).join('')}${r.feud ? `<p>${r.feud.over ? `The feud over ${r.feud.about} is over.${r.feud.winner ? ` Your support helped ${first(r.feud.winner)}.` : ''}` : `${first(r.feud.a)} and ${first(r.feud.b)} are feuding over ${r.feud.about}.`}</p>` : ''}<p>Today people will be talking about ${W.topics[r.trend]}.</p>`, 'Start day ' + s.day);
 });
 $('again').addEventListener('click', () => say('<h2>Start a new life?</h2><p>This one will be erased.</p>', 'Start over', () => { s = null; try { localStorage.removeItem(KEY); } catch (e) {} draw(); scrollTo(0, 0); }));
 $('dlgok').addEventListener('click', () => { const f = onOk; onOk = null; $('dlg').close(); if (f) f(); });

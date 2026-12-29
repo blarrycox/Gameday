@@ -17,8 +17,8 @@ function deal(s, key, list) {
   if (!d || !d.length) { d = list.map((_, i) => i); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } s.decks[key] = d; }
   return list[d.pop()];
 }
-function stance(s, c, r) {
-  const w = c.lean.slice(), rel = s.rel[c.id];
+function stance(s, c, r, peer) {
+  const w = c.lean.slice(), rel = peer ? 0 : s.rel[c.id];
   if (rel > 30) { w[0] += 3; w[1] *= 0.5; } if (rel < -20) { w[1] += 3; w[2] += 2; w[0] *= 0.4; }
   if (r.tone === 'hot take') { w[1] += 2; w[0] += 1; } if (r.tone === 'brag') w[2] += 2; if (r.tone === 'complaint') w[1] *= 0.6;
   let x = rnd(s) * w.reduce((a, b) => a + b, 0);
@@ -27,7 +27,7 @@ function stance(s, c, r) {
 }
 function build(s, id, r, opt) {
   const c = by[id], v = c.voice, o = opt || {};
-  let core, warm, kind, st = stance(s, c, r), key, list;
+  let core, warm, kind, st = stance(s, c, r, o.peer), key, list;
   const aimed = o.direct || r.mentions.includes(id), topic = r.topics.length ? r.topics[r.topics.length > 1 && rnd(s) < 0.3 ? 1 : 0] : null;
   const act = r.tone === 'apology' ? 'sorry' : r.tone === 'insult' || r.mood <= -1 && !topic && aimed ? 'mean' : (r.mood >= 1 || r.tone === 'flirt') && !topic ? 'kind' : 'neutral';
   const old = !o.noMemory && topic && s.said.filter((p) => p.t === topic && p.day < s.day).pop();
@@ -44,7 +44,7 @@ function build(s, id, r, opt) {
     core = deal(s, key + (r.quote ? '' : ':nq'), list);
     const a = rnd(s) < (i > 5 ? 1 : 0.55) ? pick(s, usable(c.open, warm)) : '', z = rnd(s) < (i > 5 ? 1 : 0.4) ? pick(s, usable(c.close, warm)) : '';
     const q = kind === 'flip' || kind === 'same' ? old.q : r.quote;
-    const fill = (x) => x.replace(/\{(q|t|d|me)\}/g, (_, k) => k === 'q' ? q : k === 't' ? W.topics[old ? old.t : topic] || '' : k === 'd' ? String(old ? old.day : s.day) : s.me.name);
+    const fill = (x) => x.replace(/\{(q|t|d|me)\}/g, (_, k) => k === 'q' ? q : k === 't' ? W.topics[old ? old.t : topic] || '' : k === 'd' ? String(old ? old.day : s.day) : o.peer || s.me.name); // peer: talking to another character, not the player
     let body = c.lower ? core.toLowerCase() : core;
     if (/,$/.test(a) && /^(The|That|This|You|Your|It|There|Who|What|Is|Are|Do|Did|Good|A|An|One|No|Be|Give|Put|My|Some|Someone|Somebody|Even|Can|How|Was|Would|Where|When|Which|If|Such|At|Go|We|They|Those|Has|Have|Will)\b/.test(body)) body = body[0].toLowerCase() + body.slice(1);
     text = fill([a, body, z].filter(Boolean).join(' '));
@@ -59,6 +59,6 @@ function count() {
   W.cast.forEach((c) => { for (const t in W.topics) ST.forEach((s) => (n += W.lines[c.voice][t][s].length * 17 * 17)); });
   return n; // 16 usable openers or none, same for closers
 }
-root.Replies = { build, count, rnd, pick, by };
+root.Replies = { build, deal, count, rnd, pick, by };
 if (typeof module !== 'undefined') module.exports = root.Replies;
 })(typeof window !== 'undefined' ? window : globalThis);

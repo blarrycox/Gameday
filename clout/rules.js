@@ -1,6 +1,6 @@
 // The game itself: days, followers, reputation, friendships. No screen code here.
 (function (root) {
-const W = root.Writing || require('./writing.js'), R = root.Reader || require('./reader.js'), P = root.Replies || require('./replies.js');
+const W = root.Writing || require('./writing.js'), R = root.Reader || require('./reader.js'), P = root.Replies || require('./replies.js'), L = root.Life || require('./life.js');
 const ACTIONS = 5, TOPICS = Object.keys(W.topics);
 const GOALS = { athlete: ['sports', 'gym'], musician: ['music', 'fashion'], foodie: ['food', 'travel'], comedian: ['drama', 'movies'], streamer: ['gaming', 'sleep'] };
 const STYLES = { charming: ['love', 'flirt', 'greeting'], blunt: ['hot take', 'complaint'], funny: ['joke', 'question'], heartfelt: ['apology', 'love', 'complaint'] };
@@ -10,8 +10,32 @@ function create(o, seed) {
   const s = { v: 1, seed: (seed == null ? Date.now() : seed) | 0, me: { name: o.name || 'You', handle: o.handle || 'you', style: o.style || 'charming', goal: o.goal || 'comedian' },
     day: 1, left: ACTIONS, followers: 12, best: 12, rep: 50, rel: {}, posts: [], chats: {}, said: [], recent: [], seen: {}, decks: {}, today: null, stage: 0, nextId: 1 };
   W.cast.forEach((c) => { s.rel[c.id] = c.rel; s.chats[c.id] = []; });
-  s.trend = P.pick(s, TOPICS); s.today = fresh(s); return s;
+  s.trend = P.pick(s, TOPICS); s.today = fresh(s); morning(s); return s;
 }
+// Put a character's own post in the feed, with other characters answering it.
+function castPost(s, id, line, scripted, at) {
+  const c = P.by[id], r = { topics: [line.t], tone: 'statement', mood: 0, mentions: [], quote: '' }, fame = 40 + W.cast.indexOf(c) * 17;
+  let replies = scripted;
+  if (!replies) { const others = W.cast.filter((x) => x.id !== id).map((x) => ({ x, w: P.rnd(s) + (x.likes.includes(line.t) ? 0.5 : 0) })).sort((a, b) => b.w - a.w);
+    replies = others.slice(0, 1 + Math.floor(P.rnd(s) * 3)).map((o) => ({ who: o.x.id, text: P.build(s, o.x.id, r, { peer: c.name.split(' ')[0], noMemory: true }).text })); }
+  const p = { id: s.nextId++, by: id, text: line.x, day: s.day, topics: [line.t], likes: Math.round(fame * (0.5 + P.rnd(s) * 3)), replies };
+  s.posts.splice(at || 0, 0, p); s.posts = s.posts.slice(0, 60); return p;
+}
+function wander(s, n, at) { // n characters post something of their own
+  const pool = W.cast.map((c) => c.id), own = s.own || (s.own = {});
+  for (let i = 0; i < n; i++) { const low = Math.min(...pool.map((k) => own[k] || 0)), id = P.pick(s, pool.filter((k) => (own[k] || 0) === low)); own[id] = low + 1; // fair turns, so nobody runs out early
+    castPost(s, id, P.deal(s, 'own:' + id, L.posts[id]), null, at); }
+}
+function feudStep(s) {
+  const f = s.feud || (s.feud = { n: -1, step: 0, rest: 1, side: 0 });
+  if (f.rest > 0) { f.rest--; return null; }
+  if (f.n < 0) { if ((f.done = f.done || []).length >= L.feuds.length) f.done = f.done.slice(-1); f.n = P.pick(s, L.feuds.map((_, i) => i).filter((i) => !f.done.includes(i))); f.step = 0; f.side = 0; }
+  const F = L.feuds[f.n], last = f.step >= F.days.length, aWins = f.side ? f.side > 0 : P.rnd(s) < 0.5, d = last ? (aWins ? F.endA : F.endB) : F.days[f.step], id = (k) => F[k] || k;
+  const p = castPost(s, id(d.by), d, d.re.map(([w, text]) => ({ who: id(w), text })), 0); if (!last) p.feud = [F.a, F.b];
+  f.step++; const news = { a: F.a, b: F.b, about: F.about, over: last, winner: last && f.side ? (aWins ? F.a : F.b) : null };
+  if (last) { f.done.push(f.n); f.n = -1; f.rest = 1; } return news;
+}
+function morning(s) { wander(s, 3, 0); return feudStep(s); }
 const fresh = (s) => ({ start: s.followers, rel: Object.assign({}, s.rel), rep: s.rep, best: null });
 const norm = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '') || t.trim();
 function gate(s, text) {
@@ -56,7 +80,7 @@ function post(s, text) {
   const ns = s.followers > 60 ? (out === 'viral' || out === 'backfire' ? 3 : 1) : 0, pool = W.strangers[out === 'backfire' ? 'bad' : out === 'flop' ? 'flat' : out === 'normal' ? 'flat' : 'good'].slice(), names = W.strangers.names.slice();
   for (let i = 0; i < ns; i++) replies.splice(1 + Math.floor(P.rnd(s) * replies.length), 0, { who: '@' + names.splice(Math.floor(P.rnd(s) * names.length), 1)[0], text: pool.splice(Math.floor(P.rnd(s) * pool.length), 1)[0] });
   const p = { id: s.nextId++, text: r.raw.trim(), day: s.day, out, gain, reason, likes: Math.max(0, Math.round((f * { backfire: 0.3, flop: 0.03, normal: 0.12, good: 0.35, viral: 1.8 }[out] + 3) * j)), topics: r.topics, replies };
-  s.posts.unshift(p); s.posts = s.posts.slice(0, 40);
+  s.posts.unshift(p); if (P.rnd(s) < 0.4) wander(s, 1, 1); s.posts = s.posts.slice(0, 60);
   s.recent.push({ n, t: r.topics[0] || null }); s.recent = s.recent.slice(-15); remember(s, r);
   if (!s.today.best || gain > s.today.best.gain) s.today.best = { text: p.text, gain, out, reason };
   let stage = 0; if (s.followers >= STAGES[s.stage]) { while (s.followers >= STAGES[s.stage]) stage = STAGES[s.stage++]; }
@@ -66,13 +90,17 @@ const cap = (t) => t[0].toUpperCase() + t.slice(1);
 function reply(s, postId, who, text) {
   const p = s.posts.find((x) => x.id === postId); if (!p) return { error: 'That post is gone.' };
   const g = gate(s, text); if (!g.r) return g; if (g.r.flag) return removed(s);
-  const r = g.r; s.left--; p.replies.push({ who: 'me', to: who, text: r.raw.trim() });
+  const r = g.r; let sided = null; s.left--; p.replies.push({ who: 'me', to: who, text: r.raw.trim() });
   if (who[0] === '@') p.replies.push({ who, text: P.pick(s, W.strangers[r.tone === 'insult' ? 'bad' : r.mood > 0 ? 'good' : 'flat']) });
   else { if (!r.topics.length) r.topics = p.topics.slice(0, r.tone === 'statement' ? 1 : 0); const x = P.build(s, who, r, { direct: true }); feel(s, who, r, x, true); p.replies.push({ who, text: x.text }); }
+  if (p.feud && p.feud.includes(who) && s.feud) { // taking sides
+    const other = p.feud[p.feud[0] === who ? 1 : 0], against = r.tone === 'insult' || r.mood < 0 && r.tone !== 'apology', d = against ? -1 : 1;
+    s.feud.side += who === p.feud[0] ? d : -d; s.rel[other] = clamp(s.rel[other] - 4 * d, -100, 100); sided = against ? other : who;
+  }
   if (P.rnd(s) < 0.45) { const others = W.cast.filter((c) => c.id !== who); const c = P.pick(s, others), x = P.build(s, c.id, r); p.replies.push({ who: c.id, text: x.text }); }
   const gain = r.tone === 'insult' ? -Math.round(s.followers * 0.01) : 1 + Math.round(s.followers * 0.008); s.followers = Math.max(1, s.followers + gain); s.best = Math.max(s.best, s.followers);
   if (r.tone === 'insult') s.rep = clamp(s.rep - 3, 0, 100);
-  return { ok: true, gain };
+  return { ok: true, gain, sided };
 }
 function message(s, who, text) {
   const g = gate(s, text); if (!g.r) return g; if (g.r.flag) return removed(s);
@@ -82,7 +110,7 @@ function message(s, who, text) {
 function endDay(s) {
   const t = s.today, moves = W.cast.map((c) => ({ id: c.id, d: s.rel[c.id] - t.rel[c.id] })).filter((m) => m.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
   const recap = { day: s.day, gain: s.followers - t.start, followers: s.followers, rep: s.rep - t.rep, best: t.best, moves };
-  s.day++; s.left = ACTIONS; let n; do n = P.pick(s, TOPICS); while (n === s.trend); s.trend = n; recap.trend = n; s.today = fresh(s); return recap;
+  s.day++; s.left = ACTIONS; let n; do n = P.pick(s, TOPICS); while (n === s.trend); s.trend = n; recap.trend = n; s.today = fresh(s); recap.feud = morning(s); return recap;
 }
 root.Rules = { create, post, reply, message, endDay, ACTIONS, GOALS, STYLES };
 if (typeof module !== 'undefined') module.exports = root.Rules;

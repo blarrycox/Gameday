@@ -15,7 +15,7 @@ North star: **EA College Football 27's world and presentation, with arcade-style
 - Live game: https://blarrycox.github.io/Gameday/ (GitHub Pages, serves `main`). The old Claude artifact link no longer gets updates.
 - The code is in the public GitHub repo blarrycox/gameday. A change is live once it's on `main` (GitHub Pages builds it in a minute or two).
 
-> **Not part of Gameday:** the `clout/` folder is a playable sample of a separate game (a social media life sim). It is parked here until it has its own project. Gameday does not load it. Its design and plan are in `docs/superpowers/`; its tests are `node clout/tests/run.js`.
+> **Not part of Gameday:** the `clout/` folder is a playable sample of a separate game (a social media life sim). It is parked here until it has its own project. Gameday does not load it. `clout/life.js` holds what the characters post on their own and their feuds. Its design and plan are in `docs/superpowers/`; its tests are `node clout/tests/run.js`.
 
 ## 2. Files (everything is in this folder)
 

@@ -62,6 +62,8 @@ nav #end span{position:static;clip-path:none;width:auto;height:auto}nav #end svg
 .new .c{animation:in .35s both;animation-delay:calc(var(--i)*.28s)}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){.new .c{animation:none}}
+#view{border-bottom:1px solid var(--line);gap:0}#view button{flex:1;background:none;color:var(--soft);border-radius:0;border-bottom:3px solid transparent}#view button[aria-pressed=true]{color:var(--ink);border-color:var(--hot)}
+.tag{font-size:14px;color:var(--ink);background:var(--mine);border-radius:12px;padding:6px 12px;margin-top:8px}
 .empty{padding:28px 16px;color:var(--soft)}
 #side section{background:var(--tint);border-radius:18px;padding:16px;margin-bottom:16px}#side h2{font-size:21px;margin-bottom:6px}
 .p{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:10px 0}
@@ -101,6 +103,7 @@ dialog h2{font-size:30px;line-height:1.05;margin-bottom:12px}dialog p{margin:10p
     <header id="top"><div><p id="count" class="num"></p><p id="facts"></p></div><svg id="crowd" aria-hidden="true"></svg></header>
     <section id="feed">
       <form id="compose"><span id="mypic"></span><div><textarea id="txt" maxlength="500" placeholder="Say anything" aria-label="Your post"></textarea><div class="row"><span id="note" role="status"></span><button>Post</button></div></div></form>
+      <div id="view" class="row"><button data-view="all">Everyone</button><button data-view="mine">Your posts</button></div>
       <div id="posts"></div></section>
     <section id="chat" hidden><div id="who"></div><div id="log" aria-live="polite"></div><form id="dm" class="row"><input id="dmt" maxlength="500" autocomplete="off" style="flex:1 1 200px;width:auto"><button>Send</button></form><p id="dmnote" role="status"></p></section>
     <section id="people" hidden></section>
@@ -109,5 +112,5 @@ dialog h2{font-size:30px;line-height:1.05;margin-bottom:12px}dialog p{margin:10p
   <aside id="side"><section><h2>Trending today</h2><p id="trend"></p></section><section><h2>Where you stand</h2><div id="mini"></div></section></aside>
 </div>
 <dialog id="dlg"><div id="dlgb"></div><button id="dlgok">Okay</button> <button id="dlgno" class="quiet" hidden>Never mind</button></dialog>
-<script src="writing.js"></script><script src="reader.js"></script><script src="replies.js"></script><script src="rules.js"></script><script src="app.js"></script>
+<script src="writing.js"></script><script src="reader.js"></script><script src="replies.js"></script><script src="life.js"></script><script src="rules.js"></script><script src="app.js"></script>
 </body></html>
