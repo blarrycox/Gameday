@@ -27,7 +27,7 @@ async def one(b,n):
         base=await pg.evaluate("()=>{const L=Hub.L,g=Season.myGame(L),t=Season.team(L,L.follow);return [t.roster.CB1.o,t.roster.OL1.o,t.roster.RB.o]}")
         await pg.evaluate("document.getElementById('hQuick').click()");await pg.wait_for_selector('#game:not([hidden])',timeout=6000);await pg.wait_for_timeout(300)
         now=await pg.evaluate("()=>{const r=CFB.g.T[CFB.g.user].t.roster;return [r.CB1.o,r.OL1.o,r.RB.o,CFB.g.log.some(l=>/worked all week/.test(l.text))]}")
-        ok(now[0]>base[0] and now[1]>base[1] and now[2]==base[2] and now[3],f'plan not in the game {base} {now}')
+        ok(now[0]>=min(99,base[0]+1) and now[1]>=min(99,base[1]+1) and now[2]==base[2] and now[3],f'plan not in the game {base} {now}')
     await pg.goto(BASE+'/index.html');await pg.wait_for_timeout(600);await pg.click('#mEx');await pg.wait_for_timeout(500);await pg.select_option('#selA','navy');await pg.select_option('#selH','ttu');await pg.wait_for_timeout(200)
     t=await pg.inner_text('#exW');ok('option' in t and 'air raid' in t and len(await pg.query_selector_all('#exW span'))==6,'players to watch: '+t);await shot('setup');await shot('setup_full',True);await fit('#setup','setup')
     ok(await pg.evaluate("()=>{const r=document.getElementById('start').getBoundingClientRect();return r.top<innerHeight-30}"),'Kick off is below the screen')

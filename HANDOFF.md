@@ -584,6 +584,9 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
     - **Exhibition** shows each side's offense and three best players (`paintStars`). Exhibition teams always had individually rated players; an earlier note to the owner saying they didn't was wrong.
     - **Challenges** (`chal.js`, main menu): ten late-game situations, win to beat it. Your school against somebody about as good. `CFB.situation()` drops into a game midway. Only the hardest level beaten is kept (`gd-ch`), never in a save.
     - Fixed: **on phones the box score covered the buttons on the final screen** when a game ended on a kneel-down or in Quick Call. `final()` now keeps the sheet low.
+    - **Heisman** had drifted to 92% quarterbacks (already in 0.20.0). `heis()` now weighs QB x.98, RB x1.08, WR/TE x.975: 334 seasons gave QB 81%, RB 13%, WR 6% (real 2000-2025: 81/12/8).
+    - Exhibition and Season styles even out over full seasons too: academies 60% wins (63% before), power teams 65% (67%), air raid 63% (66%).
+    - Known: a challenge can be beaten by simming it to the end.
     - Tests: `tests/sim/books.js`, `tests/sim/plans.js`, `tests/browser/planqa.py`.
   - 0.20.0 (Dec 29): **the on-field football matches real football.** All in field.js; simmed games don't use this code; their own change is below.
     - **Lines, passing (`protect()`, `RUSH`).** Every rusher draws his own blocker (`mate`). Spare linemen double-team, a back or tight end who stays in picks up a blitzer (`p.pb`), anybody left over comes free. How long a block lasts comes from those two players' ratings. Linemen now wear their real names and ratings (`OLK`: LT to OL1 ... RT to OL5). The last 2.7 yards are slower, so pressure isn't always a sack.
