@@ -32,7 +32,7 @@ function job(J){
    for(const d of s.D){if(d.role==='rush')continue;const k=H(d.x+d.vx*tm*.7-tx,d.y+d.vy*tm*.7-ty)-tm*1.2;if(k<m)m=k;const sx=q.x+(tx-q.x)*.22,sy=q.y+(ty-q.y)*.22,vx=tx-sx,vy=ty-sy,u=cl(((d.x-sx)*vx+(d.y-sy)*vy)/(vx*vx+vy*vy||1),0,1);ln=Math.min(ln,H(d.x-sx-u*vx,d.y-sy-u*vy))}
    const sc=cl(m,-2,4)*1.3+Math.min(ln,3)*.8+cl(ty-s.los,-2,22)*.16;if(sc>bs){bs=sc;best=p;bo=m+1.2;bl=ln}}
   if(!best)return;const pr=X.nearestD(q.x,q.y)[1];if(pr<2.2&&s._pt==null)s._pt=t+rnd(.1,.4);const press=s._pt!=null&&t>=s._pt,ok=bo>1.9&&bl>1.6;
-  const go=()=>{let tx=best.x,ty=best.y;for(let i=0;i<4;i++){const d=H(tx-q.x,ty-q.y),a=X.arcFor(d,null,ty),tm=d/a.spd+(a.lob?.12:0);tx=best.x+best.vx*tm;ty=best.y+best.vy*tm}const a=R()*6.283,m=Math.abs(nrm())*(J.aim||1);s._aim=best;F.throwSpot(tx+Math.cos(a)*m,ty+Math.sin(a)*m)};
+  const go=()=>{let tx=best.x,ty=best.y;for(let i=0;i<4;i++){const d=H(tx-q.x,ty-q.y),a=X.arcFor(d,null,ty),tm=d/a.spd+(a.lob?.12:0);tx=best.x+best.vx*tm;ty=best.y+best.vy*tm;/* he knows a curl stops: he throws to the spot, not past it */const rt=best.route,e=rt&&rt[rt.length-1];if(best.stopped){tx=best.x;ty=best.y}else if(e&&e[2]){let x=best.x,y=best.y,l=0;for(let j=best.ri;j<rt.length;j++){l+=H(rt[j][0]-x,rt[j][1]-y);x=rt[j][0];y=rt[j][1]}if(l<best.spd*tm){tx=x;ty=y}}}const a=R()*6.283,m=Math.abs(nrm())*(J.aim||1);s._aim=best;F.throwSpot(tx+Math.cos(a)*m,ty+Math.sin(a)*m)};
   if((t>=s._qt&&ok)||(press&&t>.9&&bo>1.4&&bl>1.2))return go();
   if(t>=s._qt+1.1||(press&&t>1.2)){const r=R();if((bo>1.2&&bl>1)||r<.2)go();else if(r<.6&&!s._sc){s._sc=1;F.scramble()}else F.throwAway()}}
  /* the test runner: looks for the most open lane; a good one also cuts, trucks, spins or jukes the man in front of him, most of the time on time */

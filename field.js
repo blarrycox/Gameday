@@ -320,7 +320,7 @@ function moveTo(p,tx,ty,spd,dt,acc){const A=(acc||(p.side==='D'?ACC_D:ACC))*(p.a
  const want=Math.min(spd,d/dt,Math.sqrt(2*A*d)+.4),wx=dx/d*want,wy=dy/d*want;let ex=wx-p.vx,ey=wy-p.vy;const em=hyp(ex,ey);if(em>a){ex*=a/em;ey*=a/em}
  p.vx+=ex;p.vy+=ey;p.x+=p.vx*dt;p.y+=p.vy*dt}
 function runRoute(p,dt){
- if(p.stopped){moveTo(p,p.x,p.y,0,dt,40);return}
+ if(p.stopped){if(p.chase!=null&&st.t-p.chase<.05)return;/* he's going after the ball: don't hit the brakes */moveTo(p,p.x,p.y,0,dt,40);return}
  const w=p.route[p.ri];
  if(!w){moveTo(p,p.x+p.dx*6,p.y+p.dy*6,p.spd,dt,30);if(p.x<.8||p.x>W-.8){p.x=clamp(p.x,.8,W-.8);p.stopped=true}return}
  const dx=w[0]-p.x,dy=w[1]-p.y,d=hyp(dx,dy);
@@ -486,7 +486,7 @@ function flight(dt){
  /* a ball he won't get to looks like one: too long sails over his head, too short dies at his feet */
  if(r&&!b.tip&&f>.45){const rem=Math.max(.02,b.T-(st.t-b.t0)),lost=offBy(r,b.tx,b.ty)-r.spd*rem>(rem>.25?1:1.45),hw=!lost?1:b.ty>r.y+.6?3.5:b.ty<r.y-.6?.25:1;b.he=(b.he==null?1:b.he)+(hw-(b.he==null?1:b.he))*Math.min(1,dt*2.6/rem)}
  /* the receiver attacks the ball: he breaks off his route, works back to it and goes up for it */
- if(r&&f>.3&&hyp(r.x-b.tx,r.y-b.ty)<(b.spot?5.5:3.6)){if(!r.stopped){r.stopped=true;b.held=true}moveTo(r,b.tx,b.ty,r.spd*1.06,dt);if(f>.85&&!r.leap)r.leap={t:0}}
+ if(r&&f>.3&&hyp(r.x-b.tx,r.y-b.ty)<(b.spot?5.5:3.6)){if(!r.stopped){r.stopped=true;b.held=true}r.chase=st.t;moveTo(r,b.tx,b.ty,r.spd*1.06,dt);if(f>.85&&!r.leap)r.leap={t:0}}
  {const d=st.ai&&st.ctl;if(d&&d.bk&&!(d.stun>0)&&!b.tipped&&(b.lob?f>.72:f>.15)){const k=hyp(d.x-bx,d.y-by),q=b.target||elig().reduce((m,p)=>hyp(p.x-bx,p.y-by)<hyp(m.x-bx,m.y-by)?p:m),inFront=q&&hyp(q.x-bx,q.y-by)<k-.1;if(k<(d.bk==='swat'?1.45:1.05)){const how=d.bk;d.bk=null;d.reach=.35;b.tipped=true;sfx('hit',.5);
   if(how==='swat'){drop(bx,by,b,.1,-2.5,7,Math.atan2(b.sy-b.ty,b.sx-b.tx));return end({kind:'inc',text:`${sh(st.qb.name)} pass swatted away by ${sh(d.name)}.`},'SWATTED','bad')}
   if(R()<clamp(([.42,.34,.27,.22][diffK]+((d.o||80)-80)*.008+(k<.5?.12:0))*(inFront?.4:1),.05,.6))return pick(d,bx,by);
@@ -507,7 +507,7 @@ function flight(dt){
   }
  }
  /* a tipped ball: the closest receiver and the closest defenders all go get it */
- if(b.tip){let o=null,od=1e9;for(const p of elig()){const k=hyp(p.x-b.tx,p.y-b.ty);if(k<od){od=k;o=p}}if(o&&od<7){o.stopped=true;moveTo(o,b.tx,b.ty,o.spd,dt)}
+ if(b.tip){let o=null,od=1e9;for(const p of elig()){const k=hyp(p.x-b.tx,p.y-b.ty);if(k<od){od=k;o=p}}if(o&&od<7){o.stopped=true;o.chase=st.t;moveTo(o,b.tx,b.ty,o.spd,dt)}
   if(f>=1){const [d,dd]=nearestD(b.tx,b.ty);const dOk=d&&d.role!=='rush'&&dd<1.7,oOk=o&&od<1.7;
    /* a defender alone under it catches it about 40% of the time; with a receiver there too, the closer man usually wins */
    if(dOk&&(oOk?(dd<od-.3||R()<.35*pickK()):R()<.4*pickK())){d.reach=.3;return pick(d,b.tx,b.ty)}
