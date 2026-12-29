@@ -108,6 +108,7 @@ async def game(b,n,look):
         await pg.wait_for_timeout(300)
         if not await call(pl):bad.append('call '+pl);continue
         await P.press(X,max(60,await frame(pg)*2),0);ok=await wait(pg,"Field.inPocket()||!!document.querySelector('#stage .tip')",2500)
+        if not ok and await pg.evaluate("!!document.querySelector('.flag')||/False start/.test(JSON.stringify(CFB.g.log.slice(0,3).concat(CFB.g.log.slice(-3))))"):continue  # a false start: flag, replay the down
         if not ok:bad.append('hike did not start the play');continue
         await pg.wait_for_timeout(250)
         if await pg.evaluate("!!document.querySelector('#stage .tip')"):await shot('7tip');await P.press(X)
@@ -129,8 +130,10 @@ async def game(b,n,look):
         if not await call('oz'):bad.append('call oz');break
         await P.press(X,max(60,await frame(pg)*2),0)
         if not await wait(pg,"Field.phase==='live'&&!!Field.state.carrier",3000):continue
-        await pg.wait_for_timeout(120)
-        if await pg.evaluate("!!document.querySelector('#stage .tip')"):await P.press(X)
+        # the first run brings up a tip that holds the play; on a slow machine it can take a few frames
+        await wait(pg,"!!document.querySelector('#stage .tip')",max(200,await frame(pg)*4))
+        if await pg.evaluate("!!document.querySelector('#stage .tip')"):
+            await P.press(X,max(60,await frame(pg)*2));await wait(pg,"!Field.paused()",1500)
         await P.stick(-1,0);await pg.wait_for_timeout(260);v=await pg.evaluate("Field.state.carrier&&Field.phase==='live'?Field.state.carrier.vx:null")
         await P.stick(-1,0,1,0);await pg.wait_for_timeout(60);j=await pg.evaluate("[Field.state.jukeCd>0,Field.state.jukeDir]");await P.stick(0,-.8);
         if tr==0:await shot('9run')

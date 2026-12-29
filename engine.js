@@ -82,7 +82,7 @@ function credit(team,W,dv=22){const ws=[];let tot=0;for(const [p,w] of Object.en
  let x=R()*tot;for(const [p,v] of ws){x-=v;if(x<=0)return p}return ws[ws.length-1][0]}
 function dstat(W,k){if(k==='tk'&&R()<.3)return null;const d=def(),p=credit(d,W,k==='sk'?40:k==='dint'?34:28)/* a wider spread for tackles and picks keeps the best player from hoarding them */,q=P(d,nm(d.t,p),DPOS[p]);q[k]++;return p}
 /* mid-game injuries: a starter goes down, his backup comes in, and he misses time after the game */
-function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],ro=T.t.roster,ks=Object.keys(ro).filter(k=>!['K','P'].includes(k)&&ro[k].name!=='Walk-on Player'&&!ro[k].out&&!ro[k].nohurt);if(!ks.length)return;
+function injuryCheck(){if(R()>.0026||g.ot)return;const ti=R()<.5?0:1,T=g.T[ti],ro=T.t.roster,ks=Object.keys(ro).filter(k=>!/^(K|P|OL\d)$/.test(k)/* linemen get their own roll in Dynasty */&&ro[k].name!=='Walk-on Player'&&!ro[k].out&&!ro[k].nohurt);if(!ks.length)return;
  const IW={RB:1.5,RB2:.8,LB1:1.4,LB2:1.4,S1:1.2,S2:1.2,TE:1.2,QB:.8},wt=k=>(IW[k]||1)*(ro[k].fr?1.6:1);let x=R()*ks.reduce((a,k)=>a+wt(k),0),k=ks[ks.length-1];for(const q of ks){x-=wt(q);if(x<=0){k=q;break}}const p=ro[k],b=p.b||{name:'Walk-on Player',num:0,o:60};g.inj.push({ti,name:p.name,pos:k});ro[k]={...b,out:1};
  add(`INJURY: ${p.name} (${T.t.ab}) is down and won't return. ${b.name} comes in.`,'to')}
 /* clock management */
@@ -106,7 +106,13 @@ const TGB={'Deep threat':{big:.04},'Possession':{cmp:.03},'Route technician':{cm
 function wxShift(){if(g.indoor||R()>.22)return;const w=g.wx,cold=g.cold;const nx=w==='clear'?(R()<.6?'rain':'wind'):w==='rain'?(cold&&R()<.5?'snow':'clear'):w==='snow'?(R()<.5?'clear':'snow'):w==='wind'?'clear':w;
  if(nx!==w){g.wx=nx;add(`Weather update: ${WX[nx].n.toLowerCase()==='clear'?'skies are clearing':WX[nx].n.toLowerCase()+' rolling in'}.`,'info')}}
 /* team-level defensive talent: the best pass rusher and the coverage group */
-function dq(t){const ro=roster(t),o=p=>ro[p]&&ro[p].o?ro[p].o:72;return {pr:Math.max(o('DE1'),o('DE2'),o('DT1')),cov:(o('CB1')+o('CB2')+o('S1')+o('S2'))/4}}
+/* each position does its own job. How far a player (or a unit) is above or below what his team's overall number says, in tens of points,
+   so a great line cuts sacks and opens holes without making good teams better across the board. OFFS = a typical starter against his team's number */
+const OFFS={QB:.8,RB:.7,RB2:-5.2,WR1:3.7,WR2:-1,SL:-4.1,TE:.3},OLS=['OL1','OL2','OL3','OL4','OL5'];
+const lift=v=>clamp(v/10,-2.2,2.2);
+function unit(t,ks,base,off=0){const ro=roster(t);let s=0;for(const k of ks){const p=ro[k];if(!p||!p.o)return 0;s+=p.o}return lift(s/ks.length-base-off)}
+const one=(t,k)=>unit(t,[k],t.o,OFFS[k]||0);
+function dq(t){const ro=roster(t),o=p=>ro[p]&&ro[p].o?ro[p].o:72;return {pr:Math.max(o('DE1'),o('DE2'),o('DT1')-6),cov:o('CB1')*.23+o('CB2')*.23+o('NB')*.12+o('S1')*.21+o('S2')*.21+.6}}
 function spot(){const b=g.ball;return b===50?'the 50':b<50?`${off().t.ab} ${b}`:`${def().t.ab} ${100-b}`}
 function ddText(){return `${['','1st','2nd','3rd','4th'][g.down]} & ${g.ball+g.togo>=100?'Goal':g.togo} at ${spot()}`}
 function add(text,kind='play'){g.log.push({text,kind,q:g.q,ot:g.ot,clock:g.clock,team:g.poss});
@@ -166,7 +172,7 @@ function touchdown(){
 }
 function autoTwo(){const diff=off().pts-def().pts;return g.ot>=2||(g.q===4&&g.clock<480&&[-2,1,5,-5,-10].includes(diff))}
 function convert(two){g.conv=false;if(g.ot>=2)two=true;tryConv(two);if(g.ot)endOTPoss();else{g.kick=true;g.kickTo=1-g.poss}}
-const fgPct=dist=>clamp(1.06-(dist-17)*.0125+(g?((ovr(off().t,'K')-75)*.003+(dist>39?(wx().fg||0):(wx().fg||0)*.4)):0),.2,.99);
+const fgPct=dist=>clamp(1.06-(dist-17)*.0125+(g?((ovr(off().t,'K')-72.5)*.0045+(dist>39?(wx().fg||0):(wx().fg||0)*.4)):0),.2,.99);
 function fieldGoal(dist,pre,made){
  const o=off(),ok=made==null?R()<fgPct(dist):made,kq=P(o,nm(o.t,'K'),'K');kq.fga++;
  if(ok){kq.fgm++;kq.lng=Math.max(kq.lng,dist);scoreFor(g.poss,3);swing(g.poss,6);add(`${pre} · ${sh(nm(o.t,'K'))} ${dist}-yard field goal is GOOD.`,'fg');if(g.ot)endOTPoss();else{g.kick=true;g.kickTo=1-g.poss}}
@@ -239,7 +245,8 @@ const DEEP=['verts','posts','pashot','flea','hbpass','oz','toss','reverse'];
 function gone(k,y,id){const left=100-g.ball;return y>=14&&left>y&&R()<(k==='pass'?HP:HR)*Math.min(1.5,Math.pow(left/80,3))*(DEEP.includes(id)?1.7:1)?left:y}
 const HP=.077,HR=.155;
 function play(opt){
- const o=off(),d=def(),e=edge(),pre=ddText(),diff=o.pts-d.pts,QB=nm(o.t,'QB');
+ const o=off(),d=def(),e=edge(),pre=ddText(),diff=o.pts-d.pts,QB=nm(o.t,'QB');d.dq=dq(d.t);/* a starter who went out hurt counts */
+ const ol=unit(o.t,OLS,o.t.o,-1.4),dl=unit(d.t,['DE1','DT1','DT2','DE2'],d.t.d,-.4),dt=unit(d.t,['DT1','DT2'],d.t.d,-.9),lb=unit(d.t,['LB1','LB2'],d.t.d,.2),sf=unit(d.t,['S1','S2'],d.t.d,.2),qs=one(o.t,'QB');
  const uD=g.user!==null&&g.poss!==g.user&&!!DC[g.dcall],m0=uD?{...DC[g.dcall]}:{cmp:0,big:0,sack:0,run:0,int:0},W=wx(),bias=(opt&&opt.bias)||{};
  /* your formation and how it matches their personnel */
  const pp=uD?persNow():null;if(uD&&DF[g.dform]){const F=DF[g.dform],mu=matchup(g.dform,pp);for(const k of ['cmp','big','sack','run','int'])m0[k]+=(F[k]||0)+(mu[k]||0)}
@@ -249,6 +256,7 @@ function play(opt){
  if(d.t.dsty==='blitz'){m.sack+=.007;m.big+=.01}else if(d.t.dsty==='soft'){m.big-=.01;m.cmp+=.012;m.sack-=.003}
  for(const k of ['DE1','DE2']){const a=arc(d.t,k);if(a==='Speed rusher')m.sack+=.006;else if(a==='Power rusher')m.run-=.12}
  for(const k of ['CB1','CB2']){const a=arc(d.t,k);if(a==='Man to man')m.cmp-=.012;else if(a==='Zone')m.int+=.0015}
+ m.sack+=-.011*ol+.008*dl;m.cmp+=.006*ol-.005*lb+.01*qs;m.big+=.006*qs-.009*sf;m.run+=.24*ol-.1*dl-.16*dt-.17*lb;
  const qa=arc(o.t,'QB');if(qa==='Pocket passer')m.cmp+=.015;else if(qa==='Field general')m.sack-=.004;
  /* the quarterback himself: a great one completes more, throws fewer picks, takes fewer sacks and makes bigger plays */
  const qd=Math.max(-2,Math.min(2.2,(ovr(o.t,'QB')-71)/10));
@@ -276,10 +284,10 @@ function play(opt){
     add(`${pre} · ${sh(QB)} pass INTERCEPTED by ${sh(nm(d.t,ip))}${tb?' in the end zone. Touchback.':`, returned ${ry} yards.`}`,'to');
     takeaway(nb);useClock(secs);return;
    }
-   const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{};
-   if(R()<.635+.045*e+.014*qd+m.cmp+(tb.cmp||0)){
+   const r=R(),tg=r<.31?'WR1':r<.54?'WR2':r<.71?'SL':r<.87?'TE':'RB',tb=TGB[arc(o.t,tg)]||{},ts=one(o.t,tg);
+   if(R()<.635+.045*e+.014*qd+m.cmp+.016*ts+(tb.cmp||0)){
     const rn=nm(o.t,tg);
-    y=Math.round(Math.max(1,norm(8.3+1.3*e+.3*qd,6.5)));if(R()<.089+.02*e+.007*qd+m.big+(tb.big||0))y+=Math.round(rand(12,47));y=gone('pass',y,opt&&opt.id);
+    y=Math.round(Math.max(1,norm(8.3+1.3*e+.3*qd+.3*ts+.25*qs,6.5)));if(R()<.089+.02*e+.007*qd+.01*ts+m.big+(tb.big||0))y+=Math.round(rand(12,47));y=gone('pass',y,opt&&opt.id);
     if(rz&&R()<.27+.03*e-.03*Math.max(0,qd-1))y=100-g.ball;/* star QBs still score a lot, just not 50 a year every year */
     y=Math.min(y,100-g.ball);if(g.ball+y<100)dstat(TK_PASS,'tk');
     const rc=P(o,rn,tg);rc.rec++;rc.recy+=y;o.cmp++;qb.cmp++;qb.py+=y;o.py+=y;
@@ -289,9 +297,9 @@ function play(opt){
   }
  }else{
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
-  const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB');
+  const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB'),rs=qbRun?0:one(o.t,b2?'RB2':'RB');
   if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);const nb=100-(g.ball+Math.round(rand(0,4)));add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}${nb<=0?' in the end zone. Touchback.':'!'}`,'to');takeaway(nb);useClock(secs);return}
-  y=Math.round(norm(3.2+.55*e+m.run,3.6));if(R()<.047+.008*e+m.big*.6)y+=Math.round(rand(8,42));
+  y=Math.round(norm(3.2+.55*e+m.run+.26*rs,3.6));if(R()<.047+.008*e+m.big*.6+.006*rs)y+=Math.round(rand(8,42));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
   if(ra==='Elusive back'&&R()<.03)y+=Math.round(rand(8,30));
   y=gone('run',y,opt&&opt.id);

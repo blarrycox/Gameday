@@ -18,7 +18,7 @@ function pool(L){
  return out}
 const grp=x=>x.p.g==='DL'?(x.slot.startsWith('DE')?'DE':'DT'):x.p.g;
 function heis(x){const q=x.q,g=x.p.g;let v;
- if(g==='QB')v=n0(q.py)/25+n0(q.ptd)*4.5-n0(q.int)*3+n0(q.ry)/16+n0(q.rtd)*4;
+ if(g==='QB')v=(n0(q.py)/25+n0(q.ptd)*4.5-n0(q.int)*3+n0(q.ry)/16+n0(q.rtd)*4)*1.018;
  /* tuned so winners split like the modern Heisman (2000-2025: about 80% QB, 12% RB, 8% WR): a back needs a
     2,000-yard, 25-touchdown kind of year on a top team, a receiver a historic one */
  else if(g==='RB')v=n0(q.ry)/12+n0(q.rtd)*6+n0(q.recy)/12+n0(q.rtd2)*6;

@@ -91,7 +91,7 @@ function ratings(L,id){
  return {o:off+st.o+ch,d:def+st.d+ch,ovr:Math.round((off+def)/2)};
 }
 /* the names and numbers the on-field engine uses */
-const ENGINE_POS=['QB','RB','RB2','WR1','WR2','SL','TE','K','P','DE1','DT1','DT2','DE2','LB1','LB2','NB','CB1','CB2','S1','S2'];
+const ENGINE_POS=['QB','RB','RB2','WR1','WR2','SL','TE','OL1','OL2','OL3','OL4','OL5','K','P','DE1','DT1','DT2','DE2','LB1','LB2','NB','CB1','CB2','S1','S2'];
 function engineRoster(L,id){const u=lineup(L,id),r={},used=new Set(Object.values(u).map(p=>p.id));
  for(const k of ENGINE_POS){const p=u[k],bk=L.ros[id].filter(q=>q.g===p.g&&!used.has(q.id)&&!q.inj).sort((a,b)=>b.o-a.o)[0];
   r[k]={name:p.walk?'Walk-on Player':nm(p),num:p.n,o:p.o,a:p.walk?'':arch(p)[0],fr:prone(p)?1:0,b:bk?{name:nm(bk),num:bk.n,o:bk.o,a:arch(bk)[0]}:null}}return r}
