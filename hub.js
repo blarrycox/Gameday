@@ -77,7 +77,7 @@ function render(){
  const groups=GRP();if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
  const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;const fresh=shown!==tab;shown=tab;
  $('hTabs').innerHTML=groups.map(([k,n,subs])=>`<button data-g="${k}" aria-selected="${k===cur[0]}">${n}</button>`).join('');
- const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program'],['stubs','Ticket stubs']]));
+ const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program'],['stubs','Ticket stubs']],drv&&innerWidth<700?[['tstats','Stats'],['stubs','Stubs'],['career','Trophies'],['records','Records']]:[]));/* short names keep a phone's sections on one line */
  const subBar=cur[2].length>1?`<div class="cchips subtabs">${cur[2].map(k=>`<button data-t="${k}" aria-pressed="${k===tab}">${subN[k]}</button>`).join('')}</div>`:'';
  const f={week,news:newsTab,prog,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats,stubs:()=>Drive.stubs()}[tab];
  $('hBody').innerHTML=(toast?`<div class="toastd" role="status">${esc(toast)}</div>`:'')+subBar+f();toast='';bind();if(drv&&tab==='week')try{Drive.after(fresh)}catch(e){console.error(e)}
@@ -252,13 +252,13 @@ function nextLabel(){const s=L.s;return s.phase==='reg'?(s.week<s.regWeeks?`Next
 let pollMode='ap';
 function top25(){
  const late=L.s.phase!=='reg'||L.s.week>=L.s.regWeeks-4;
- if(late&&pollMode==='cfp'&&!L.s.cfp){const c=S.cfpRank(L).slice(0,25);return pollChips(late)+`<div class="sheet"><div class="sh y">Playoff committee rankings<span>${esc(phaseTxt())}</span></div>${c.map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${i<12?'In':''}</em></div>`).join('')}<div class="pad note">The committee weighs strength of schedule more than the poll does. Seeds 1–4 get byes.</div></div>`}
+ if(late&&pollMode==='cfp'&&!L.s.cfp){const c=S.cfpRank(L).slice(0,25);return pollChips(late)+`<div class="sheet"><div class="sh y">Playoff committee rankings<span>${esc(phaseTxt())}</span></div>${c.map((id,i)=>`<div class="pr${id===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(id).c}"`}><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${i<12?'In':''}</em></div>`).join('')}<div class="pad note">The committee weighs strength of schedule more than the poll does. Seeds 1–4 get byes.</div></div>`}
  const p=L.s.polls.at(-1),prev=L.s.polls.at(-2)||[];
  if(late&&!L.s.cfp)return pollChips(late)+top25b(p,prev);return top25b(p,prev)}
 const pollChips=late=>`<div class="cchips"><button data-act="poll" data-v="ap" aria-pressed="${pollMode==='ap'}">AP Top 25</button><button data-act="poll" data-v="cfp" aria-pressed="${pollMode==='cfp'}">Committee rankings</button></div>`;
 function top25b(p,prev){
  return `<div class="sheet"><div class="sh">${L.s.phase==='done'?'Final Top 25':L.s.cfp?'CFP rankings':'Top 25'}<span>${esc(phaseTxt())}</span></div>${p.map((id,i)=>{const pi=prev.indexOf(id),d=pi<0?'new':pi-i;
-  return `<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em class="${d==='new'||d>0?'up':d<0?'dn':''}">${d==='new'?'New':d>0?'+'+d:d<0?d:'–'}</em></div>`}).join('')}</div>`;
+  return `<div class="pr${id===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(id).c}"`}><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em class="${d==='new'||d>0?'up':d<0?'dn':''}">${d==='new'?'New':d>0?'+'+d:d<0?d:'–'}</em></div>`}).join('')}</div>`;
 }
 function stand(){
  const c=confSel||T(L.follow).conf,cs=F.order.filter(k=>k!=='IND');
@@ -278,13 +278,13 @@ function cfp(){
  const s=L.s,seeds=S.project(L),real=!!s.cfp,G=id=>s.games.find(g=>g.id===id);
  const round=(ids,title)=>{const gs=ids.map(G).filter(Boolean);return gs.length?`<div class="sheet"><div class="sh y">${title}</div>${gs.map(g=>gameRow(g,g.a===L.follow||g.h===L.follow)).join('')}</div>`:''};
  const bowls=s.games.filter(g=>g.type==='bowl');
- return `<div class="sheet"><div class="sh">${real?'Playoff field':'Projected playoff field'}<span>12 teams</span></div>${seeds.map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${Object.values(s.champs).includes(id)?'Champ':i<4?'Bye':''}</em></div>`).join('')}
+ return `<div class="sheet"><div class="sh">${real?'Playoff field':'Projected playoff field'}<span>12 teams</span></div>${seeds.map((id,i)=>`<div class="pr${id===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(id).c}"`}><i>${i+1}</i>${hchip(id)}<b>${esc(T(id).n)}</b><small>${recTxt(id)}</small><em>${Object.values(s.champs).includes(id)?'Champ':i<4?'Bye':''}</em></div>`).join('')}
   ${real?'':'<div class="pad note">Four Power 4 champions and the top Group of 6 champion get in automatically. Notre Dame gets in if it is ranked in the top 12. Seeds 1-4 get byes.</div>'}</div>
   ${round(['f'],'National championship')}${round(['s0','s1'],'Semifinals')}${round(['q0','q1','q2','q3'],'Quarterfinals')}${round(['p10','p11','p12','p13'],'First round')}
   ${bowls.length?`<div class="sheet"><div class="sh o">Bowl games<span>${bowls.length}</span></div>${bowls.map(g=>gameRow(g,g.a===L.follow||g.h===L.follow)).join('')}</div>`:''}`;
 }
 function lead(){
- const box=(k,title,f)=>`<div class="sheet"><div class="sh">${title}</div>${S.leaders(L,k,10).map((p,i)=>`<div class="pr${p.tid===L.follow?' me':''}"><i>${i+1}</i>${chip(p.tid)}<b>${esc(p.nm)}</b><small>${f(p)}</small><em>${p[k]}</em></div>`).join('')||'<div class="pad">No games yet.</div>'}</div>`;
+ const box=(k,title,f)=>`<div class="sheet"><div class="sh">${title}</div>${S.leaders(L,k,10).map((p,i)=>`<div class="pr${p.tid===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(p.tid).c}"`}><i>${i+1}</i>${chip(p.tid)}<b>${esc(p.nm)}</b><small>${f(p)}</small><em>${p[k]}</em></div>`).join('')||'<div class="pad">No games yet.</div>'}</div>`;
  return `<div class="cols3">${box('py','Passing yards',p=>`${p.cmp}/${p.att}, ${p.ptd} TD`)}${box('ry','Rushing yards',p=>`${p.car} car, ${p.rtd} TD`)}${box('tk','Tackles',p=>`${p.sk||0} sack${(p.sk||0)===1?'':'s'}, ${p.dint||0} INT`)}${box('sk','Sacks',p=>`${p.tk||0} tackle${(p.tk||0)===1?'':'s'}`)}${box('dint','Interceptions',p=>`${p.tk||0} tackle${(p.tk||0)===1?'':'s'}`)}${box('fgm','Field goals',p=>`${p.fgm}/${p.fga}, long ${p.lng||0}`)}${box('recy','Receiving yards',p=>`${p.rec} rec, ${p.rtd2} TD`)}</div>`;
 }
 function tstats(){const ts=L.s.ts||{},ids=Object.keys(ts);if(!ids.length)return `<div class="sheet"><div class="pad note">Team stats start after week 1.</div></div>`;
@@ -292,7 +292,7 @@ function tstats(){const ts=L.s.ts||{},ids=Object.keys(ts);if(!ids.length)return 
  const cats=[['Scoring offense',id=>pg(id,'pf'),1,'pts'],['Scoring defense',id=>pg(id,'pa'),-1,'pts'],['Total offense',id=>pg(id,'py')+pg(id,'ry'),1,'yds'],['Total defense',id=>pg(id,'pya')+pg(id,'rya'),-1,'yds'],
   ['Passing offense',id=>pg(id,'py'),1,'yds'],['Rushing offense',id=>pg(id,'ry'),1,'yds'],['Pass defense',id=>pg(id,'pya'),-1,'yds'],['Run defense',id=>pg(id,'rya'),-1,'yds'],['Turnover margin',id=>(ts[id].tk-ts[id].to),1,''],['Sacks',id=>ts[id].sk,1,'']];
  return `<div class="cols3">${cats.map(([n,f,dir,u])=>{const r=ids.slice().sort((a,b)=>dir*(f(b)-f(a))),mi=r.indexOf(L.follow);
-  return `<div class="sheet"><div class="sh">${n}<span>${u?'per game':'season'}</span></div>${r.slice(0,10).map((id,i)=>`<div class="pr${id===L.follow?' me':''}"><i>${i+1}</i>${chip(id)}<b>${esc(T(id).n)}</b><em>${(Math.round(f(id)*10)/10)}</em></div>`).join('')}${mi>=10?`<div class="pr me"><i>${mi+1}</i>${chip(L.follow)}<b>${esc(T(L.follow).n)}</b><em>${Math.round(f(L.follow)*10)/10}</em></div>`:''}</div>`}).join('')}</div>`}
+  return `<div class="sheet"><div class="sh">${n}<span>${u?'per game':'season'}</span></div>${r.slice(0,10).map((id,i)=>`<div class="pr${id===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(id).c}"`}><i>${i+1}</i>${chip(id)}<b>${esc(T(id).n)}</b><em>${(Math.round(f(id)*10)/10)}</em></div>`).join('')}${mi>=10?`<div class="pr me"><i>${mi+1}</i>${chip(L.follow)}<b>${esc(T(L.follow).n)}</b><em>${Math.round(f(L.follow)*10)/10}</em></div>`:''}</div>`}).join('')}</div>`}
 function seasonsBook(){return hist()}
 function hist(){
  if(!L.history.length)return '';
@@ -423,7 +423,7 @@ function roster(){
  const head=`<div class="dsum"><div class="y"><b>${rt.ovr}</b><small>Team overall · No. ${leagueRank(L.follow)}</small></div><div><b>${Math.round(rt.o)}</b><small>Offense</small></div><div><b>${Math.round(rt.d)}</b><small>Defense</small></div>${dy?`<div><b>${ch}</b><small>Chemistry · ${chb>=.3?'helps on game day':chb<=-.3?'hurts on game day':'no effect'}</small></div>`:''}</div>`;
  const mc=p=>{const v=D.mor(p);return v>=65?'okc':v<45?'noc':''};
  const grp=g=>{const ps=ros.filter(p=>p.g===g).sort((a,b)=>b.o-a.o);
-  return `<div class="sheet"><div class="sh">${esc(D.GROUP_N[g])}<span>${ps.length}</span></div><div class="twr"><table class="rost"><thead><tr><th>#</th><th>Name</th><th>Yr</th><th>Ovr</th><th>Pot</th>${dy?'<th>Mood</th>':''}</tr></thead><tbody>${ps.map(p=>`<tr class="${st.has(p.id)?'s':''}"><td>${p.n}</td><td><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button>${p.tr?' <small>(transfer)</small>':''}${awTags(p)}</td><td>${D.yr(L,p)}${p.inj?` <span class="noc">INJ ${p.se||p.inj>=20?'season':p.inj+' wk'}</span>`:''}</td><td class="o">${p.o}</td><td>${p.p}</td>${dy?`<td class="${mc(p)}">${D.mood(p)}</td>`:''}</tr>`).join('')}</tbody></table></div>`};
+  return `<div class="sheet"><div class="sh">${esc(D.GROUP_N[g])}<span>${ps.length}</span></div><div class="twr"><table class="rost"><thead><tr><th>#</th><th>Name</th><th>Yr</th><th>Ovr</th><th>Pot</th>${dy?'<th>Mood</th>':''}</tr></thead><tbody>${ps.map(p=>`<tr class="${st.has(p.id)?'s':''}"><td>${p.n}</td><td><button class="pn" data-act="pcard" data-pid="${p.id}">${esc(D.nm(p))}</button>${p.tr?' <small>(transfer)</small>':''}${awTags(p)}</td><td>${D.yr(L,p)}${p.inj?` <span class="noc">INJ ${p.se||p.inj>=20?'season':p.inj+' wk'}</span>`:''}</td><td class="o">${p.o}</td><td>${p.p}</td>${dy?`<td class="${mc(p)}">${D.mood(p)}</td>`:''}</tr>`).join('')}</tbody></table></div></div>`};
  return `${head}<div class="pad note sheet" style="margin-bottom:12px">Highlighted rows are starters. Players grow toward their potential each offseason. Change starters in the depth chart.${dy?' Mood moves with playing time, winning and promises: happy players develop a little faster and stay; unhappy backups ask to transfer. Chemistry is how your starters feel.':''}</div><div class="dcols"><div>${POSG.slice(0,6).map(grp).join('')}</div><div>${POSG.slice(6).map(grp).join('')}</div></div>`;
 }
 function depth(){if(L&&L.s)L.s.lineupSeen=L.s.week;/* checks off the 'players hurt' to-do for this week */
@@ -435,6 +435,14 @@ function depth(){if(L&&L.s)L.s.lineupSeen=L.s.week;/* checks off the 'players hu
  return `${isDyn()?injCard():''}<div class="dcols"><div>${sec('Offense',OFF)}${sec('Special teams',['K','P'])}</div><div>${sec('Defense',DEF)}
   <div class="sheet"><div class="pad note">Spots you set yourself are highlighted and stay until the offseason. Leave a spot alone and the best healthy player starts there.</div><div class="pad"><button class="sbtn dk" data-act="dreset"${Object.keys(L.depth).length?'':' disabled'}>Reset to best lineup</button></div></div></div></div>`;
 }
+/* the trophies on the shelf, all drawn with one line weight: outlined until you win one, then gold */
+const tart=(p,f='')=>`<svg class="tart" viewBox="0 0 48 48" aria-hidden="true"><path class="tf" d="${f}"/><path d="${p}"/></svg>`;
+const TART={natl:tart('M24 4c7 5 9 13 9 17s-2 9-9 13c-7-4-9-9-9-13s2-12 9-17zM24 12v14M21 15h6M21 19h6M21 23h6M20 34l-2 5h12l-2-5M13 44h22v-5H13z','M24 4c7 5 9 13 9 17s-2 9-9 13c-7-4-9-9-9-13s2-12 9-17zM13 44h22v-5H13z'),
+ cfp:tart('M5 8h10v12H5M5 28h10v12H5M43 8H33v12h10M43 28H33v12h10M15 14h5v20h-5M33 14h-5v20h5M20 24h8','M5 8h10v12H5zM5 28h10v12H5zM33 8h10v12H33zM33 28h10v12H33z'),
+ conf:tart('M14 6h20v11c0 7-4 12-10 12s-10-5-10-12zM14 10H6c0 7 3 11 9 11M34 10h8c0 7-3 11-9 11M24 29v8M15 43h18c0-4-4-6-9-6s-9 2-9 6z','M14 6h20v11c0 7-4 12-10 12s-10-5-10-12zM15 43h18c0-4-4-6-9-6s-9 2-9 6z'),
+ bowl:tart('M6 12h36c0 11-7 19-18 19S6 23 6 12zM10 18h28M24 31v6M14 43h20l-3-6H17z','M6 12h36c0 11-7 19-18 19S6 23 6 12zM14 43h20l-3-6H17z'),
+ coy:tart('M4 16h24v6h7a11 11 0 1 1-14 6H4zM31 33a3 3 0 1 0 .1 0M12 16v-6M20 16v-6','M4 16h24v6h7a11 11 0 1 1-14 6H4z'),
+ heisman:tart('M14 4l7 15M34 4l-7 15M14 4h8l2 6 2-6h8M24 19a12 12 0 1 0 .1 0M24 25l2 4 4.5.7-3.3 3.2.8 4.5-4-2.2-4 2.2.8-4.5-3.3-3.2 4.5-.7z','M24 19a12 12 0 1 0 .1 0')};
 const TK={natl:['#ffd21f','National titles'],cfp:['#4d8dff','Playoff trips'],conf:['#2fbf5a','Conference titles'],bowl:['#ff8a1f','Bowl wins'],coy:['#c084fc','Coach of the Year'],heisman:['#b8860b','Heisman winners'],award:['#aab3bb','Player awards'],perfect:['#ff4a3d','Perfect seasons']};
 let retireArm=false;
 function coachLg(){const c=L.coach,w=c.hist.reduce((a,h)=>a+h.w,0),l=c.hist.reduce((a,h)=>a+h.l,0),t=c.troph.filter(x=>x.k==='natl').length;return {w,l,t,lg:Awards.coachLegacy(w,l,t)}}
@@ -448,7 +456,7 @@ function retiredView(){const r=L.retired;return `<div class="coach"><span>Retire
 /* rivalry trophies your school holds, and every series you play */
 function trophyShelf(){const me=L.follow,RT=L.rivT||{},mine=Object.entries(RT).filter(([k])=>k.split('|').includes(me));if(!mine.length)return '';
  return `<div class="sheet"><div class="sh y">Rivalry trophies</div>${mine.map(([k,e])=>{const op=k.split('|').find(x=>x!==me),held=e.h===me;
-  return `<div class="tro rtro${held?' held':''}"><i>${held?'🏆':''}</i>${chip(op)}<span><b>${esc(e.tr||e.n)}</b><small>${held?`Yours${e.st>1?`, ${e.st} straight`:''}`:`${esc(T(e.h).ab)} holds it${e.st>1?`, ${e.st} straight`:''}`} · series ${e.w[me]||0}-${e.w[op]||0}</small></span></div>`}).join('')}</div>`}
+  return `<div class="tro rtro${held?' held':''}"><i>${held?TART.conf:''}</i>${chip(op)}<span><b>${esc(e.tr||e.n)}</b><small>${held?`Yours${e.st>1?`, ${e.st} straight`:''}`:`${esc(T(e.h).ab)} holds it${e.st>1?`, ${e.st} straight`:''}`} · series ${e.w[me]||0}-${e.w[op]||0}</small></span></div>`}).join('')}</div>`}
 /* program history: every season for your school in this league, its stars, titles and draft picks */
 let progSel=null;
 function prog(){const id=progSel&&L.prog&&L.prog[progSel]?progSel:L.follow,rows=(L.prog&&L.prog[id])||[],px=L.progX||{};
@@ -466,7 +474,7 @@ function career(){
  const hw=c.hist.reduce((a,h)=>a+h.w,0)+(s.phase!=='done'?cur.w:0),hl=c.hist.reduce((a,h)=>a+h.l,0)+(s.phase!=='done'?cur.l:0);
  const yrs=c.hist.length+(s.phase!=='done'?1:0),cnt=k=>c.troph.filter(x=>x.k===k).length;
  const sec=c.sec,sc=sec<25?'#d93025':sec<55?'#f2a900':'#1e9e4a',st=sec<25?'Hot seat. Another bad year could cost you the job.':sec<55?'Your athletic director wants to see progress.':'Your job is safe.';
- const shelf=['natl','cfp','conf','bowl','coy','heisman'].map(k=>{const n=cnt(k);return `<div><b class="${n?'':'z'}">${n}</b><small>${TK[k][1]}</small></div>`}).join('');
+ const shelf=['natl','cfp','conf','bowl','coy','heisman'].map(k=>{const n=cnt(k);return `<div class="${n?'won':''}">${TART[k]}<b class="${n?'':'z'}">${n}</b><small>${TK[k][1]}</small></div>`}).join('');
  const tro=c.troph.slice().reverse().map(x=>`<div class="tro"><i>${x.y}</i><span class="tk" style="--tk:${TK[x.k][0]}"></span>${chip(x.team)}<span>${esc(x.t)}</span></div>`).join('');
  return `<div class="coach"><span>Head coach · ${esc(T(L.follow).n)}</span><b>${esc(c.name)}</b><small>${yrs} season${yrs===1?'':'s'} · ${hw}-${hl} career · since ${c.start}</small></div>
  <div class="dcols"><div>
@@ -616,7 +624,7 @@ function watchCard(){if(L.s.phase!=='reg'||L.s.week<3)return '';const w=Awards.w
  return `<div class="sheet"><div class="sh y">Heisman watch<span>Week ${L.s.week}</span></div>${w.map((x,i)=>`<div class="offer${x.tid===L.follow?' me':''}"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${meAv(x)||chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div><em class="${x.move==='new'||x.move>0?'okc':x.move<0?'noc':''}" style="font-style:normal">${x.move==='new'?'New':x.move>0?'▲'+x.move:x.move<0?'▼'+(-x.move):'–'}</em></div>`).join('')}</div>`}
 let awConf=null,awTm='1';
 function awardsTab(){const s=L.s;if(!L.ros)return `<div class="sheet"><div class="pad note">Start a new season to get the full awards slate.</div></div>`;
- if(!s.aa){const w=s.week>=2?Awards.watch(L,10):[];return `<div class="sheet"><div class="sh y">Heisman watch</div>${w.map((x,i)=>`<div class="offer"><i style="font:700 18px var(--bc);font-style:normal">${i+1}</i>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div></div>`).join('')||'<div class="pad note">The watch list starts after week 1.</div>'}</div>`}
+ if(!s.aa){const w=s.week>=2?Awards.watch(L,10):[];return `<div class="sheet"><div class="sh y">Heisman watch</div>${w.map((x,i)=>`<div class="offer hw${i?'':' p1'}"${i?'':` style="--tc:${T(x.tid).c}"`}><i>${i+1}</i>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${x.pos} · ${esc(x.line)}</small></div></div>`).join('')||'<div class="pad note">The watch list starts after week 1.</div>'}</div>`}
  const c=T(L.follow).conf==='IND'?'SEC':T(L.follow).conf,K=awTm==='2'?'2':awTm==='f'?'f':'',cc=awConf||c,ac=(s['aconf'+K]||{})[cc]||[],na=s['aa'+K]||[];
  const TN={'':'first team','2':'second team',f:'freshman team'},tchips=`<div class="cchips">${[['1','1st team'],['2','2nd team'],['f','Freshman']].map(([v,n])=>`<button data-act="awt" data-v="${v}" aria-pressed="${(awTm||'1')===v}">${n}</button>`).join('')}</div>`;
  const tm=(list)=>list.map(x=>`<div class="offer${x.tid===L.follow?' me':''}"><b class="pg" style="font:italic 800 14px var(--bc);min-width:3ch">${x.slot}</b>${chip(x.tid)}<div><b>${esc(x.nm)}</b><small>${esc(x.line||'')}</small></div></div>`).join('');

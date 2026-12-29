@@ -76,7 +76,7 @@ function after(fresh){
  const b=document.getElementById('hBody'),f=b.querySelector('.dvf');if(!f)return;fit(f);document.fonts.ready.then(()=>{if(f.isConnected)fit(f)});const L=Lg(),s=L.s,now=f.querySelector('#fNow');
  const key=`${s.year}|${s.week}`,moved=last&&last.L===L&&last.y===s.year&&last.w<s.week&&last.p===s.phase;
  if(!now){last={L,y:s.year,w:s.week,p:s.phase,key};return}
- if(fresh||want||!last||last.key!==key){want=false;requestAnimationFrame(()=>{const r=now.getBoundingClientRect(),c=b.getBoundingClientRect();b.scrollTop+=r.top-c.top-Math.max(0,(c.height-r.height)/2)})}
+ if(fresh||want||!last||last.key!==key){want=false;requestAnimationFrame(()=>{b.style.setProperty('--hb',innerHeight-b.clientHeight+16+'px');/* side by side, the field scrolls on its own and the cards start at the top */const own=getComputedStyle(f).position==='sticky',p=own?f:b;if(own)b.scrollTop=0;const r=now.getBoundingClientRect(),c=p.getBoundingClientRect();p.scrollTop+=r.top-c.top-Math.max(0,(c.height-r.height)/2)})}
  if(moved&&!calm()){const nxt=now.nextElementSibling,h=now.querySelector('.dvme');if(nxt&&h){const dy=nxt.getBoundingClientRect().top-h.getBoundingClientRect().top;try{h.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:650,easing:'cubic-bezier(.3,.9,.3,1)'})}catch(e){}}}
  last={L,y:s.year,w:s.week,p:s.phase,key};
 }

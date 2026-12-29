@@ -143,6 +143,15 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-off
 .cht{padding:9px 12px 4px 0}.cht h2{font:800 22px/1.1 var(--bc)}.cht p{font:500 17px/1.25 var(--bc);color:#574c63;margin:2px 0 0;padding:0}.cht em{font:700 16px var(--bc);color:#1c6b3a}
 .chb{display:flex;gap:8px;padding:4px 12px 10px 0}.chb button{flex:1;min-height:44px;border-radius:6px;background:#e8dec6;color:#241a2e;font:700 18px var(--bc)}.chb .go{background:#241a2e;color:#fff}
 @media(min-width:660px){#chL{grid-template-columns:1fr 1fr}.cho{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:end}}
+/* challenge tickets: a stub in your colors, torn off along the dots, and the field position drawn on the ticket */
+.chc{position:relative;grid-template-columns:82px minmax(0,1fr)}.chs{background:color-mix(in srgb,var(--ch) 72%,#000);border-right:3px dotted #fffaf0;grid-row:1/3}.chc.ok .chs{background:#1c6b3a}
+.chc:before,.chc:after{content:"";position:absolute;z-index:1;left:73px;width:16px;height:16px;border-radius:50%;background:var(--grass,#1f5c2c)}.chc:before{top:-9px}.chc:after{bottom:-9px}
+body:not(.lkd) .chc:before,body:not(.lkd) .chc:after{background:var(--ch)}
+.chf{position:relative;height:22px;margin:7px 0 3px;border-radius:3px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 10%) 0 0/83.333% 100% no-repeat,#2f7d3c;background-position:50% 0;overflow:hidden}
+.chf:before,.chf:after{content:"";position:absolute;top:0;bottom:0;width:8.333%;background:#241a2e}.chf:before{left:0;background:color-mix(in srgb,var(--ch) 85%,#000)}.chf:after{right:0}
+.chf i{position:absolute;top:0;bottom:0}.chf .ln{top:9px;bottom:9px;background:#fff}.chf .fd{width:3px;margin-left:-1px;background:var(--y)}.chf svg{position:absolute;top:4px;width:24px;height:14px;margin-left:-12px}
+/* four difficulty names on one line */
+:is(#setup,#chal) .seg{flex-wrap:nowrap}#chal .seg{padding:0}:is(#setup,#chal) .seg button{flex:1 1 auto;white-space:nowrap;min-width:0}
 #exW{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;padding:6px 12px 8px;border-bottom:1px solid var(--line)}#exW:empty{display:none}.lkd #exW{padding:2px 14px 6px;border:0}
 #exW b{display:block;font:700 17px/1.2 var(--bc)}#exW span{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:3px;font:600 16px/1.3 var(--bc)}#exW i{font-style:normal;color:var(--sub)}#exW em{font-style:normal;font-variant-numeric:tabular-nums}
 .plc .plr{padding:10px 14px 2px;font:500 17px/1.3 var(--bc)}.plc .plr p{margin:0 0 5px;padding:0}.plc .plh{padding:6px 14px 8px}.plc .plh b{display:block;font:700 19px/1.2 var(--bc)}.plc .plh small{color:var(--sub);font:500 16px/1.25 var(--bc)}
@@ -994,6 +1003,17 @@ html,body{overscroll-behavior:none}
 .lkd #hub :is(.ghost,.redo){background:rgba(0,0,0,.28);border-radius:8px;box-shadow:none;color:#fff;font-weight:700}
 .lkd #hub .next{background:var(--y);color:#14181c;border-radius:8px;box-shadow:none;font-weight:800}
 .lkd #hub .sbtn{border-radius:6px;font-weight:700}.lkd #hub .sbtn.go{color:#14181c}
+/* whoever is first gets painted in his school's color */
+.offer.hw i{font:700 18px var(--bc);font-style:normal;min-width:2ch}
+.lkd #hub .p1{background:linear-gradient(100deg,color-mix(in srgb,var(--tc) 80%,#000) 0 62%,color-mix(in srgb,var(--tc) 58%,#000) 62.3%)!important;color:#fff;min-height:68px;box-shadow:none;border:0}
+.lkd #hub .p1>i{font:400 38px/1 "Saira Stencil One",var(--bc);min-width:26px}.lkd #hub .pr.p1 b{font-weight:700;font-size:23px;line-height:1.1}.lkd #hub .pr.p1 em{font-size:23px;color:#fff}.lkd #hub .offer.p1 b{font-size:25px}
+.lkd #hub .p1 small{color:#fff;font-size:15px}.lkd #hub .p1 .chip{background:rgba(0,0,0,.35)!important}.lkd #hub .p1 .hel,.lkd #hub .p1>svg{transform:scale(1.25)}
+/* the shelf shows the trophies themselves */
+.tart{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--sub);opacity:.75;margin:2px 0 6px -3px}.tart .tf{stroke:none}.won .tart{color:#b8860b;opacity:1}.won .tart .tf{fill:rgba(255,210,31,.35)}.lkd .won .tart{color:var(--y)}.rtro i .tart{width:28px;height:28px;margin:0;color:#e0b400;opacity:1}
+.lkd #hub .shelf small{font:600 15px/1.15 var(--bc);text-transform:none;letter-spacing:0}
+.lkd #call .sec .sh[data-book]{--cc:color-mix(in srgb,var(--tc) 86%,#000)}
+@media(max-width:699px){.lkd #hub .cchips.subtabs{flex-wrap:nowrap;overflow-x:auto}.lkd #hub .cchips.subtabs button{flex:1 0 auto;padding:0 11px}}
+@media(min-width:760px){.lkd .wk.dvwk>.dvf{position:sticky;top:0;max-height:calc(100dvh - var(--hb,120px));overflow:hidden auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent}}
 .lkd #hub .cchips button{border-radius:20px;padding:0 16px;background:rgba(0,0,0,.28);font-weight:700}.lkd #hub .cchips button[aria-pressed=true]{background:#fff;color:#14181c}
 .lkd #hub .rost :is(th,td):nth-child(2),.lkd #hub .rb :is(th,td):first-child{background:#123a1c}
 .lkd #hub .moreg summary{min-height:44px;display:flex;align-items:center;padding:0 14px;font:700 17px var(--bc);cursor:pointer}
@@ -1156,7 +1176,7 @@ body.lkd{--bc:"Saira Condensed","Barlow Condensed","Arial Narrow",sans-serif;--p
 /* exhibition: the setup page is the ticket */
 .lkd #setup{background:var(--grass)}.lkd #setup::before,.lkd #setup .tape,.lkd #setup .tcard .ab{display:none}
 .lkd #setup .sw{max-width:460px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
-.lkd #setup .mu{display:flex;flex-direction:column;gap:0;margin-top:8px;padding:16px 12px 14px;border:5px solid #fffaf0;border-bottom:0;border-radius:14px 14px 0 0;background:var(--ch)}
+.lkd #setup .mu{display:flex;flex-direction:column;gap:0;margin-top:8px;padding:16px 12px 14px;border:5px solid #fffaf0;border-bottom:0;border-radius:14px 14px 0 0;background:linear-gradient(172deg,var(--ca) 0 calc(50% - 2px),#fffaf0 calc(50% - 1.5px) calc(50% + 1.5px),var(--ch) calc(50% + 2px))/* the ticket is split between the two schools */}
 .lkd #setup .tcard,.lkd #setup #cardH{padding:0;gap:0;align-items:center;text-align:center}.lkd #setup .tcard{container-type:inline-size}.lkd #setup .tcard .mm{font:700 19px var(--bc);order:2}
 .lkd #setup .tcard select{max-width:none;min-height:56px;padding:0 30px;text-align:center;text-align-last:center;background-color:transparent;box-shadow:none;color:var(--ac);font:400 min(46px,calc((100cqw - 66px) / var(--wd,8))) Shrikhand,var(--bc);text-shadow:2px 2px 0 rgba(0,0,0,.42);background-position:right 2px center}
 .lkd #setup #cardH select{color:var(--ho)}.lkd #setup select option,.lkd #setup select optgroup{color:#14181c;background:#fff;font:16px sans-serif}
