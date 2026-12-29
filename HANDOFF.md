@@ -510,6 +510,20 @@ Built in field.js / app.js / engine.js:
 
 ## 5. What the owner wants next (roadmap, in order)
 
+### IN PROGRESS (requested Dec 29, 2026): make the on-field football match real football
+The catch bug shipped first as 0.19.1. This is the plan for the rest, built one position group at a time and re-measured after each with `tests/sim/realplay.js`.
+
+| Position | What's off today (All-American) | What changes | What you'll notice |
+|---|---|---|---|
+| Lines, passing | One random rusher always wins on a timer; linemen have no ratings on the field | Every rusher has his own blocker. Spare linemen double-team, a back or tight end picks up a blitzer, anybody left over comes free. How long a block lasts depends on those two players | Some plays the pocket holds, some it caves in fast, and a star end shows up on his side. Pressure isn't always a sack |
+| Lines, running | 26% of runs go nowhere (real 17-19%), 3% go 10+ (real 14%) | Blocks are man against man: some get beat at the snap, some spring a crease to the linebacker | Creases that open, and stuffs that make sense |
+| Receivers and defensive backs | Short throws too easy, deep balls all or nothing, 6% interceptions for the computer | Tighter coverage, defenders break on the ball. One smooth catch curve from how close the defender is and both ratings | Fewer free completions, more breakups than picks on deep balls |
+| Running backs | Almost no yards after contact; every defender can run you down from behind | Runners fall forward and drag tacklers; safeties can arrive late or take a bad angle | Long runs happen again, about one carry in 25 goes 20+ |
+| Quarterbacks | Pressure barely hurts accuracy | It comes from the real rush now | Getting rid of it on time matters |
+| Difficulty | Pass rush and broken tackles are the same at every level; breakups are a hidden dice roll | Better opponents: they react sooner, cover tighter, rush and tackle better. The same catch is the same catch at every level | Each level clearly harder than the last |
+
+Pressure here means a rusher within about 2 yards of the quarterback before the throw, compared with nflverse participation data (31%). Sources, all recomputed from the raw play-by-play: cfbfastR 2024 and 2025 (college), nflverse 2024 and 2025 (NFL).
+
 ### NEXT UP (requested Dec 15, 2026): deeper football, then presentation
 The owner's exact request: "start on deeper football, then automatically start on presentation. after, do an audit of deeper football and fix all problems. then a second audit and fix all problems. then an audit of presentation and fix all problems, then a second audit and fix all problems. only give me a report after deeper football and presentation has been built and audited twice and fixed twice."
 Status: deeper football and presentation built Dec 15 (see section 4, "Deeper football" and "Presentation"). Done: both built, each audited twice and fixed (section 4: "Deeper football", "Presentation" and their audits).
