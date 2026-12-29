@@ -510,8 +510,8 @@ Built in field.js / app.js / engine.js:
 
 ## 5. What the owner wants next (roadmap, in order)
 
-### IN PROGRESS (requested Dec 29, 2026): make the on-field football match real football
-The catch bug shipped first as 0.19.1. This is the plan for the rest, built one position group at a time and re-measured after each with `tests/sim/realplay.js`.
+### DONE in 0.20.0 (requested Dec 29, 2026): make the on-field football match real football
+The catch bug shipped first as 0.19.1. This was the plan for the rest (results are in the 0.20.0 changelog entry), built one position group at a time and re-measured after each with `tests/sim/realplay.js`.
 
 | Position | What's off today (All-American) | What changes | What you'll notice |
 |---|---|---|---|
@@ -572,6 +572,16 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
 - Every script link in index.html carries `?v=<version>` so phones fetch the new files after an update instead of a cached copy.
 - **Bump it with every push to main:** `sh tests/bump-version.sh 0.8.2` (patch number for fixes and small changes, minor number for a big feature). Add a line to the changelog below.
 - Changelog:
+  - 0.20.0 (Dec 29): **the on-field football matches real football.** All in field.js; simmed games and Quick Call don't use this code and didn't change.
+    - **Lines, passing (`protect()`, `RUSH`).** Every rusher draws his own blocker (`mate`). Spare linemen double-team, a back or tight end who stays in picks up a blitzer (`p.pb`), anybody left over comes free. How long a block lasts comes from those two players' ratings. Linemen now wear their real names and ratings (`OLK`: LT to OL1 ... RT to OL5). The last 2.7 yards are slower, so pressure isn't always a sack.
+    - **Lines, running (`RUN`, in `snap()`).** Each block is rolled man against man: most hold, a few lose at the snap, some reach the linebacker and open a crease. Safeties can be late or take a bad angle, and nobody runs a back down from behind unless he's plainly faster.
+    - **Coverage (`LV`, `lvl()`, `pursue` code for man and zone).** Man defenders trail by `lag`, zone by `zl`, everybody breaks on the ball at `brk`. Curls are covered over the top and from inside, crossers are trailed, deep routes are run with.
+    - **Catches (`arrive()`).** One smooth curve: how close the defender is, whose body is between him and the ball, both ratings, and how far off the throw was (`b.off`). It is the same at every level. The old flat 20/25/31/35% breakup chance by level is gone.
+    - **Quarterback.** His own rating moves his accuracy (it did nothing before: throws used the team rating). So do pressure and distance.
+    - **Backs.** Fall forward or drag the tackler, and the extra yards are shown as a slide, not a jump.
+    - **Levels.** Better opponents only: react sooner, cover tighter, rush and tackle better, disguise more (10/18/25/38%). The computer's offense also improves by level.
+    - **Ratings check:** `tests/sim/ratings.js`. Every position group makes a clear difference from 65 to 95.
+RESULTS_HERE
   - 0.19.1 (Dec 29): **the catch bug, on its own.** An aimed throw used to pick its receiver once, 20% into the flight, by who was nearest the landing spot at that moment. Lead a man on a crosser and the game could lock onto somebody else, then call OVERTHROWN while the ball went through your man.
     - **The fix (`flight()`, `catcher()`, `ahead()`, `aimAt()` in field.js).** The receiver is whoever his ROUTE brings closest to the spot when the ball lands (around his cuts, stopped at the end of a curl). If he can't get there and somebody else can, it becomes the other man's ball and the first man goes back to his route. At landing, whoever is in reach is judged, even if the ball was meant for somebody else. The man who chases, leaps, gets judged and gets the stat is always the same man; `goUp()` uses the same pick. Throws missed or with nobody there, quick/middle/slow quarterback: 4.2/8.7/10.4% before, 3.4/4.6/3.6% after (the owner's own suggested fix measured 6.3/5.6/4.0%, straight-line projection 4.6/4.7/3.7%).
     - **The brakes (`runRoute()`, `p.chase`).** The second reason. A receiver going after the ball was marked stopped, and a stopped receiver brakes every frame harder than he can speed up, so he could barely move to a ball a yard or two off. Now he really goes and gets it. With both fixes, overthrown or off target: quick 3.3% to 0.9%, slow 11.2% to 1.3% (All-American). Passing is easier than before because of it; the real-football work that follows tightens the coverage.
