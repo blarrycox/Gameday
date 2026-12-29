@@ -77,6 +77,8 @@ async def game(b,n,look):
         await P.pick('#selA',bad,'away team list');await shot('3list')
         if not await pg.evaluate("!!document.querySelector('.padp')"):bad.append('team list did not open')
         for i in range(3):await P.press(DN)
+        # never the home team: Kick off is off (on purpose) while both sides are the same school
+        if await pg.evaluate("(()=>{const h=document.querySelector('#selH');return h.options[h.selectedIndex].textContent===Pad.cur.textContent})()"):await P.press(DN)
         nm=await pg.evaluate("Pad.cur.textContent");await P.press(X);await pg.wait_for_timeout(250)
         got=await pg.evaluate("(()=>{const s=document.querySelector('#selA');return s.options[s.selectedIndex].textContent})()")
         if got!=nm:bad.append(f'picked {nm} but got {got}')
@@ -133,7 +135,11 @@ async def game(b,n,look):
         # the first run brings up a tip that holds the play; on a slow machine it can take a few frames
         await wait(pg,"!!document.querySelector('#stage .tip')",max(200,await frame(pg)*4))
         if await pg.evaluate("!!document.querySelector('#stage .tip')"):
-            await P.press(X,max(60,await frame(pg)*2));await wait(pg,"!Field.paused()",1500)
+            # the pad ignores buttons for the first half second of a tip, so it can't be closed by accident: press again like a person would
+            for _ in range(6):
+                await P.press(X,max(60,await frame(pg)*2))
+                if await wait(pg,"!Field.paused()",400):break
+            else:bad.append('X does not close the first-run tip')
         await P.stick(-1,0);await pg.wait_for_timeout(260);v=await pg.evaluate("Field.state.carrier&&Field.phase==='live'?Field.state.carrier.vx:null")
         await P.stick(-1,0,1,0);await pg.wait_for_timeout(60);j=await pg.evaluate("[Field.state.jukeCd>0,Field.state.jukeDir]");await P.stick(0,-.8);
         if tr==0:await shot('9run')

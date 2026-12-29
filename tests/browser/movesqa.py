@@ -8,7 +8,7 @@ BTN="""()=>{const st=document.querySelector('#stage').getBoundingClientRect(),sd
  const cover=innerWidth<600?Math.min(st.bottom,sd.top>st.top+60?sd.top:1e9):st.bottom;
  for(const [n,r,b] of B){if(r.height<44||r.width<44)bad.push(n+' is small '+Math.round(r.width)+'x'+Math.round(r.height));if(r.left<st.left-1||r.right>st.right+1||r.bottom>cover+1)bad.push(n+' spills out');if(b.scrollWidth>b.clientWidth+1)bad.push(n+' text cut off');
   for(const [m,q] of B)if(m!==n&&r.left<q.right-1&&q.left<r.right-1&&r.top<q.bottom-1&&q.top<r.bottom-1)bad.push(n+' overlaps '+m)}
- return [bad,B.map(b=>b[0]).join('|')]}"""
+ return [bad,B.map(b=>b[0]).join('|'),Field.dMode()]}"""
 async def run(b,n,look,parts):
   w,h=SZ[n];c=await b.new_context(viewport={'width':w,'height':h},has_touch=n!='lt',device_scale_factor=2);pg=await c.new_page();await fonts(pg);errs=[];bad=[]
   pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -19,10 +19,13 @@ async def run(b,n,look,parts):
       if await pg.evaluate(js):return True
       await pg.wait_for_timeout(30)
     return False
-  async def chk(k,want):
-    r=await pg.evaluate(BTN);bad.extend(f'{k}: {x}' for x in r[0])
+  async def chk(k,want,mode=None):
+    r=await pg.evaluate(BTN)
+    if mode and r[2]!=mode:return False  # the tackle or catch came first, and the buttons went with it: look again next play
+    bad.extend(f'{k}: {x}' for x in r[0])
     for x in want.split('|'):
       if x not in r[1].split('|'):bad.append(f'{k}: no "{x}" button, saw {r[1]}')
+    return True
   keys0=await pg.evaluate("Object.keys(localStorage).filter(k=>k!=='gd-pref'&&k!=='gd-q').sort().join()")
   await pg.click('#mPrac');
   if not await until("!!document.querySelector('.prc')&&!!document.querySelector('#call [data-p=iz]')"):bad.append('practice did not open')
@@ -103,7 +106,8 @@ async def run(b,n,look,parts):
         if m and m not in seen:
           await pg.wait_for_timeout(30)
           if await pg.evaluate("Field.dMode()")!=m:continue
-          await chk('defense '+m,{'air':'Pick it|Swat|Switch','run':'Big hit|Switch','held':'Rush / hit|Switch'}[m]);await shot('d_'+m);seen.add(m)
+          if not await chk('defense '+m,{'air':'Pick it|Swat|Switch','run':'Big hit|Switch','held':'Rush / hit|Switch'}[m],m):continue
+          await shot('d_'+m);seen.add(m)
           a=await pg.evaluate("Field.state.ctl.pos");await tap('#aSw');z=await pg.evaluate("Field.state.ctl.pos")
           if a==z and await pg.evaluate("Field.state.phase==='live'"):bad.append('switch did not switch')
           await tap({'air':'#aSwat','run':'#aHit','held':'#aHit'}[m])
