@@ -635,16 +635,18 @@ function breakUp(b,r,d,sep){if(sep<.8&&R()<.16)return popUp(r.x,r.y,b,'OFF HIS H
 /* knocked down, dropped or swatted at x,y: it keeps `keep` of its speed, gets knocked `kick` yards a second sideways (along `a` if a hand pushed it) and goes up at vh */
 function drop(x,y,b,keep,vh,kick,a){const T=b.T||1,q=a==null?R()*6.283:a+rand(-.8,.8);st.ball={state:'loose',dead:1,x,y,vx:(b.tx-b.sx)/T*keep+Math.cos(q)*kick,vy:(b.ty-b.sy)/T*keep+Math.sin(q)*kick,h:Math.max(.9,Math.min(1.8,b.h||1)),vh,rot:Math.atan2(b.sy-b.ty,b.tx-b.sx),spin:rand(7,13)*(R()<.5?-1:1),t0:st.t}}
 /* nobody touched it: it sails on past the spot at the speed it had */
-function sail(b){const T=b.T||1,hh=b.hh||(b.lob?5.5:1.2);st.ball={state:'loose',dead:1,x:b.x,y:b.y,vx:(b.tx-b.sx)/T*.95,vy:(b.ty-b.sy)/T*.95,h:Math.max(.5,b.h||1),vh:-clamp(4*hh/T*.5,1,9),rot:Math.atan2(b.sy-b.ty,b.tx-b.sx),spin:rand(-2,2),t0:st.t}}
+function sail(b){const T=b.T||1,hh=b.hh||(b.lob?5.5:1.2);st.ball={state:'loose',dead:1,x:b.x,y:b.y,vx:(b.tx-b.sx)/T*.8,vy:(b.ty-b.sy)/T*.8,h:Math.max(.5,b.h||1),vh:-clamp(4*hh/T*.5,1,9),rot:Math.atan2(b.sy-b.ty,b.tx-b.sx),spin:rand(-2,2),t0:st.t}}
 /* one step of a loose ball. The harder it's moving the straighter it skips; slow balls take the odd hops */
-function tumble(b,dt){b.vh-=(b.dead?12:22)*dt;b.h+=b.vh*dt;b.rot+=b.spin*dt;
- if(b.h<=0){b.h=0;if(Math.abs(b.vh)>1.2){const v0=hyp(b.vx,b.vy),w=b.dead?1.2/(1+v0*.13):1.2,a=Math.atan2(b.vy,b.vx)+rand(-w,w),v=v0*(b.dead?rand(.5,.72):rand(.45,.8));b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v;b.vh=Math.abs(b.vh)*(b.dead?rand(.45,.72)*((b.bn||0)>1?.6:1):rand(.35,.55))+(b.dead&&(b.bn||0)<3?Math.min(1.6,v0*.06):0);b.spin=b.dead?clamp(v*1.3,3,15)*(R()<.8?Math.sign(b.vx||1):-Math.sign(b.vx||1)):rand(-14,14);
+function tumble(b,dt){b.age=(b.age||0)+dt;b.vh-=(b.dead?12:22)*dt;b.h+=b.vh*dt;b.rot+=b.spin*dt;
+ if(b.h<=0){b.h=0;if(Math.abs(b.vh)>1.2){const v0=hyp(b.vx,b.vy),w=b.dead?1.2/(1+v0*.13):1.2,a=Math.atan2(b.vy,b.vx)+rand(-w,w),v=v0*(b.dead?((b.bn||0)?rand(.5,.72):rand(.34,.5)):rand(.45,.8));b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v;b.vh=b.dead?[rand(4.1,5.2),rand(2.6,3.4),rand(1.4,2)][b.bn||0]||0:Math.abs(b.vh)*rand(.35,.55);b.spin=b.dead?clamp(v*1.3,3,15)*(R()<.8?Math.sign(b.vx||1):-Math.sign(b.vx||1)):rand(-14,14);
    if(b.dead){if(v0>9)puff(b.x,b.y);if(b.bn=(b.bn||0)+1,b.bn<4)sfx('catch')}else sfx('catch')}
-  else{b.vh=0;const k=Math.max(0,1-(b.dead?1.9:3)*dt);b.vx*=k;b.vy*=k;if(b.dead)b.spin=hyp(b.vx,b.vy)*1.5*Math.sign(b.spin||1)}}
+  else{b.vh=0;const v=hyp(b.vx,b.vy),k=b.dead?Math.max(0,1-(1.3+2.8/Math.max(v,.05))*dt):Math.max(0,1-3*dt);b.vx*=k;b.vy*=k;if(b.dead)b.spin=v*k*2.1*Math.sign(b.spin||1)}}
  b.x+=b.vx*dt;b.y+=b.vy*dt}
 function puff(x,y){for(let i=0;i<5;i++)parts.push({x,y,z:0,vx:rand(-1.5,1.5),vy:rand(-1.5,1.5),vz:rand(2,5),l:rand(.25,.5),c:R()<.6?'#3f8a3f':'#6b4a2a'})}
+/* an incompletion stays up until the ball stops (3.2 s at most); a new tap on the field moves on, and so does a fast watch speed */
+function ballWait(){const b=st.ball;if(!b||b.state!=='loose'||!b.dead)return 1.35;if(st.skip||st.ai&&!st.ctl&&cpuSpd>1.6)return 1.1;return b.h<.03&&hyp(b.vx,b.vy)<.5?Math.max(1.35,b.still=b.still||st.deadT+.25):3.2}
 /* after the whistle: the ball rolls dead, whoever was running pulls up, and a diving defender finishes his dive */
-function deadTick(dt){const b=st.ball;if(b&&b.state==='loose'&&b.dead){tumble(b,dt);if(b.x<-7||b.x>W+7){b.x=clamp(b.x,-7,W+7);b.vx*=-.35}if(b.y>111.5||b.y<-11.5){b.y=clamp(b.y,-11.5,111.5);b.vy*=-.35}}
+function deadTick(dt){const b=st.ball;if(b&&b.state==='loose'&&b.dead){tumble(b,dt);{const e=b.h<1.6?4.5:7;/* the bench stops it */if(b.x<-e&&b.vx<0||b.x>W+e&&b.vx>0){b.vx*=-.35;b.vy*=.6}b.x=clamp(b.x,-7,W+7)}if(b.y>111.5||b.y<-11.5){b.y=clamp(b.y,-11.5,111.5);b.vy*=-.35}}
  for(const p of st.O.concat(st.D)){if(p.gl){const q=p.gl,T=q.T||.13,k=Math.min(1,(q.t+dt)/T)-Math.min(1,q.t/T);p.x+=q.dx*k;p.y+=q.dy*k;q.t+=dt}
   if(!st.coast||p.fall||p.dive)continue;const k=Math.max(0,1-4.5*dt);p.vx*=k;p.vy*=k;if(hyp(p.vx,p.vy)<.25)p.vx=p.vy=0;p.x+=p.vx*dt;p.y+=p.vy*dt}}
 function yacBlocks(c){for(const p of elig())if(p!==c){const [d]=nearestD(p.x,p.y);if(d&&d.role!=='rush'){p.blk=d;p.lock=false}}}
@@ -953,6 +955,7 @@ function rushMove(){const d=st&&st.ctl,m=dMode();if(!m||m==='air'||d.stun>0||d.r
  else{d.y+=.35;sfx('hit',.4);st.grade={txt:'BLOCKED',x:d.x,y:d.y,t:.6,good:false}}return true}
 let kSteer=0;
 function down(e){if(rp){rp.done();return}
+ if(st&&st.phase==='dead'&&st.ball&&st.ball.dead&&st.deadT>.45){st.skip=1;return}/* seen enough of the bouncing ball */
  /* before their snap, tap one of your defenders to be him */
  if(st&&st.phase==='pre'&&st.info.dcall&&ctlPos){const r=cv.getBoundingClientRect(),f=toField(e.clientX-r.left,e.clientY-r.top);let b=null,bd=3.2;for(const d of st.D){const k=hyp(d.x-f.x,d.y+.8-f.y);if(k<bd){bd=k;b=d}}if(b){st.ctl=b;st.info.ctlPick=b.pos;st.ctlFl=.35}return}
  if(st&&st.ai){if(st.ctl&&!st.ctlDrag&&(st.phase==='live'||st.phase==='pre')){const r=cv.getBoundingClientRect();st.ctlT=toField(e.clientX-r.left,e.clientY-r.top);st.ctlDrag=true;pid=e.pointerId;cv.setPointerCapture?.(e.pointerId)}return}
@@ -1149,11 +1152,11 @@ function loop(ts){
  else if(st&&st.parade&&st.phase==='idle'){paradeTick(dt)}
  else if(st&&st.empty&&pan>0){pan-=dt;if(pan<1.7)camY+=(camTarget()-camY)*Math.min(1,dt*1.6)}
  else if(st&&st.phase==='pre'&&st.motion&&!st.motion.done){let n=Math.ceil(dt/.017);for(let i=0;i<n;i++)premotion(dt/n)}
- else if(st&&st.phase==='dead'){st.deadT+=dt;for(const p of st.O.concat(st.D))if(p.fall||p.dive){p.vx=p.vy=0}deadTick(dt);camY+=(camTarget()-camY)*Math.min(1,dt*3);
+ else if(st&&st.phase==='dead'){st.deadT+=dt;for(const p of st.O.concat(st.D))if(p.fall||p.dive){p.vx=p.vy=0}deadTick(dt);camY+=(camTarget()-camY)*Math.min(1,dt*(st.ball&&st.ball.dead?1.3:3));
   if(st.whistle>0){st.whistle-=dt;if(st.whistle<=0)sfx('whistle')}
   if(st.early){const q=st.early;q.p.y=q.y+Math.min(1,st.deadT/.18)*.95}
   if(st.cele)celebrate(dt);
-  if(st.deadT>(st.cele?2.6:st.coast?1.35:1.0)&&st.res){const r=st.res;st.res=null;hooks.done(r)}}
+  if(st.deadT>(st.cele?2.6:st.coast?ballWait():1.0)&&st.res){const r=st.res;st.res=null;hooks.done(r)}}
  if(st&&st.banner){st.banner.t-=dt;if(st.banner.t<=0)st.banner=null}
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=30*dt;if(p.z<0){p.z=0;p.vx*=.6;p.vy*=.6;p.vz=0}p.l-=dt}
  if(parts.length)parts=parts.filter(p=>p.l>0);
@@ -1590,13 +1593,15 @@ function draw(){
   /* big play: once a runner is 15+ yards downfield and running free, or a deep ball is in the air, the TV camera pushes in tight and leads the play (laptops and tablets too) */
   const b=st.ball,deepAir=st.phase==='live'&&b&&b.state==='air'&&b.ty!=null&&b.sy!=null&&Math.abs(b.ty-b.sy)>22,
    bigRun=live&&c&&st.mode!=='ret'&&Math.abs(c.y-st.los)>15&&hyp(c.vx||0,c.vy||0)>5;
-  const tight=!!(rp&&rp.p2),zt=tight?(nar?1.75:1.6):bigRun?(nar?1.42:1.2):deepAir?(nar?1.12:1.08):nar&&live&&c&&b.state!=='air'?(st.mode==='ret'?1.25:1.32):1;
+  const deadB=!!(st.phase==='dead'&&b&&b.state==='loose'&&b.dead&&!calm()),/* push in on an incomplete pass while it bounces */
+   tight=!!(rp&&rp.p2),zt=tight?(nar?1.75:1.6):deadB?(nar?1.6:1.4):bigRun?(nar?1.42:1.2):deepAir?(nar?1.12:1.08):nar&&live&&c&&b.state!=='air'?(st.mode==='ret'?1.25:1.32):1;
   zf+=(zt-zf)*Math.min(1,fdt*(zt>zf?(bigRun?1.4:2.2):3));
   let tx=Wp/2,ty=Hp/2;
   if(tight){const q=c||(b&&b.state==='held'&&b.by)||b;if(q&&q.x!=null){const pc=proj(X(q.x),Y(q.y));tx=pc[0];ty=pc[1]}if(rp.cut){rp.cut=false;zf=zt;zfx=tx;zfy=ty}}else
   if(c&&zt>1){const pc=proj(X(c.x+(c.vx||0)*(bigRun?.25:0)),Y(c.y+(c.vy||0)*(bigRun?.25:0)));tx=pc[0];ty=pc[1]}
+  else if(deadB){/* aim so the ball ends up inside the picture, even one that rolls out of bounds */const pc=proj(X(b.x),Y(b.y)),aim=(v,lo,hi,m)=>clamp((clamp(v,lo,hi)-v*zt)/(1-zt),-m,(hi+lo)+m);tx=aim(pc[0],Wp*.16,Wp*.84,Wp*.3);ty=aim(pc[1],Hp*.3,Hp*.62,0)}
   else if(deepAir){const pc=proj(X(b.tx),Y(b.ty));tx=(Wp/2+pc[0])/2;ty=(Hp/2+pc[1])/2}
-  zfx+=(tx-zfx)*Math.min(1,fdt*5);zfy+=(ty-zfy)*Math.min(1,fdt*5);
+  {const q=Math.min(1,fdt*(deadB?10:5));zfx+=(tx-zfx)*q;zfy+=(ty-zfy)*q}
   }
  const zoomT=()=>{if(zf>1.002)cx.setTransform(dpr*zf,0,0,dpr*zf,dpr*(zfx-zfx*zf),dpr*(zfy-zfy*zf));else cx.setTransform(dpr,0,0,dpr,0,0)};
  const shk=shake?[(R()-.5)*shake*s*.7,(R()-.5)*shake*s*.7]:null;
@@ -1681,9 +1686,15 @@ function draw(){
  if(st.cele&&st.cele.ball){const B=st.cele.ball;{const [qx,qy,qs]=proj(X(B.x),Y(B.y));cx.fillStyle='rgba(0,0,0,.3)';ell(qx,qy,s*.45*qs,s*.25*qs)}
   {const [qx,qy,qs]=proj(X(B.x),Y(B.y));cx.fillStyle='#8a5326';cx.strokeStyle='#f3e6d2';cx.lineWidth=1.2;cx.beginPath();cx.ellipse(qx,qy-B.h*s*.5*qs,s*.6*qs,s*.34*qs,st.cele.t*9,0,7);cx.fill();cx.stroke()}}
  const b=st.ball;
- if(b&&b.state==='loose'){/* a bouncing fumble: tumbling end over end, its shadow on the grass */
-  const [bx,by,bsc]=proj(X(b.x),Y(b.y)),lift=b.h*s*.55*bsc;cx.fillStyle='rgba(0,0,0,.32)';cx.beginPath();cx.ellipse(bx,by,s*.5*bsc,s*.27*bsc,0,0,7);cx.fill();
-  cx.save();cx.translate(bx,by-lift);cx.rotate(b.rot);const sc=bsc*1.05;cx.fillStyle='#8a5326';cx.strokeStyle='#f3e6d2';cx.lineWidth=1.2;cx.beginPath();cx.ellipse(0,0,s*.6*sc,s*.34*sc,0,0,7);cx.fill();cx.stroke();cx.restore()}
+ if(b&&b.state==='loose'){/* on the loose: hops are as tall as they'd be next to the players, it turns end over end, and the laces come and go as it rolls */
+  const [bx,by,bsc]=proj(X(b.x),Y(b.y)),up=.55+.95*Math.min(1,b.age==null?1:b.age/.2),lift=(b.h*up+.16)*s*bsc,far=1/(1+b.h*.5),L=Math.max(6,s*.95*bsc),flat=Math.min(1,b.h*2.5),
+   end3=.72+.28*Math.abs(Math.cos(b.rot*.5)),w=L*(1-flat*(1-end3)),h=L*.58;
+  cx.fillStyle=`rgba(0,0,0,${.2+.22*far})`;cx.beginPath();cx.ellipse(bx,by,s*.7*bsc*(.6+.4*far),s*.32*bsc*(.6+.4*far),0,0,7);cx.fill();
+  cx.save();cx.translate(bx,by-lift);cx.rotate(b.rot);cx.fillStyle='#a8602a';cx.strokeStyle='#2a1608';cx.lineWidth=Math.max(1,L*.1);
+  cx.beginPath();cx.moveTo(-w,0);cx.quadraticCurveTo(-w*.45,-h*1.25,w*.1,-h*.98);cx.quadraticCurveTo(w*.62,-h*.86,w,0);cx.quadraticCurveTo(w*.62,h*.86,w*.1,h*.98);cx.quadraticCurveTo(-w*.45,h*1.25,-w,0);cx.closePath();cx.fill();cx.stroke();
+  cx.strokeStyle='#fff';cx.lineWidth=Math.max(1.1,L*.15);cx.beginPath();for(const k of [-.56,.56]){cx.moveTo(w*k,-h*.55);cx.lineTo(w*k,h*.55)}cx.stroke();
+  const lace=Math.cos(b.rot*.7);if(lace>-.35){const ly=-h*.42*(1-Math.max(0,lace)*.6);cx.lineWidth=Math.max(1.1,L*.13);cx.beginPath();cx.moveTo(-w*.3,ly);cx.lineTo(w*.3,ly);cx.stroke()}
+  cx.restore()}
  if(b&&b.state==='air'){
   const [bx,by,bsc]=proj(X(b.x),Y(b.y)),[ax0,ay0]=proj(X(b.sx),Y(b.sy)),[ax1,ay1]=proj(X(b.tx),Y(b.ty)),ang=Math.atan2(ay1-ay0,ax1-ax0),lift=b.h*s*.55*bsc;
   (b.trail=b.trail||[]).push([bx,by-lift]);if(b.trail.length>9)b.trail.shift();
