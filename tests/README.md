@@ -21,6 +21,8 @@ Run from the repo root:
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
 - `node tests/sim/flags.js [games]` — every penalty rule one case at a time, then whole games on the field checking every spot and down; must end `issues 0`
 - `node tests/sim/quickgame.js [seconds] [quarter length]` — whole Quick Call games: win rate by difficulty, each defense called every down, how often an 80+ yard play happens. `quick.js [seconds]` — yards, turnovers and points for every call, mixed and spammed.
+- `node tests/sim/books.js [seconds] [engine|field]` — the five kinds of offense against each other in sims, the computer running each on the field, and option plays kept or pitched (`PK=2` pitches later).
+- `node tests/sim/plans.js [seconds] [plan|chal]` — what a weekly game plan is worth, and how often each quick challenge is won by level.
 - `node tests/sim/moves.js [plays] [part of a name]` — what each skill move is worth in the hands of a test player (pocket, pump fake, going up, runner moves, controlled defender). DIFF=0..3.
 - `node tests/sim/ret.js 400` — kickoff and punt returns on the real field code (avg gain, TDs, blocks). `WALL=1` makes the returner follow the wall.
 - `node tests/sim/heis.js` — Heisman odds for a Road to Glory QB.  `aw.js` — rating vs stats and awards.  `hw.js` — Heisman winners over 12 seasons.  `sweep.js` — how many awards one school wins.
@@ -48,6 +50,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `saveqa.py [sizes]`: background saving (quick taps, leaving mid-save), the backup reminder, star and bar colors, roster tables, potential never below overall
 - `padqa.py [sizes] [drive|classic] [game|extra|full|hub|rtg]`: plays with a pretend controller and nothing else: menu, lists, names, a whole short game, kicks, returns, defense, halftime, Dynasty pages, the phone, Road to Glory; checks every button on each page can be reached. All sizes takes a while, so split it by size
 - `quickqa.py [sizes] [drive|classic] [ex|season|dynasty|rtg|hs]`: Quick Call: whole games by taps only, fit on the screen, switching to the field and back. Default is an exhibition on every size.
+- `planqa.py [sizes] [drive|classic]`: playbook sheet, option pitch by touch, game plan picks reaching the game, Exhibition players to watch, all ten challenges, and the final screen's buttons.
 - `flagqa.py [sizes] [drive|classic]`: penalties on screen: false start, free play with a pick that comes back, roughing, the yellow chip, the Settings switch.
 - `tearqa.py [sizes]`: every ticket pulled with real touch events (not a mouse): full pull starts the game once, a small one springs back, a tap works.
 - `movesqa.py [sizes] [drive|classic] [off|def|back]`: practice field, pocket arrows with two fingers, pump fake, going up for a deep ball, runner moves, the slide, playing defense, tired backs; buttons must fit, not overlap and be big enough

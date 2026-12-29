@@ -137,7 +137,7 @@ function newCoord(side,lvl){const c={n:coachName(),side,y:0};for(const k of ['ca
  const best=['call','dev','rec'].sort((a,b)=>c[b]-c[a])[0];c[best]=Math.max(c[best],clamp(lvl,1,5));c.tr=best;
  c.lvl=Math.round((c.call+c.dev+c.rec)/3);c.sty=side==='oc'?['air','spread','spread','bal','bal','power'][ri(6)]:['blitz','bal','bal','soft'][ri(4)];
  c.pay=pay(c);c.yrs=2+ri(3);return c}
-/* an offensive coordinator who fits the school: the academies always run the option and nobody else does, unless you hire for it */
+/* an offensive coordinator who fits the school: the academies always run the option and nobody else does */
 const styAt=id=>F.byId[id].sty||'bal';
 function fitSty(c,id,own){if(!c||c.side!=='oc')return c;const b=styAt(id);if(b==='option')c.sty='option';else if(own||c.sty==='option')c.sty=b;return c}
 const lvlOf=c=>Math.round((c.call+c.dev+c.rec)/3);

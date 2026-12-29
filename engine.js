@@ -305,7 +305,7 @@ function play(opt){
   }
  }else{
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
-  const qr=o.t.sty==='option'?.36:qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB'),rs=qbRun?0:one(o.t,b2?'RB2':'RB');
+  const qr=o.t.sty==='option'?.38:qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<(o.t.sty==='option'?.7:.48)&&/* the option spreads the carries around */roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB'),rs=qbRun?0:one(o.t,b2?'RB2':'RB');
   if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);const nb=100-(g.ball+Math.round(rand(0,4)));add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}${nb<=0?' in the end zone. Touchback.':'!'}`,'to');takeaway(nb);useClock(secs);return}
   y=Math.round(norm(3.2+.55*e+m.run+.26*rs,3.6));if(R()<.047+.008*e+m.big*.6+.006*rs)y+=Math.round(rand(8,42));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
@@ -381,6 +381,6 @@ function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)ret
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}
 
-return {situation,setPens,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {setPens,situation,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();
