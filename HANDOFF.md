@@ -39,7 +39,6 @@ North star: **EA College Football 27's world and presentation, with arcade-style
 | `voice/` | Recorded announcer MP3s (play-by-play and each school's stadium PA lines). See "Recorded broadcast announcer". |
 | `PRODUCT.md` | Product truth: who it's for, purpose, constraints. |
 | `DESIGN.md` + `.impeccable/design.json` | The visual system (broadcast look): colors, type, shapes, components, rules. **Follow it for every new screen.** |
-| `.claude/skills/find-skills/SKILL.md` | A helper for Claude Code, not part of the game (added Dec 29, 2026 at the owner's request). Finds other Claude skills on skills.sh. Copied unchanged from github.com/vercel-labs/skills (MIT license). Never install a skill it finds without the owner's OK. Its search needs the skills.sh site allowed in the cloud environment. |
 | `.impeccable/surfaces/index-html.md` | The design direction contract. |
 | `tests/engine-stress.js` | `node tests/engine-stress.js` sims 3,000+ games and checks invariants. |
 | `tests/season-sim.js` | `node tests/season-sim.js 30 2` sims 30 seasons at realism 2: checks schedules, playoff rules, prints champions, playoff spots by conference, upset rates, prestige movement. |
