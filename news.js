@@ -80,7 +80,7 @@ function week(L,wk,prev){
   const top=(window.Awards&&Awards.watch?Awards.watch(L,3):[]);const x=top[0];
   if(x)push(L,{type:'head',t:`Heisman race: ${x.nm} takes the lead`,b:`${x.nm} (${nm(x.tid)} ${x.pos}) is the new Heisman favorite: ${x.line}.${top[1]?` ${top[1].nm} of ${nm(top[1].tid)} is next.`:''}`,tm:[x.tid],pri:2});
   s.hwPrev=hw.slice()}
- for(const r of (s.recs||[]).filter(r=>r.wk===wk&&!r.news)){r.news=1;push(L,{type:'head',t:`Record: ${r.nm} sets a new ${window.Awards.scName(r.sc)} mark`,b:window.Awards.recTxt(r)+'.',tm:[r.tid],pri:r.sc==='NAT'?3:2})}
+ for(const r of (s.recs||[]).filter(r=>r.wk===wk&&!r.news)){r.news=1;push(L,{type:'head',t:`${r.nm} breaks the ${window.Awards.scName(r.sc)} ${window.Awards.RT[r.t]} ${window.Awards.RKEYS[r.k].toLowerCase()} record`,b:window.Awards.recTxt(r)+'.',tm:[r.tid],pri:r.sc==='NAT'?3:2})}
  if(s.phase==='ccg'||Object.keys(s.champs||{}).length&&!s.champNews){if(Object.keys(s.champs||{}).length){s.champNews=1;
   const p4=F.P4.map(c=>s.champs[c]).filter(Boolean);
   push(L,{type:'head',t:'Conference champions crowned',b:F.order.filter(c=>s.champs[c]).map(c=>`${F.confs[c].n}: ${nm(s.champs[c])}`).join(' · ')+'.',tm:p4,pri:2})}}

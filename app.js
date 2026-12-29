@@ -64,7 +64,7 @@ function tickets(A,H,rv){
   b.style.setProperty('--mc',t?t.c:c);d.textContent=lb||d.dataset.d;const g=b.querySelector('.go');if(!g.dataset.d)g.dataset.d=g.firstChild.textContent;g.firstChild.textContent=lb?'Continue':g.dataset.d;g.classList.toggle('ct',!!lb);
   let h=b.querySelector('.mhx');if(!h){h=document.createElement('i');h.className='mhx';h.setAttribute('aria-hidden','true');b.querySelector('.t').appendChild(h)}h.innerHTML=t?F.helmet(t.id,1,'mhs'):''}
  const e=$('mEx');e.style.setProperty('--mc',H.c);const d=e.querySelector('.t span');d.textContent=`${A.n} at ${H.n}${rv?`. ${rv.n}.`:''} Or pick any two teams.`;
- const s=$('setup');s.style.setProperty('--ac',Drive.accent(A.id,H.c));s.style.setProperty('--ho',Drive.accent(H.id,H.c));
+ const s=$('setup');s.style.setProperty('--ac',Drive.accent(A.id,A.c));s.style.setProperty('--ho',Drive.accent(H.id,H.c));
  for(const [q,t] of [['selA',A],['selH',H]])$(q).style.setProperty('--wd',nameW(t.n));
  let m=$('sHelm');if(!m){m=document.createElement('div');m.id='sHelm';m.setAttribute('aria-hidden','true');s.querySelector('.mu').appendChild(m)}m.innerHTML=F.helmet(A.id,1,'thm')+F.helmet(H.id,-1,'thm');
  $('start').innerHTML=cfg.a===cfg.h?'<span><b>Pick two different teams</b></span>':'<span><b>Tear to play</b><small>Pull down, or tap</small></span><svg viewBox="0 0 38 56" aria-hidden="true"><path d="M19 4v44M5 34l14 15 14-15"/></svg>'}
@@ -331,7 +331,7 @@ function callSheet(rd){
  const b=pl=>`<button data-p="${pl.id}">${art(pl)}<span>${esc(pl.n)}</span>${famTxt(pl)}</button>`;
  const spec=g.rtg?(fourth?`<div class="sec"><div class="sh gr">4th down</div><p class="cpu" style="margin:6px 0">Coach keeps the offense on the field. Go get it.</p></div>`:''):(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
  $('call').innerHTML=`<div class="read"><span>Coverage look</span><b>${esc(rd.shellTxt)}</b></div>`+(fourth?spec:'')+
-  sheetGroups().map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
+  sheetGroups().map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}"${k==='book'?` data-book style="--tc:${g.T[g.user].t.c}"`:''}>${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
   `<div class="prefs"><button data-fl="1" aria-pressed="${F.flipped()}">Flip plays: ${F.flipped()?'on':'off'}</button><button data-pa="1" aria-pressed="${PREF.aim}">Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}</button></div>`;
  $('call').classList.toggle('flipd',F.flipped());
  $('call').onclick=e=>{const bt=e.target.closest('button');if(!bt||kicking)return;
