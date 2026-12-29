@@ -112,7 +112,7 @@ function letters(t){const keys=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ',"'",'-','.'],lb=
   t.value=k==='del'?v.slice(0,-1):(v+(/[A-Z]/.test(k)&&/[a-z.]$/i.test(v)&&!/\.$/.test(v)?k.toLowerCase():k)).slice(0,t.maxLength>0?t.maxLength:40);t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));paint()}}
 
 /* ---------- labels, ring and the small message ---------- */
-const LAB=[['aJuke',0],['aSpin',1],['aStiff',2],['aFC',3],['aHurd',3],['aTruck',7],['aDive',4],['aPump',4],['aGo',0],['aHit',0],['aSwat',0],['aPick',3],['aSw',1],['aScr',7],['aAway',6],['chg',1],['pMot',2],['pFlip',3],['pHot',5],['kGo',0]];
+const LAB=[['aJuke',0],['aSpin',1],['aStiff',2],['aFC',3],['aHurd',3],['aTruck',7],['aDive',4],['aPump',4],['aGo',0],['aPitch',5],['aHit',0],['aSwat',0],['aPick',3],['aSw',1],['aScr',7],['aAway',6],['chg',1],['pMot',2],['pFlip',3],['pHot',5],['kGo',0]];
 function labels(){for(const [id,i] of LAB){const b=$(id);if(b&&b.dataset.pb!==K.n[i]){b.dataset.pb=K.n[i];b.style.setProperty('--pb',K.c[i])}}
  const s=$('aSnap');if(s&&s.dataset.pb!==K.n[0]){s.dataset.pb=K.n[0];s.style.setProperty('--pb',K.c[0])}}
 function paint(){if(!ring){ring=document.createElement('div');ring.id='padRing';ring.setAttribute('aria-hidden','true');B.appendChild(ring)}
@@ -181,7 +181,7 @@ function play(dn,upB,now,L,R){
  if(F.inPocket()){THROW.forEach((b,i)=>{if(dn(b))F.padThrow(i,true);else if(upB(b))F.padThrow(i,false)});if(dn(7))F.scramble();else if(dn(6))F.throwAway();else if(dn(4))F.pump();return}
  if(F.canGo()){if(dn(0)){F.goUp();const b=$('aGo');if(b)b.disabled=true}return}
  const c=F.state&&F.state.carrier;if(!c)return;
- if(dn(0))F.juke();else if(dn(1))F.spin();else if(dn(2))F.stiff();else if(dn(3)){if($('aFC'))F.fairCatch();else F.hurdle()}else if(dn(7))F.truck();else if(dn(4))F.dive();
+ if(dn(5)&&F.canPitch())F.pitch();else if(dn(0))F.juke();else if(dn(1))F.spin();else if(dn(2))F.stiff();else if(dn(3)){if($('aFC'))F.fairCatch();else F.hurdle()}else if(dn(7))F.truck();else if(dn(4))F.dive();
  if(R[2]>.7){if(!flick){flick=true;if(Math.abs(R[0])>Math.abs(R[1]))F.juke(R[0]>0?1:-1);else if(R[1]>0)F.spin();else F.stiff()}}else if(R[2]<.4)flick=false}
 
 const start=()=>{if(!raf)raf=requestAnimationFrame(tick)};

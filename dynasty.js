@@ -47,7 +47,7 @@ function init(L,o){
  for(const t of F.teams){L.ros[t.id]=genRoster(L,t.p);L.coaches[t.id]={n:coachName(),y:ri(8)};L.aisec[t.id]=60}
  L.coach={name:o.coachName||'Coach',start:L.year,hist:[],troph:[],sec:70,tenure:0,yrs:5,teams:[o.follow]};
  L.coaches[o.follow]={n:L.coach.name,y:0,me:true};
- {const pr=F.byId[o.follow].p,l=()=>Math.round(clamp(1.5+pr/30+norm(0,.8),1,5));L.staff={oc:newCoord('oc',l()),dc:newCoord('dc',l())}}
+ {const pr=F.byId[o.follow].p,l=()=>Math.round(clamp(1.5+pr/30+norm(0,.8),1,5));L.staff={oc:fitSty(newCoord('oc',l()),o.follow,1),dc:newCoord('dc',l())}}
 }
 /* ---------- eligibility: 2026 rule (5 seasons in 5 years) or classic (4 seasons + a redshirt year) ---------- */
 const maxY=L=>5;
@@ -128,7 +128,7 @@ function rushBack(L,pid){const p=L.ros[L.follow].find(x=>x.id===pid);if(!p||!can
  const e=(L.s.inj||[]).find(x=>x.id===pid&&!x.back);if(e)e.back=1;return true}
 /* ---------- coordinators: play calling, development and recruiting ratings, a style, a contract and a salary ---------- */
 const CTR={call:'Play caller',dev:'Developer',rec:'Recruiter',scheme:'Play caller'};
-const OSTY={air:['Air raid',.1],spread:['Spread',.04],bal:['Balanced',0],power:['Power run',-.1]},DSTY={blitz:'Blitz heavy',bal:'Balanced',soft:"Bend don't break"};
+const OSTY={air:['Air raid',.1],spread:['Spread',.04],bal:['Balanced',0],power:['Power run',-.1],option:['Option',-.26]},DSTY={blitz:'Blitz heavy',bal:'Balanced',soft:"Bend don't break"};
 const pay=c=>Math.round((150+(c.call+c.dev+c.rec-3)*115)/10)*10;
 /* fills in the new fields on a coordinator from an older save */
 function fixC(c){if(!c||c.call!=null)return c;const b=c.lvl||3,sp=c.tr==='scheme'?'call':c.tr;
@@ -137,6 +137,9 @@ function newCoord(side,lvl){const c={n:coachName(),side,y:0};for(const k of ['ca
  const best=['call','dev','rec'].sort((a,b)=>c[b]-c[a])[0];c[best]=Math.max(c[best],clamp(lvl,1,5));c.tr=best;
  c.lvl=Math.round((c.call+c.dev+c.rec)/3);c.sty=side==='oc'?['air','spread','spread','bal','bal','power'][ri(6)]:['blitz','bal','bal','soft'][ri(4)];
  c.pay=pay(c);c.yrs=2+ri(3);return c}
+/* an offensive coordinator who fits the school: the academies always run the option and nobody else does, unless you hire for it */
+const styAt=id=>F.byId[id].sty||'bal';
+function fitSty(c,id,own){if(!c||c.side!=='oc')return c;const b=styAt(id);if(b==='option')c.sty='option';else if(own||c.sty==='option')c.sty=b;return c}
 const lvlOf=c=>Math.round((c.call+c.dev+c.rec)/3);
 function staffOf(L){const S=L.staff||{};fixC(S.oc);fixC(S.dc);return S}
 /* the money your AD gives you for the two coordinators, in $K a year */
@@ -149,34 +152,34 @@ const devBonus=(L,g)=>{const S=staffOf(L),c=['QB','RB','WR','TE','OL'].includes(
 /* ---------- the other schools' coordinators (Dynasty): same ratings and styles as yours ---------- */
 const aiOn=(L,id)=>L.mode==='dynasty'&&id!==L.follow;
 const aiLv=(L,id)=>Math.round(clamp(1.5+P(L,id)/30+norm(0,1),1,5));
-function aiStaff(L,id){L.ais=L.ais||{};let S=L.ais[id];if(!S)S=L.ais[id]={oc:newCoord('oc',aiLv(L,id)),dc:newCoord('dc',aiLv(L,id))};return S}
+function aiStaff(L,id){L.ais=L.ais||{};let S=L.ais[id];if(!S)S=L.ais[id]={oc:fitSty(newCoord('oc',aiLv(L,id)),id,1),dc:newCoord('dc',aiLv(L,id))};return S}
 const aiBonus=(L,id)=>{const S=aiStaff(L,id);return {o:(S.oc.call-2)*.25,d:(S.dc.call-2)*.25}};
 /* development and recruiting are measured against an average staff, so the league's ratings don't creep up */
 const aiDev=(L,id,g)=>{const S=aiStaff(L,id),c=['QB','RB','WR','TE','OL'].includes(g)?S.oc:S.dc;return 1+(c.dev-3.4)*.04};
 const aiRec=(L,id)=>{if(!id||!aiOn(L,id))return 1;const S=aiStaff(L,id);return 1+((S.oc.rec+S.dc.rec)/2-3.4)*.05};
-function aiLean(L,id){const S=aiStaff(L,id);return {p:OSTY[S.oc.sty][1],d:S.dc.sty}}
+function aiLean(L,id){const S=aiStaff(L,id),y=styAt(id)==='option'?'option':S.oc.sty;return {p:OSTY[y][1],d:S.dc.sty,s:y}}
 /* each offseason: coordinators improve after good years, some leave when their deals run out, and bigger programs hire the best away */
 function aiStaffOff(L){if(L.mode!=='dynasty')return [];const moves=[],ids=F.teams.map(t=>t.id).filter(id=>id!==L.follow);
  for(const id of ids){const S=aiStaff(L,id),rk=Season.rankOf(L,id)||99;
   for(const k of ['oc','dc']){const x=S[k];x.y++;x.yrs=(x.yrs??2)-1;
    if(rk<=25&&R()<.3){const ks=['call','dev','rec'].filter(q=>x[q]<5);if(ks.length){x[ks[ri(ks.length)]]++;x.lvl=lvlOf(x)}}
-   if(x.yrs<=0&&R()<.3){S[k]=newCoord(k,aiLv(L,id));moves.push({k,n:x.n,from:id,why:'left'});continue}
+   if(x.yrs<=0&&R()<.3){S[k]=fitSty(newCoord(k,aiLv(L,id)),id,R()<.5);moves.push({k,n:x.n,from:id,why:'left'});continue}
    if(x.yrs<=0)x.yrs=2+ri(3)}}
  for(let i=0;i<16;i++){const to=ids[ri(ids.length)],k=R()<.5?'oc':'dc',S2=aiStaff(L,to),pt=P(L,to);let best=null;
   for(const id of ids){if(id===to||P(L,id)>=pt-5)continue;const c=aiStaff(L,id)[k];if(lvlOf(c)>lvlOf(S2[k])&&(!best||lvlOf(c)>lvlOf(best[1])))best=[id,c]}
-  if(best&&R()<.6){const [from,c]=best;aiStaff(L,from)[k]=newCoord(k,aiLv(L,from));c.y=0;c.yrs=3;S2[k]=c;moves.push({k,n:c.n,from,to,why:'hired'})}}
+  if(best&&R()<.6){const [from,c]=best;aiStaff(L,from)[k]=fitSty(newCoord(k,aiLv(L,from)),from,R()<.5);c.y=0;c.yrs=3;S2[k]=fitSty(c,to);moves.push({k,n:c.n,from,to,why:'hired'})}}
  return moves}
 /* a school hiring a head coach can promote a coordinator from a smaller program */
 function promoteCoord(L,id,skip){const pp=P(L,id);let best=null,bs=-1;
  for(const t of F.teams){const cid=t.id;if(cid===id||cid===L.follow||(skip&&skip.has(cid))||P(L,cid)>pp+5||L.mode!=='dynasty')continue;const S=aiStaff(L,cid);
   for(const k of ['oc','dc']){const c=S[k],v=lvlOf(c)+R()*1.5;if(lvlOf(c)>=3&&v>bs){bs=v;best=[cid,k,c]}}}
- if(!best)return null;const [cid,k,c]=best;aiStaff(L,cid)[k]=newCoord(k,aiLv(L,cid));return {n:c.n,cfrom:cid,ck:k}}
+ if(!best)return null;const [cid,k,c]=best;aiStaff(L,cid)[k]=fitSty(newCoord(k,aiLv(L,cid)),cid,R()<.5);return {n:c.n,cfrom:cid,ck:k}}
 /* other schools' players: playing time and winning decide who is happy. Starters on winners stay, good backups stuck behind someone look around */
 function aiMood(p,starter,wp,contender){return clamp(Math.round(70+(starter?12:p.y<=1?0:-12-(p.o>=75?8:0))+(wp-.5)*30+(contender?5:0)),5,100)}
 const aiMoodF=m=>clamp(1+(65-m)/35,.4,2.2);
 /* how your coordinators call it: the offense leans run or pass, the defense blitzes or sits back */
-function lean(L){const S=staffOf(L);return {p:S.oc?OSTY[S.oc.sty][1]:0,d:S.dc?S.dc.sty:'bal'}}
-function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++)out.push(newCoord(side,Math.round(clamp(1.5+pr/30+norm(0,1),1,5))));
+function lean(L){const S=staffOf(L);const y=S.oc?S.oc.sty:styAt(L.follow);return {p:OSTY[y][1],d:S.dc?S.dc.sty:'bal',s:y}}
+function coordCands(L,side){const pr=P(L,L.follow),out=[];for(let i=0;i<4;i++){const c=newCoord(side,Math.round(clamp(1.5+pr/30+norm(0,1),1,5)));/* at an academy most of the candidates know the option */out.push(side==='oc'&&styAt(L.follow)==='option'&&i<3?fitSty(c,L.follow):c)}
  if(!out.some(c=>canPay(L,side,c.pay))){const c=newCoord(side,1);c.pay=150;out.push(c)}return out}
 /* the lists are made before you spend anything, so hiring one coordinator can price out everybody on the other list: an open job always has someone you can afford */
 function topUp(L,side,list){if(!staffOf(L)[side]&&!list.some(c=>canPay(L,side,c.pay))){const c=newCoord(side,1);c.pay=Math.max(0,Math.min(150,budget(L)-payroll(L,side)));list.push(c)}return list}

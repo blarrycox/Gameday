@@ -3,7 +3,9 @@
    Works in every mode; you can go back and forth between this and the field between any two plays. */
 window.Quick=(function(){
 const E=window.CFB,F=window.Field,$=i=>document.getElementById(i),esc=E.esc;
-const A=()=>App._q,W=[['Quick',['slants','mesh','smash','stick','bubble','screen','hot','curlflat','rpo']],['Deep',['verts','posts','dagger','flood','pashot','pa','fade','boot','outs']],['Run',['iz','oz','power','toss','counter','draw','keep','qbpower','sneak']],['Trick',['flea','hbpass','hooklat','reverse']]];
+const A=()=>App._q,ALLW=[['Quick',['slants','mesh','smash','stick','bubble','screen','hot','curlflat','rpo']],['Deep',['verts','posts','dagger','flood','pashot','pa','fade','boot','outs']],['Run',['iz','oz','power','toss','counter','draw','keep','qbpower','sneak']],['Trick',['flea','hbpass','hooklat','reverse']]];
+/* the first tab is your own playbook */
+let W=ALLW;const books=()=>{const B=F.BOOKS[F.bookOf(T(E.g.poss))];W=[['Playbook',B.sig],...ALLW]};
 const DEF=[['zone','Zone','Keep it in front of you'],['man','Man','Tight, but one miss is a big play'],['blitz','Blitz','Sacks and picks, or a long one'],['run','Stop the run','Load the box'],['prevent','Prevent','Give up short, stop the bomb']];
 const COACH_D={heavy:'f43',base:'f43',spread:'nickel',empty:'dime'},ORD=['','1st','2nd','3rd','4th'];
 let G=null,seen=0,was=null,segs=[],drv=null,tab=0,busy=false,tok=0,rush=false,wake=null,said='';
@@ -97,9 +99,9 @@ function extras(off){const g=E.g,late=!g.ot&&(g.q===2||g.q===4)&&g.clock<=300;
 function util(b,go){const g=E.g,u=b.dataset.u;if(!u)return false;said='';
  if(u==='kneel')go(()=>E.kneel());else if(u==='spike')go(()=>E.spike());else if(u==='hurry'){g.hurry=!g.hurry;b.setAttribute('aria-pressed',String(g.hurry));b.textContent=`No huddle: ${g.hurry?'on':'off'}`}
  else if(u==='speed'){const P=A().PREF;P.qs=fast()?1:2;A().save();b.setAttribute('aria-pressed',String(fast()));b.textContent=`Speed: ${fast()?'fast':'normal'}`}return true}
-function offense(go){const g=E.g,q=A(),fg=117-g.ball,four=g.down===4,late=!g.ot&&(g.q===2||g.q===4)&&g.clock<=60;
+function offense(go){books();const g=E.g,q=A(),fg=117-g.ball,four=g.down===4,late=!g.ot&&(g.q===2||g.q===4)&&g.clock<=60;
  const sp=!g.rtg&&(four||late&&fg<=60||g.down===3&&fg<=45)?`<div class="sec"><div class="pb qsp">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yards, ${Math.round(E.fgPct(fg)*100)}%</small></button>`:''}${four&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button>`:''}${four&&(fg<=60||!g.ot)?`<button class="sp" data-s="${fg<=52?'fakefg':'fakep'}"><span>Fake it</span><small>Need ${g.togo}</small></button>`:''}</div></div>`:'';
- const draw=()=>{panel(sp+`<div class="qtabs" role="group" aria-label="Kind of play">${W.map((t,i)=>`<button data-t="${i}" aria-pressed="${i===tab}">${t[0]}</button>`).join('')}</div><div class="sec"><div class="pb${tab===3?' two':''}">${W[tab][1].map(id=>F.PLAYS.find(p=>p.id===id)).map(p=>`<button data-p="${p.id}">${q.art(p)}<span>${esc(p.n)}</span>${q.famTxt(p)}</button>`).join('')}</div></div>`+extras(true));
+ const draw=()=>{panel(sp+`<div class="qtabs" role="group" aria-label="Kind of play">${W.map((t,i)=>`<button data-t="${i}" aria-pressed="${i===tab}">${t[0]}</button>`).join('')}</div><div class="sec"><div class="pb${tab===4?' two':''}">${W[tab][1].map(id=>F.PLAYS.find(p=>p.id===id)).map(p=>`<button data-p="${p.id}">${q.art(p)}<span>${esc(p.n)}</span>${q.famTxt(p)}</button>`).join('')}</div></div>`+extras(true));
   click(b=>{const d=b.dataset;if(d.t!=null){tab=+d.t;return draw()}if(util(b,go))return;
    if(d.s)return go(()=>{said='';d.s==='fakefg'||d.s==='fakep'?E.fake(d.s==='fakep'?'punt':'fg'):E.doFourth(d.s)});
    if(d.p){const p=F.PLAYS.find(x=>x.id===d.p);go(()=>{said=p.n;q.coach(p)})}})};

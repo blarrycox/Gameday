@@ -96,7 +96,9 @@ let cur=null;
 let quick=false;const hush=()=>watchFast||quick;
 function setQuick(v){const g=E.g;if(!g||g.over||g.user===null||cur.prac)return;clearTimeout(timer);dWait=null;watchFast=false;coachDrive=null;chosen=null;quick=cur.quick=v;clearOverlays();
  if(v)Quick.begin();else Quick.hide();E.setRetPlay(!v&&PREF.pr&&!g.rtg);F.clear();document.body.classList.remove('inplay');$('call').classList.remove('qbusy');$('call').innerHTML='';next()}
-const coach=pl=>{const f=F.famOf(pl.id);F.learn(pl.id);E.coachPlay(pl,f)};
+const coach=pl=>{const f=F.famOf(pl.id);F.learn(pl.id,myBook().sig.includes(pl.id));E.coachPlay(pl,f)};
+/* the playbook of whoever has the ball: your school's, or your offensive coordinator's in Dynasty */
+const myBook=()=>F.BOOKS[F.bookOf(E.off().t)];
 const quickBtn=()=>cur&&!cur.prac&&E.g.user!==null?'<button id="aQuick">Quick Call</button>':'';
 const bindQuick=()=>{const b=$('aQuick');if(b)b.onclick=()=>setQuick(true)};
 function startGame(opt,qc){
@@ -310,6 +312,8 @@ function art(pl){
 }
 const GROUPS=[['quick','Quick game','y',['slants','mesh','smash','bubble','hot','screen','stick','curlflat']],['drop','Dropback','b',['dagger','flood','fade','outs']],['shot','Shots','r',['verts','posts']],['pa','Play action and RPO','g',['pa','rpo','boot','pashot']],['run','Runs','o',['iz','oz','toss','power','counter','draw','keep','qbpower','sneak']],['trick','Trick plays','r',['flea','hbpass','hooklat','reverse']]];
 /* the defense remembers what you've been calling: say so on the card before he picks it again */
+/* your playbook first, then everything else you can call. Plays that belong to another kind of offense aren't on the sheet */
+const sheetGroups=()=>{const B=myBook();return [['book',`Your playbook: ${B.n}`,'y',B.sig],...GROUPS.map(([k,n,c,ids])=>[k,n,c,ids.filter(x=>!B.sig.includes(x))])].filter(g=>g[3].length)};
 const famTxt=pl=>{const f=F.famOf(pl.id);return f>=.6?'<small class="fam f2">They know it</small>':f>=.25?'<small class="fam">Seen it lately</small>':''};
 function callSheet(rd){
  document.body.classList.remove('inplay');
@@ -319,7 +323,7 @@ function callSheet(rd){
  const b=pl=>`<button data-p="${pl.id}">${art(pl)}<span>${esc(pl.n)}</span>${famTxt(pl)}</button>`;
  const spec=g.rtg?(fourth?`<div class="sec"><div class="sh gr">4th down</div><p class="cpu" style="margin:6px 0">Coach keeps the offense on the field. Go get it.</p></div>`:''):(fourth||(g.down===3&&fg<=45))?`<div class="sec"><div class="sh gr">${fourth?'4th down':'Special teams'}</div><div class="pb">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yds · ${pct}%</small></button>`:''}${fourth&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button><button class="sp" data-s="fakep"><span>Fake punt</span><small>Total gamble</small></button>`:''}${fourth&&!g.ot&&fg<=55?`<button class="sp" data-s="fakefg"><span>Fake field goal</span><small>Total gamble</small></button>`:''}</div></div>`:'';
  $('call').innerHTML=`<div class="read"><span>Coverage look</span><b>${esc(rd.shellTxt)}</b></div>`+(fourth?spec:'')+
-  GROUPS.map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
+  sheetGroups().map(([k,n,c,ids])=>`<div class="sec"><div class="sh ${c}">${n}</div><div class="pb">${ids.map(id=>b(F.PLAYS.find(p=>p.id===id))).join('')}</div></div>`).join('')+(fourth?'':spec)+
   `<div class="prefs"><button data-fl="1" aria-pressed="${F.flipped()}">Flip plays: ${F.flipped()?'on':'off'}</button><button data-pa="1" aria-pressed="${PREF.aim}">Passing: ${PREF.aim?'aim it yourself':'tap a receiver (easier)'}</button></div>`;
  $('call').classList.toggle('flipd',F.flipped());
  $('call').onclick=e=>{const bt=e.target.closest('button');if(!bt||kicking)return;
@@ -421,7 +425,11 @@ function acts(html,cls){const a=$('acts');a.className='acts'+(cls?' '+cls:'');a.
 let tapT=-1e9;
 function onTap(id,f){const b=$(id);if(!b)return;b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.stopPropagation();tapT=performance.now();f()});b.onclick=()=>{if(performance.now()-tapT>450)f()}}
 /* running: six moves in a tidy grid. A quarterback slides instead of diving */
-function runActs(fc){acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button><button id="aTruck">Truck</button>${fc?'<button id="aFC">Fair catch</button>':''}<button id="aHurd"${fc?' hidden':''}>Hurdle</button><button id="aDive">${F.qbRun()?'Slide':'Dive'}</button>`,'six');
+function runActs(fc){
+ /* an option play before the pitch: Pitch comes first and takes Hurdle's spot */
+ const opt=!fc&&F.optLive();if(opt){acts(`<div class="hint">${ph('Drag to steer. Pitch it before they hit you','Left stick to run. Pitch it before they hit you')}</div><button class="go" id="aPitch">Pitch</button><button id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button><button id="aTruck">Truck</button><button id="aDive">Slide</button>`,'six');
+  for(const [id,f] of [['aPitch',()=>F.pitch()],['aJuke',()=>F.juke()],['aSpin',()=>F.spin()],['aStiff',()=>F.stiff()],['aTruck',()=>F.truck()],['aDive',()=>F.dive()]])onTap(id,f);return}
+ acts(`<div class="hint">${ph('Drag to steer','Left stick to run')}</div><button class="go" id="aJuke">Juke</button><button id="aSpin">Spin</button><button id="aStiff">Stiff arm</button><button id="aTruck">Truck</button>${fc?'<button id="aFC">Fair catch</button>':''}<button id="aHurd"${fc?' hidden':''}>Hurdle</button><button id="aDive">${F.qbRun()?'Slide':'Dive'}</button>`,'six');
  for(const [id,f] of [['aJuke',()=>F.juke()],['aSpin',()=>F.spin()],['aStiff',()=>F.stiff()],['aTruck',()=>F.truck()],['aHurd',()=>F.hurdle()],['aDive',()=>F.dive()]])onTap(id,f);
  if(fc){onTap('aFC',()=>F.fairCatch());setTimeout(()=>{const b=$('aFC'),h=$('aHurd');if(b){b.remove();if(h)h.hidden=false}},900)}}
 /* hold an arrow to move the quarterback; the other thumb is free to aim */

@@ -217,6 +217,7 @@ const DF={f43:{n:'4-3',d:'Seven in the box',box:7,cov:2,run:-.35,cmp:.005,big:0,
 const PERS={heavy:{n:'Heavy',d:'2 TE, 2 backs',wide:1,pass:-.2},base:{n:'Base',d:'2 TE, 1 back',wide:2,pass:-.07},
  spread:{n:'Spread',d:'3 WR, 1 TE',wide:3,pass:.03},empty:{n:'Empty',d:'5 wide, no back',wide:5,pass:.22}};
 /* picked once per snap (the key changes every play) so the sheet and the snap agree */
+const SB={air:{cmp:-.012},spread:{cmp:-.004},power:{run:.12,cmp:.004},option:{run:.3,cmp:.005,big:.008}};
 function persNow(){const k=[g.poss,g.ball,g.down,g.togo,g.q,Math.round(g.clock)].join('|');if(g.persK===k&&g.pers)return g.pers;
  const w=g.ball>=97||g.togo<=1?{heavy:.5,base:.3,spread:.2}:g.togo<=2?{heavy:.3,base:.35,spread:.35}:g.down===3&&g.togo>=7?{spread:.55,empty:.4,base:.05}:{spread:.6,base:.22,heavy:.08,empty:.1};
  /* their offensive coordinator's style: an air raid lives in 4 and 5 wide, a power team in heavy sets */
@@ -265,6 +266,8 @@ function play(opt){
  if(!g.ot&&!g.nopen&&R()<.055)return flag();
  if(cpuKneel()&&g.poss!==g.user)return kneel();
  let pass=.43;const force=opt&&opt.force;
+ /* a team that lives in one kind of offense is good at it: running teams run it better and hit you over the top, so no style is just worse */
+ if(!force){const S=SB[o.t.sty];if(S)for(const k in S)m[k]+=S[k]}
  if(g.togo<=2)pass=.28;else if(g.down===3&&g.togo>=6)pass=.76;
  if(!g.ot&&g.q===4&&g.clock<480){if(diff<0)pass=.72;else if(diff>0)pass=.28}
  if(pp)pass=Math.min(.95,Math.max(.08,pass+PERS[pp].pass));
@@ -297,7 +300,7 @@ function play(opt){
   }
  }else{
   /* carries are shared: the starting back, a backup and some QB runs (one back no longer gets every carry) */
-  const qr=qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB'),rs=qbRun?0:one(o.t,b2?'RB2':'RB');
+  const qr=o.t.sty==='option'?.36:qa==='Dual threat'?.24:qa==='Pocket passer'?.07:.13,rr=R(),qbRun=force==='qbrun'||(force!=='run'&&rr<qr),b2=!qbRun&&rr<.48&&roster(o.t).RB2,rn=qbRun?QB:nm(o.t,b2?'RB2':'RB'),rp=P(o,rn,qbRun?'QB':'RB'),rs=qbRun?0:one(o.t,b2?'RB2':'RB');
   if(R()<.011+(W.fum||0)){o.to++;swing(1-g.poss,22);const nb=100-(g.ball+Math.round(rand(0,4)));add(`${pre} · ${sh(rn)} FUMBLES, recovered by ${d.t.ab}${nb<=0?' in the end zone. Touchback.':'!'}`,'to');takeaway(nb);useClock(secs);return}
   y=Math.round(norm(3.2+.55*e+m.run+.26*rs,3.6));if(R()<.047+.008*e+m.big*.6+.006*rs)y+=Math.round(rand(8,42));
   const ra=qbRun?'':arc(o.t,b2?'RB2':'RB');
@@ -367,8 +370,8 @@ function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickT
 function userConv(){return g&&!g.over&&!!g.conv}
 /* coach mode: you call it, the sim runs it */
 /* fam 0 to 1: how well the defense knows this call (Field.famOf). Run it over and over and it stops working */
-function coachPlay(pl,fam=0){moTick();const b0={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08}}[pl.id]||{},b={cmp:(b0.cmp||0)-.12*fam,big:(b0.big||0)-.05*fam,sack:(b0.sack||0)+.03*fam,run:(b0.run||0)-1.4*fam,int:.02*fam};
- play({force:pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true,id:pl.id});injuryCheck()}
+function coachPlay(pl,fam=0){moTick();const b0={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08},ycross:{cmp:-.01,big:.03},shallow:{cmp:.04,big:-.02},switch:{cmp:-.06,big:.07,sack:.01},rpoh:{cmp:.05,big:-.03},levels:{cmp:.02},papost:{cmp:-.04,big:.06},iso:{run:.12},leak:{cmp:-.03,big:.05},triple:{run:.15},speed:{run:.15}}[pl.id]||{},b={cmp:(b0.cmp||0)-.12*fam,big:(b0.big||0)-.05*fam,sack:(b0.sack||0)+.03*fam,run:(b0.run||0)-1.4*fam,int:.02*fam};
+ play({force:pl.opt?(R()<.5?'run':'qbrun'):pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true,id:pl.id});injuryCheck()}
 function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)return convert(autoTwo());if(g.kick)kickoff();else{cpuTimeouts();moTick();play();injuryCheck()}}
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}

@@ -60,12 +60,34 @@ const PLAYS=[
  {id:'counter',n:'Counter',k:'run',hole:-4,tip:'Step one way, cut back the other'},
  {id:'keep',n:'QB keep',k:'qbrun',hole:10,tip:'Read the end, QB takes it outside'},
  {id:'qbpower',n:'QB power',k:'qbrun',hole:3,tip:'QB follows the pulling guard'},
+ /* plays only one kind of offense runs (bk = whose playbook) */
+ {id:'ycross',bk:'air',n:'Y-cross',k:'pass',tip:'Tight end crosses behind the linebackers',r:{WR1:'go',WR2:'dig',SL:'flat',TE:'cross',RB:'check'}},
+ {id:'shallow',bk:'air',n:'Shallow cross',k:'pass',tip:'Slot runs under it all, dig opens behind him',r:{WR1:'dig',WR2:'go',SL:'dragS',TE:'hitch',RB:'check'}},
+ {id:'switch',bk:'spread',n:'Switch verts',k:'pass',tip:'Everybody deep, but they trade lanes',r:{WR1:'post',WR2:'go',SL:'go',TE:'seam',RB:'check'}},
+ {id:'rpoh',bk:'spread',n:'RPO hitch',k:'pass',pa:1,tip:'Run fake, then a quick hitch outside',r:{WR1:'hitch',WR2:'hitch',SL:'flat',TE:'block',RB:'block'}},
+ {id:'levels',bk:'bal',n:'Levels',k:'pass',tip:'In routes at two depths, read low to high',r:{WR1:'go',WR2:'dig',SL:'drag',TE:'cross',RB:'check'}},
+ {id:'papost',bk:'bal',n:'PA post',k:'pass',pa:1,tip:'Play fake, then the post behind the safety',r:{WR1:'post',WR2:'dig',SL:'flat',TE:'block',RB:'block'}},
+ {id:'iso',bk:'power',n:'Iso',k:'run',hole:1.5,tip:'Straight ahead, right at the linebacker'},
+ {id:'leak',bk:'power',n:'TE leak',k:'pass',pa:1,tip:'Everyone sells the run, the tight end slips out deep',r:{WR1:'dig',WR2:'go',SL:'flat',TE:'corner',RB:'block'}},
+ /* option football: the quarterback keeps it until you press Pitch */
+ {id:'triple',bk:'option',n:'Triple option',k:'qbrun',opt:1,hole:7,tip:'QB attacks inside. Pitch it when they take him'},
+ {id:'speed',bk:'option',n:'Speed option',k:'qbrun',opt:1,hole:14,tip:'Race to the edge. Pitch it when they take the QB'},
  /* trick plays: big gambles. Each one can fool the defense, or not (st.trick.read) */
  {id:'flea',n:'Flea flicker',k:'pass',pa:1,trick:'flea',tip:'Hand it off, the back pitches it back, throw deep',r:{WR1:'post',WR2:'go',SL:'seam',TE:'block',RB:'block'}},
  {id:'hbpass',n:'HB pass',k:'pass',trick:'hbp',tip:'Toss to the back. He pulls up and throws',r:{WR1:'go',WR2:'corner',SL:'seam',TE:'flat',RB:'block'}},
  {id:'hooklat',n:'Hook and lateral',k:'pass',trick:'hook',tip:'Outside receiver curls, then pitches to the trailing back',r:{WR1:'curl',WR2:'go',SL:'seam',TE:'drag',RB:'trail'}},
  {id:'reverse',n:'Reverse',k:'run',trick:'rev',hole:-16,tip:'Fake the sweep one way, the slot takes it back the other'}
 ];
+/* each offense's playbook: the plays it practices most. They sit at the top of your sheet and the defense is slower to catch on to them.
+   The computer calls them three times as often as the rest */
+const BOOKS={
+ air:{n:'Air raid',d:'Four and five wide, throw it everywhere',sig:['ycross','shallow','mesh','verts','stick','smash','screen','draw']},
+ spread:{n:'Spread',d:'Quick throws and room to run',sig:['rpoh','switch','rpo','bubble','keep','iz','slants','dagger']},
+ bal:{n:'Balanced',d:'A little of everything',sig:['levels','papost','curlflat','dagger','boot','oz','counter','flood']},
+ power:{n:'Power run',d:'Run it downhill, then throw over the top',sig:['iso','leak','power','counter','iz','boot','pashot','toss']},
+ option:{n:'Option',d:'Your quarterback reads it, keeps it or pitches it',sig:['triple','speed','keep','qbpower','toss','counter','pashot','rpo']}};
+const bookOf=t=>BOOKS[t&&t.sty]?t.sty:'bal';
+const inBook=(p,k)=>!p.bk||p.bk===k;
 const OFF=[['QB',MID,-5],['RB',MID-2.3,-5],['C',MID,-.6],['LG',MID-2.1,-.8],['RG',MID+2.1,-.8],['LT',MID-4.2,-1],['RT',MID+4.2,-1],['TE',MID-6.4,-1],['WR1',4.5,-.6],['SL',MID+12,-1.4],['WR2',W-4.5,-.6]];
 const OLNUM={C:55,LG:64,RG:68,LT:72,RT:77};
 const ELIG=['WR1','SL','WR2','TE','RB'];
@@ -221,7 +243,7 @@ const pickK=()=>mine()?[.5,.62,.72,.8][diffK]*(1+(st.fam||0)*.8):1,breakT=()=>mi
    Mixing in seven or eight different plays keeps everything fresh. */
 let heat={};
 const famOf=id=>{const h=heat[id]||0,p=PLAYS.find(q=>q.id===id);return p&&p.trick?clamp(h*1.2,0,1):clamp((h-.55)/1.5,0,1)};
-function learn(id){for(const k in heat)heat[k]*=(PLAYS.find(q=>q.id===k)||{}).trick?.94:.85;heat[id]=(heat[id]||0)+1}
+function learn(id,own){for(const k in heat)heat[k]*=(PLAYS.find(q=>q.id===k)||{}).trick?.94:.85;heat[id]=(heat[id]||0)+(own?.65:1)}
 /* false start: one of the big men moves before the snap. The whistle goes right away and the play never happens */
 function falseStart(){if(st.motion&&!st.motion.done)endMotion(true);const L=st.O.filter(p=>p.ol&&p.pos!=='C'),q=L[Math.floor(R()*L.length)];
  st.phase='live';st.t=0;st.ball={state:'held',by:st.qb};st.early={p:q,y:q.y};dropFlag(q.x+(q.x<MID?-2.5:2.5),st.los-2.4);
@@ -246,7 +268,7 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
  if(st.motion&&!st.motion.done)endMotion(true);
  buildRoutes();
  st.phase='live';st.t=0;st.ball={state:'held',by:st.qb};
- if(mine()){pumpH*=.86;st.fam=famOf(pl.id);learn(pl.id);
+ if(mine()){pumpH*=.86;st.fam=famOf(pl.id);learn(pl.id,BOOKS[bookOf(oT)].sig.includes(pl.id));
   /* a play they've seen: in zone, the nickel and the linebacker lock onto the slot and the tight end instead of guarding grass */
   if(pl.k==='pass'&&R()<st.fam*1.1)for(const [dp,op] of [['NB','SL'],['LB1','TE']]){const d=st.D.find(q=>q.pos===dp),o=st.O.find(q=>q.pos===op);if(d&&o&&d.role==='zone'&&pl.r[op]!=='block'){d.role='man';d.mark=o}}}
  /* trick plays: about two times in five the defense has seen it on film and doesn't bite, and it rarely falls for the same one twice in a game */
@@ -285,7 +307,10 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
    /* everybody flows to the fake sweep: linebackers and safeties are a step late coming back */
    if(!st.trick.read)for(const d of st.D){if(d.pos[0]==='L'||d.pos[0]==='S')d.react=1.25+R()*.3;else if(d.dl)d.engaged=(d.engaged||1)+.9;else if(d.pos[0]==='C')d.react=.5}}
   const rev=st.trick&&st.trick.k==='rev';
-  st.hand={who:pl.k==='qbrun'?st.qb:rev?st.O.find(p=>p.pos==='SL'):rb,at:pl.k==='qbrun'?.65:rev?.8:.42,hole:pl.hole===-1?MID:mx(pl.hole)+rand(-1.5,1.5)};
+  /* quarterback runs: the back leads the way (on the option he's the pitch man instead), and the defense has to honor the back first */
+  if(pl.k==='qbrun'&&pl.id!=='sneak'){if(!pl.opt){let d=null,bd=1e9;for(const q of st.D){if(q.dl||tk.has(q))continue;const k=Math.abs(q.x-mx(pl.hole))+Math.max(0,q.y-st.los-6)*.6;if(k<bd){bd=k;d=q}}if(d){rb.blk=d;rb.lock=false}}
+   for(const d of st.D)if(d.pos[0]==='L'||d.pos[0]==='S'||d.pos==='NB')d.react+=pl.opt?QBR.opt+(d.pos[0]==='S'?.15:0):QBR.keep}
+  st.hand={who:pl.k==='qbrun'?st.qb:rev?st.O.find(p=>p.pos==='SL'):rb,at:pl.k==='qbrun'?pl.id==='sneak'?.5:.34:rev?.8:.42,hole:pl.hole===-1?MID:mx(pl.hole)+rand(-1.5,1.5)};
  }
  if(st.info.pens&&R()<.012)offside();
  hooks.phase(pl.k==='pass'?'pocket':'handoff');
@@ -299,6 +324,7 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
    lag = how late a man defender sees the cut (seconds), zl/zv = the same for zone and how hard he closes, brk = how fast he breaks on the ball */
 const LV={lag:[.27,.16,.095,.04],zl:[.25,.14,.085,.01],zv:[.95,1.04,1.1,1.22],brk:[.98,1.07,1.13,1.27],tk:[-.065,-.02,.01,.04]};
 const lvl=k=>mine()?LV[k][diffK]:LV[k][2];
+const QBR={opt:.42,keep:.3};
 const RUN={SR:.35,CH:1.0,E:.017,ST:.035,CL:.42,SB:.42,BA:.6};
 const RUSH={T0:5.5,K:3,DT:.16,DBL:.42,RB:-.34,TE:-.14};
 const oOf=p=>p.o||st.info.off.t.o,dOf=d=>d.o||st.info.def.t.d;
@@ -329,6 +355,15 @@ function trickMove(p,t,dt){const tr=st.trick,qb=st.qb,L=st.los,rb=st.O.find(q=>q
   if(p===sl&&!st.carrier){moveTo(p,qb.x+(sl.x>qb.x?1.3:-1.3),L-4.6,7.8,dt);return true}
   if(p===rb){moveTo(p,mx(11),L-2.2,6.5,dt);return true}}
  return false}
+/* the option: the back stays outside and a step behind the quarterback until the ball is pitched (or it's too late) */
+const optRB=()=>st&&st.play&&st.play.opt&&!st.pitched&&st.phase==='live'&&(!st.carrier||st.carrier===st.qb)?st.O.find(p=>p.pos==='RB'):null;
+function optMove(p,dt){const q=st.qb,sd=Math.sign(mx(1)-MID)||1;moveTo(p,clamp(q.x+sd*4.4,1.2,W-1.2),Math.min(q.y-1.6,st.carrier?200:st.los-4.6),Math.min(p.spd,8.4),dt)}
+function canPitch(){const r=optRB();return !!(r&&st.carrier===st.qb&&!st.qb.fall&&!st.dv&&!(st.hurd>0)&&!r.fall&&r.y<=st.qb.y-.2&&hyp(r.x-st.qb.x,r.y-st.qb.y)<7.5)}
+function pitch(){if(!canPitch())return false;const r=optRB();st.pitched=1;
+ /* whoever had committed to the quarterback needs a beat to turn and chase */
+ for(const d of st.D)if(!d.dl&&hyp(d.x-st.qb.x,d.y-st.qb.y)<5&&d.react<st.t+.5)d.react=st.t+rand(.3,.55);
+ st.carrier=r;st.ball={state:'held',by:r};st.steer=null;st.steerDefault=null;st.juke=st.spin=0;st.aj=0;r.blk=null;
+ st.banner={txt:'PITCH',t:.6,T:.6,k:'good',team:st.info.off.t,mini:1};sfx('whoosh',.6);hooks.phase('run');return true}
 function trickEvents(t){const tr=st.trick,rb=st.O.find(q=>q.pos==='RB'),b=st.ball;
  if(tr.k==='flea'){
   if(!tr.a&&t>=.38&&b.state==='held'&&b.by===st.qb){st.ball={state:'held',by:rb};tr.a=1}
@@ -378,10 +413,12 @@ function update(dt){
  for(const p of st.O){
   if(p===car){runCarrier(p,dt);continue}
   if(st.trick&&trickMove(p,t,dt))continue;
+  if(pl.opt&&p.pos==='RB'&&optRB()===p){optMove(p,dt);continue}
   if(p.blk&&(car||pl.k!=='pass')&&t>.15){blockFor(p,dt);continue}
   if(car&&p!==car){p.vx*=.9;p.vy*=.9;continue}
   if(p===qb){
-   if(st.hand&&st.hand.who!==qb&&t<st.hand.at)moveTo(p,mx(-.6),L-5.2,3,dt);
+   if(st.hand&&st.hand.who===qb&&t<st.hand.at)moveTo(p,p.x+(st.hand.hole-MID)*.3,L-4.4,5.5,dt);
+   else if(st.hand&&t<st.hand.at)moveTo(p,mx(-.6),L-5.2,3,dt);
    else if(pl.k==='pass'&&ball.state==='held'&&ball.by===qb){
     const boot=pl.id==='boot'||(st.trick&&st.trick.k==='hbp'),bx=boot&&t>=.55?mx(6.5):MID,by=boot&&t>=.55?L-4.6:L-7.2;
     const pv=pocketV();if((pv||st.pkM)&&!(pl.pa&&t<.4)&&!(st.trick&&!st.trick.a&&t<1)){movePocket(p,pv,dt);if(st.carrier)continue}
@@ -792,6 +829,7 @@ function aiQB(t){const qb=st.qb;if(st.play.k!=='pass'||st.ball.state!=='held'||s
  if(t>=st.qbT+1.1||(press&&t>1.05)){const r=R();if((bsep>1.0&&bl>.9)||r<.25)throwTo(best,false);else if(r<.45&&!st.scr){st.scr=1;scramble()}else throwAway();return}}
 /* CPU ball carriers cut away from the nearest tackler in front of them */
 function aiSteer(p){
+ if(p===st.qb&&canPitch()&&st.t>st.hand.at+.25){let a=9,b=9;const r=optRB();for(const d of st.D){if(d.stun>0||d.engaged>st.t)continue;a=Math.min(a,hyp(d.x-p.x,d.y-p.y));b=Math.min(b,hyp(d.x-r.x,d.y-r.y))}if(a<2.6&&b>a+.6&&R()<.35){pitch();return}}
  if(st.hand&&st.t<st.hand.at+.55&&st.steerDefault!=null){st.steer=st.steerDefault;return}
  if((st.aiT=(st.aiT||0)-1/60)>0)return;st.aiT=.2;
  /* look 4 yards ahead in a few lanes and take the one with the most room; straight ahead wins ties */
@@ -977,6 +1015,7 @@ function key(e){if(st&&st.ai){if(st.ctl){const v={ArrowLeft:[-1,0],ArrowRight:[1
  if(pa&&inPocket()){if(pa[0])pkK.x=pa[0];if(pa[1])pkK.y=pa[1];e.preventDefault()}
  else if((k==='p'||k==='P')&&inPocket())pump();
  else if(k===' '&&canGo()){goUp();e.preventDefault()}
+ else if((k==='q'||k==='Q')&&canPitch())pitch();
  else if((k==='w'||k==='W')&&st.carrier)truck();
  else if((k==='e'||k==='E')&&st.carrier)hurdle();
  else if((k==='x'||k==='X')&&st.carrier)dive();
@@ -1759,8 +1798,9 @@ function standsShot(info,sec){setup(info);st.phase='idle';st.O=[];st.D=[];st.emp
 function clear(){st=null;cancelHold();draw()}
 
 function cpuRun(){if(rp)rp.done();if(!st||st.phase!=='pre')return;const tg=st.togo,dn=st.info.down||1;
- const pb={heavy:-.2,base:-.07,spread:.03,empty:.22}[st.info.pers]||0,pass=st.info.want?st.info.want==='pass':st.info.pers==='empty'||R()<Math.min(.95,Math.max(.08,(tg<=2?.3:dn===3&&tg>=6?.82:.52)+pb)),pool=PLAYS.filter(p=>pass?p.k==='pass':p.k==='run'&&!p.qb);
- if(!st.info.dcall&&R()<.5)setFlip(true);setPlay(pool[Math.floor(R()*pool.length)]);st.ai=true;st.ctl=ctlPos?st.D.find(d=>d.pos===(st.info.ctlPick||CTL[ctlPos]))||null:null;ctlK.x=ctlK.y=0;snap();st.qbT=st.cov==='C0'?1.42+R()*.7:st.cov==='C1'?1.7+R()*.6:1.9+R()*.7}
+ const pb={heavy:-.2,base:-.07,spread:.03,empty:.22}[st.info.pers]||0,oT=st.info.off.t,bk=bookOf(oT),B=BOOKS[bk],pass=st.info.want?st.info.want==='pass':st.info.pers==='empty'&&bk!=='option'||R()<Math.min(.95,Math.max(.08,(tg<=2?.3:dn===3&&tg>=6?.82:.52)+pb+(oT.lean||0)))/* each offense calls its own kind of game */,
+  pool=PLAYS.filter(p=>inBook(p,bk)&&(pass?p.k==='pass':p.k==='run'||p.k==='qbrun'&&bk==='option'&&(p.id!=='sneak'||tg<=2)));
+ if(!st.info.dcall&&R()<.5)setFlip(true);{const w=p=>B.sig.includes(p.id)?bk==='option'&&p.opt?6:3:1;let x=R()*pool.reduce((a,p)=>a+w(p),0),c=pool[0];for(const p of pool){x-=w(p);if(x<=0){c=p;break}}setPlay(c)}st.ai=true;st.ctl=ctlPos?st.D.find(d=>d.pos===(st.info.ctlPick||CTL[ctlPos]))||null:null;ctlK.x=ctlK.y=0;snap();st.qbT=st.cov==='C0'?1.42+R()*.7:st.cov==='C1'?1.7+R()*.6:1.9+R()*.7}
 function isCpu(){return !!(st&&st.ai)}
 /* optional: take over one defender on the other team's snaps. Off unless you pick a position in Settings */
 const CTL={LB:'LB1',S:'S2',CB:'CB1',DE:'DE2'};let ctlPos=null;
@@ -1769,5 +1809,5 @@ let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 /* time of day: day, gold (late-afternoon sun), dusk (sun down, lights on), night. Day and gold paint the stadium in daylight; dusk and night light it */
 function setTime(v){tod=['day','gold','dusk','night'].includes(v)?v:'night';const nd=tod==='day'||tod==='gold'?'day':'night';if(nd!==dayT){dayT=nd;fcache=null}}
-return {famOf,_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),famOf,_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

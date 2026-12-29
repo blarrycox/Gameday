@@ -72,6 +72,14 @@ for(const [k,[name,list]] of Object.entries(C)){
  confs[k]={id:k,n:name,teams:[]};
  for(const [id,n,m,ab,c,p] of list){const t={id,n,m,ab,c,p,conf:k};teams.push(t);byId[id]=t;confs[k].teams.push(t)}
 }
+/* how each school likes to play offense: air raid, spread, balanced, power run or the option. Schools not listed are balanced.
+   In Dynasty a school starts here and then follows whoever its offensive coordinator is (the academies always run the option) */
+const STY={};for(const [k,l] of Object.entries({
+ option:'army navy af',
+ air:'ttu miss tenn wsu haw unt wku hou msst usc lou smu shsu txst nmsu',
+ power:'iowa wis mich uga minn stan bc ksu utah iowa isu pitt uk ark nw rutg ndsu gaso jmu troy buff niu sdsu wyo conn tem',
+ spread:'osu ore lsu fla aub ou tcu bay okst ucf asu colo clem fsu unc wake vt syr uva ind md pur ill neb mem tul usf utsa ecu tlsa clt fau bsu fres usu app ccu arst mrsh odu lib jvst kenn tol ohio wmu unlv unm van sc mia rice uab'}))for(const id of l.split(' '))STY[id]=k;
+for(const t of teams)t.sty=STY[t.id]||'bal';
 /* stable default offense/defense ratings for Exhibition (made up, from prestige) */
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 for(const t of teams){const b=50+t.p*.42,sp=(hash(t.id)%9)-4;t.o=Math.round(b+sp/2);t.d=Math.round(b-sp/2)}
