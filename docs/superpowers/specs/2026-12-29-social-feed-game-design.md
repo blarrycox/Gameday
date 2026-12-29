@@ -1,6 +1,6 @@
 # "Clout" (placeholder name): design
 
-Status: waiting for Blaise's approval. Nothing is built yet.
+Status: approved by Blaise, Dec 29, 2026. Stage 1 (playable sample) in progress.
 This is a separate game from Gameday. The document sits here only until the new game has its own project.
 
 ## What it is and why
