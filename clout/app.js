@@ -18,9 +18,9 @@ const F = {
 };
 const MOUTH = { sweet: 'M38 74q12 11 24 0', dry: 'M40 77h20', chaos: 'M36 72h28q-4 16-14 16T36 72', grand: 'M43 78q7-4 14 0' };
 const face = (id) => {
-  const f = F[id]; if (!f) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const col = ['#ff8a5c', '#8fd3e8', '#ffd23f', '#a5e05f'][h % 4]; return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${col}"/><circle cx="36" cy="46" r="5" fill="#3d0a24"/><circle cx="64" cy="46" r="5" fill="#3d0a24"/><path d="M38 66h24" stroke="#3d0a24" stroke-width="4" stroke-linecap="round"/></svg>`; }
+  const f = F[id]; if (!f) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const col = ['#ff8a5c', '#8fd3e8', '#ffd23f', '#a5e05f'][h % 4]; return `<svg class="f" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${col}"/><circle cx="36" cy="46" r="5" fill="#3d0a24"/><circle cx="64" cy="46" r="5" fill="#3d0a24"/><path d="M38 66h24" stroke="#3d0a24" stroke-width="4" stroke-linecap="round"/></svg>`; }
   const big = MOUTH[by[id].voice];
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g><path d="M0 0h100v100H0z" fill="${f[1]}"/><path d="M14 104q4-20 36-20t36 20" fill="#3d0a24"/><rect x="41" y="78" width="18" height="14" fill="${f[0]}"/><ellipse cx="50" cy="58" rx="27" ry="31" fill="${f[0]}"/><path d="M62 31q15 10 15 27 0 24-20 30 12-24 5-57" fill="#3d0a24" opacity=".12"/><circle cx="38" cy="56" r="3.6" fill="#1d1a26"/><circle cx="62" cy="56" r="3.6" fill="#1d1a26"/><path d="${big}" fill="${by[id].voice === 'chaos' ? '#7a1420' : 'none'}" stroke="#4a1a1a" stroke-width="3" stroke-linecap="round"/>${f[2]}${f[3]}</g></svg>`;
+  return `<svg class="f" viewBox="0 0 100 100" aria-hidden="true"><g><path d="M0 0h100v100H0z" fill="${f[1]}"/><path d="M14 104q4-20 36-20t36 20" fill="#3d0a24"/><rect x="41" y="78" width="18" height="14" fill="${f[0]}"/><ellipse cx="50" cy="58" rx="27" ry="31" fill="${f[0]}"/><path d="M62 31q15 10 15 27 0 24-20 30 12-24 5-57" fill="#3d0a24" opacity=".12"/><circle cx="38" cy="56" r="3.6" fill="#1d1a26"/><circle cx="62" cy="56" r="3.6" fill="#1d1a26"/><path d="${big}" fill="${by[id].voice === 'chaos' ? '#7a1420' : 'none'}" stroke="#4a1a1a" stroke-width="3" stroke-linecap="round"/>${f[2]}${f[3]}</g></svg>`;
 };
 // The crowd grows with the follower count.
 function crowd() {
@@ -39,10 +39,14 @@ const OUT = { flop: 'Flopped', normal: 'Did fine', good: 'Did well', viral: 'Wen
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { $('note').textContent = "This browser isn't saving your game. Keep this page open."; } };
 const load = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); return x && x.v === 1 && x.me && x.rel && Array.isArray(x.posts) && x.followers > 0 && x.today && x.decks && x.seen && W.cast.every((c) => typeof x.rel[c.id] === 'number' && Array.isArray(x.chats[c.id])) ? x : null; } catch (e) { return null; } };
 
+const mine = () => `<svg class="f" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0h100v100H0z" fill="#d92a18"/><text x="50" y="68" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="900" font-size="52" fill="#fff">${esc([...s.me.name][0].toUpperCase())}</text></svg>`;
+const who = () => `<b>${esc(s.me.name)}</b> <i>@${esc(s.me.handle || 'you')}</i>`;
+const ico = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I = { reply: ico('M4 5h16v11H11l-5 4v-4H4z'), share: ico('M3 10v5h4l11 5V5L7 10zM7 15l1 6h3l-1-4.600M21 10v5'), like: ico('M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z') };
 const comment = (c, p, i) => {
-  if (c.who === 'me') return `<div class="c me" style="--i:${i};display:block"><i>You to ${esc(by[c.to] ? by[c.to].name : c.to)}</i><div class="t">${esc(c.text)}</div></div>`;
+  if (c.who === 'me') return `<div class="c" style="--i:${i}">${mine()}<div>${who()}<i> to ${esc(by[c.to] ? by[c.to].name : c.to)}</i><div>${esc(c.text)}</div></div></div>`;
   const k = by[c.who], id = p.id + ':' + i;
-  return `<div class="c" style="--i:${i}">${face(c.who)}<div><b>${esc(k ? k.name : c.who)}</b> ${k ? `<i>@${k.handle}</i>` : ''}<div>${esc(c.text)}</div>${open === id ? `<form class="row" data-reply="${p.id}" data-who="${esc(c.who)}"><input id="rt" maxlength="500" autocomplete="off" aria-label="Your reply" style="flex:1 1 180px;width:auto"><button>Reply</button></form>` : `<button class="quiet" data-open="${id}">Reply</button>`}</div></div>`;
+  return `<div class="c" style="--i:${i}">${face(c.who)}<div><b>${esc(k ? k.name : c.who)}</b> ${k ? `<i>@${k.handle}</i>` : ''}<div>${esc(c.text)}</div>${open === id ? `<form class="row" data-reply="${p.id}" data-who="${esc(c.who)}"><input id="rt" maxlength="500" autocomplete="off" aria-label="Your reply" style="flex:1 1 180px;width:auto"><button>Reply</button></form>` : `<button class="quiet" data-open="${id}">${I.reply}Reply</button>`}</div></div>`;
 };
 function draw() {
   $('start').hidden = !!s; $('game').hidden = !s; if (!s) return;
@@ -51,7 +55,8 @@ function draw() {
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab));
   $('feed').hidden = tab !== 'feed'; $('chat').hidden = tab !== 'chat'; $('people').hidden = tab !== 'people';
   $('note').textContent = s.left ? `Trending today: ${W.topics[s.trend]}` : "You're out of energy. End the day to post again.";
-  $('posts').innerHTML = s.posts.length ? s.posts.map((p) => `<article class="post${p.id === newest ? ' new' : ''}"><p class="said">${esc(p.text)}</p><p class="res"><b>${OUT[p.out]}</b>: ${esc(p.reason)}. ${p.gain ? `<span class="${p.gain < 0 ? 'down' : 'up'}">${num(Math.abs(p.gain))} ${Math.abs(p.gain) === 1 ? 'follower' : 'followers'}</span>` : 'No new followers'}, ${num(p.likes)} likes</p>${p.replies.map((c, i) => comment(c, p, i)).join('')}</article>`).join('') : '<p class="post">Nobody has heard from you yet. Try an opinion about food, or pick a fight with Marcus.</p>';
+  $('posts').innerHTML = s.posts.length ? s.posts.map((p) => `<article class="post${p.id === newest ? ' new' : ''}"><div class="c" style="--i:0">${mine()}<div>${who()} <i>Day ${p.day}</i><p class="said">${esc(p.text)}</p><p class="res"><b>${OUT[p.out]}</b> because ${esc(p.reason)}. ${p.gain ? `<b>${p.gain < 0 ? 'Lost' : 'Gained'} ${num(Math.abs(p.gain))} ${Math.abs(p.gain) === 1 ? 'follower' : 'followers'}</b>` : 'No new followers'}</p><p class="acts"><span aria-label="${p.replies.length} replies">${I.reply}${num(p.replies.length)}</span><span aria-label="${num(Math.floor(p.likes / 6))} reposts">${I.share}${num(Math.floor(p.likes / 6))}</span><span aria-label="${num(p.likes)} likes">${I.like}${num(p.likes)}</span></p></div></div>${p.replies.map((c, i) => comment(c, p, i)).join('')}</article>`).join('') : '<p class="empty">Nobody has heard from you yet. Try an opinion about food, or pick a fight with Marcus.</p>';
+  $('mypic').innerHTML = mine(); $('trend').textContent = W.topics[s.trend][0].toUpperCase() + W.topics[s.trend].slice(1);
   const bar = (c) => `<div class="bar"><i style="width:${(s.rel[c.id] + 100) / 2}%"></i></div>`;
   $('mini').innerHTML = W.cast.map((c) => `<div class="p">${face(c.id)}<div><b>${c.name}</b><br>${mood(s.rel[c.id])}${bar(c)}</div></div>`).join('');
   $('people').innerHTML = W.cast.map((c) => `<div class="p">${face(c.id)}<div><h3>${c.name}</h3><p>${c.bio}</p><p>${mood(s.rel[c.id])}</p>${bar(c)}<button class="quiet" data-dm="${c.id}">Message ${c.name.split(' ')[0]}</button></div></div>`).join('');
@@ -87,7 +92,7 @@ $('end').addEventListener('click', () => {
 $('again').addEventListener('click', () => say('<h2>Start a new life?</h2><p>This one will be erased.</p>', 'Start over', () => { s = null; try { localStorage.removeItem(KEY); } catch (e) {} draw(); scrollTo(0, 0); }));
 $('dlgok').addEventListener('click', () => { const f = onOk; onOk = null; $('dlg').close(); if (f) f(); });
 $('dlgno').addEventListener('click', () => { onOk = null; $('dlg').close(); });
-$('castpic').innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${W.cast.map((c) => face(c.id)).join('')}</div>`;
+$('castpic').innerHTML = W.cast.map((c) => face(c.id)).join('');
 const cro = new ResizeObserver(() => s && crowd()); cro.observe($('top'));
 const boot = (d) => { s = (d && d.s) || load(); if (d && d.tab) { tab = d.tab; chat = d.chat; } draw(); if (d && d.txt) $('txt').value = d.txt; };
 const hot = window.claude && window.claude.hot;
