@@ -29,7 +29,7 @@ class Pad:
             stuck=stuck+1 if c==last else 0;last=c
             if stuck>=3:r={'down':'left','up':'right','left':'up','right':'down'}[r] if stuck%2 else {'down':'right','up':'left','left':'down','right':'up'}[r]
             if stuck>9:return False
-            await s.press({'up':UP,'down':DN,'left':LF,'right':RT}[r],35,40)
+            await s.press({'up':UP,'down':DN,'left':LF,'right':RT}[r],35 if not stuck else max(35,await frame(s.pg)*2),40 if not stuck else 90)
         return False
     async def pick(s,sel,bad,what,after=350):
         ok=await s.to(sel)
@@ -107,7 +107,7 @@ async def game(b,n,look):
         if not await to_call(P,bad):break
         await pg.wait_for_timeout(300)
         if not await call(pl):bad.append('call '+pl);continue
-        await P.press(X,60,0);ok=await wait(pg,"Field.inPocket()||!!document.querySelector('#stage .tip')",2500)
+        await P.press(X,max(60,await frame(pg)*2),0);ok=await wait(pg,"Field.inPocket()||!!document.querySelector('#stage .tip')",2500)
         if not ok:bad.append('hike did not start the play');continue
         await pg.wait_for_timeout(250)
         if await pg.evaluate("!!document.querySelector('#stage .tip')"):await shot('7tip');await P.press(X)
@@ -127,7 +127,7 @@ async def game(b,n,look):
         if not await to_call(P,bad):break
         await pg.wait_for_timeout(300)
         if not await call('oz'):bad.append('call oz');break
-        await P.press(X,60,0)
+        await P.press(X,max(60,await frame(pg)*2),0)
         if not await wait(pg,"Field.phase==='live'&&!!Field.state.carrier",3000):continue
         await pg.wait_for_timeout(120)
         if await pg.evaluate("!!document.querySelector('#stage .tip')"):await P.press(X)
