@@ -220,7 +220,7 @@ async def hub(b,n,look):
             if m>1:await P.press(R2)
         await P.press(R1)
     await pg.wait_for_timeout(200)
-    if not {'Recruiting','Roster','Record book'}<=set(seen):bad.append(f'pages seen: {seen}')
+    if not {'Recruiting','Roster'}<=set(seen) or not {'Record book','Records'}&set(seen):bad.append(f'pages seen: {seen}')
     if await pg.evaluate("!!document.querySelector('#hNext')"):
         print('   bye week')
         await P.pick('#hNext',bad,'next week after a bye',900)

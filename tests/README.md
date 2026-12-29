@@ -50,6 +50,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `saveqa.py [sizes]`: background saving (quick taps, leaving mid-save), the backup reminder, star and bar colors, roster tables, potential never below overall
 - `padqa.py [sizes] [drive|classic] [game|extra|full|hub|rtg]`: plays with a pretend controller and nothing else: menu, lists, names, a whole short game, kicks, returns, defense, halftime, Dynasty pages, the phone, Road to Glory; checks every button on each page can be reached. All sizes takes a while, so split it by size
 - `quickqa.py [sizes] [drive|classic] [ex|season|dynasty|rtg|hs]`: Quick Call: whole games by taps only, fit on the screen, switching to the field and back. Default is an exhibition on every size.
+- `visqa.py [sizes] [drive|classic]`: leader rows, trophies, roster cards, sections on one line, the field beside the cards, the split ticket, ball position on challenge tickets.
 - `planqa.py [sizes] [drive|classic]`: playbook sheet, option pitch by touch, game plan picks reaching the game, Exhibition players to watch, all ten challenges, and the final screen's buttons.
 - `flagqa.py [sizes] [drive|classic]`: penalties on screen: false start, free play with a pick that comes back, roughing, the yellow chip, the Settings switch.
 - `tearqa.py [sizes]`: every ticket pulled with real touch events (not a mouse): full pull starts the game once, a small one springs back, a tap works.

@@ -71,12 +71,14 @@ function field(o){
 function fit(root){for(const el of root.querySelectorAll('[data-fit]')){el.style.fontSize='';el.style.whiteSpace='nowrap';let z=parseFloat(getComputedStyle(el).fontSize);const lo=+el.dataset.fit;
  while(z>lo&&el.scrollWidth>el.clientWidth+1){z-=1.5;el.style.fontSize=z+'px'}
  if(el.scrollWidth>el.clientWidth+1)el.style.whiteSpace='normal'}}
+/* side by side, the field scrolls on its own and the cards next to it start at the top: it's as tall as the room under the section names */
+function tall(b,f){const own=getComputedStyle(f).position==='sticky';f.style.maxHeight=own?Math.max(220,b.clientHeight-(f.parentElement.getBoundingClientRect().top-b.getBoundingClientRect().top+b.scrollTop)-10)+'px':'';return own}
 /* after each paint: keep the week you're on in view, and walk your helmet up the field when the week changes */
 function after(fresh){
- const b=document.getElementById('hBody'),f=b.querySelector('.dvf');if(!f)return;fit(f);document.fonts.ready.then(()=>{if(f.isConnected)fit(f)});const L=Lg(),s=L.s,now=f.querySelector('#fNow');
+ const b=document.getElementById('hBody'),f=b.querySelector('.dvf');if(!f)return;fit(f);tall(b,f);document.fonts.ready.then(()=>{if(f.isConnected)fit(f)});const L=Lg(),s=L.s,now=f.querySelector('#fNow');
  const key=`${s.year}|${s.week}`,moved=last&&last.L===L&&last.y===s.year&&last.w<s.week&&last.p===s.phase;
  if(!now){last={L,y:s.year,w:s.week,p:s.phase,key};return}
- if(fresh||want||!last||last.key!==key){want=false;requestAnimationFrame(()=>{b.style.setProperty('--hb',innerHeight-b.clientHeight+16+'px');/* side by side, the field scrolls on its own and the cards start at the top */const own=getComputedStyle(f).position==='sticky',p=own?f:b;if(own)b.scrollTop=0;const r=now.getBoundingClientRect(),c=p.getBoundingClientRect();p.scrollTop+=r.top-c.top-Math.max(0,(c.height-r.height)/2)})}
+ if(fresh||want||!last||last.key!==key){want=false;requestAnimationFrame(()=>{const own=tall(b,f),p=own?f:b;if(own)b.scrollTop=0;const r=now.getBoundingClientRect(),c=p.getBoundingClientRect();p.scrollTop+=r.top-c.top-Math.max(0,(c.height-r.height)/2)})}
  if(moved&&!calm()){const nxt=now.nextElementSibling,h=now.querySelector('.dvme');if(nxt&&h){const dy=nxt.getBoundingClientRect().top-h.getBoundingClientRect().top;try{h.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:650,easing:'cubic-bezier(.3,.9,.3,1)'})}catch(e){}}}
  last={L,y:s.year,w:s.week,p:s.phase,key};
 }
@@ -168,6 +170,6 @@ document.getElementById('hBody').addEventListener('click',e=>{if(!on())return;
  if(e.target.closest('[data-reg]')){openReg=!openReg;return Hub.render()}
  if(e.target.closest('[data-plan]')){const c=document.getElementById('planC');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}
  if(e.target.closest('[data-todo]')){const c=document.querySelector('#hBody .todoc');if(c)c.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'})}});
-addEventListener('resize',()=>{const f=document.querySelector('#hBody .dvf');if(f)fit(f);if(el)fit(el)});
+addEventListener('resize',()=>{const f=document.querySelector('#hBody .dvf');if(f){fit(f);tall(document.getElementById('hBody'),f)}if(el)fit(el)});
 return {on,stage,accent,cover,field,after,sync,stubs,openGame,close,focus(){want=true},play(){const g=S.myGame(Lg());if(g)openGame(g.id)}};
 })();

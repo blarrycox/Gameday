@@ -284,7 +284,7 @@ function cfp(){
   ${bowls.length?`<div class="sheet"><div class="sh o">Bowl games<span>${bowls.length}</span></div>${bowls.map(g=>gameRow(g,g.a===L.follow||g.h===L.follow)).join('')}</div>`:''}`;
 }
 function lead(){
- const box=(k,title,f)=>`<div class="sheet"><div class="sh">${title}</div>${S.leaders(L,k,10).map((p,i)=>`<div class="pr${p.tid===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(p.tid).c}"`}><i>${i+1}</i>${chip(p.tid)}<b>${esc(p.nm)}</b><small>${f(p)}</small><em>${p[k]}</em></div>`).join('')||'<div class="pad">No games yet.</div>'}</div>`;
+ const box=(k,title,f)=>`<div class="sheet"><div class="sh">${title}</div>${S.leaders(L,k,10).map((p,i)=>`<div class="pr${p.tid===L.follow?' me':''}${i?'':' p1'}"${i?'':` style="--tc:${T(p.tid).c}"`}><i>${i+1}</i>${chip(p.tid)}${!i&&document.body.classList.contains('lkd')?`<b>${esc(p.nm)}<small>${f(p)}</small></b>`:`<b>${esc(p.nm)}</b><small>${f(p)}</small>`}<em>${p[k]}</em></div>`).join('')||'<div class="pad">No games yet.</div>'}</div>`;
  return `<div class="cols3">${box('py','Passing yards',p=>`${p.cmp}/${p.att}, ${p.ptd} TD`)}${box('ry','Rushing yards',p=>`${p.car} car, ${p.rtd} TD`)}${box('tk','Tackles',p=>`${p.sk||0} sack${(p.sk||0)===1?'':'s'}, ${p.dint||0} INT`)}${box('sk','Sacks',p=>`${p.tk||0} tackle${(p.tk||0)===1?'':'s'}`)}${box('dint','Interceptions',p=>`${p.tk||0} tackle${(p.tk||0)===1?'':'s'}`)}${box('fgm','Field goals',p=>`${p.fgm}/${p.fga}, long ${p.lng||0}`)}${box('recy','Receiving yards',p=>`${p.rec} rec, ${p.rtd2} TD`)}</div>`;
 }
 function tstats(){const ts=L.s.ts||{},ids=Object.keys(ts);if(!ids.length)return `<div class="sheet"><div class="pad note">Team stats start after week 1.</div></div>`;
