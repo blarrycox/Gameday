@@ -557,7 +557,7 @@ function drop(x,y,b,keep,vh,kick,a){const T=b.T||1,q=a==null?R()*6.283:a+rand(-.
 function sail(b){const T=b.T||1,hh=b.hh||(b.lob?5.5:1.2);st.ball={state:'loose',dead:1,x:b.x,y:b.y,vx:(b.tx-b.sx)/T*.95,vy:(b.ty-b.sy)/T*.95,h:Math.max(.5,b.h||1),vh:-clamp(4*hh/T*.5,1,9),rot:Math.atan2(b.sy-b.ty,b.tx-b.sx),spin:rand(-2,2),t0:st.t}}
 /* one step of a loose ball. The harder it's moving the straighter it skips; slow balls take the odd hops */
 function tumble(b,dt){b.vh-=(b.dead?12:22)*dt;b.h+=b.vh*dt;b.rot+=b.spin*dt;
- if(b.h<=0){b.h=0;if(Math.abs(b.vh)>1.2){const v0=hyp(b.vx,b.vy),w=b.dead?1.2/(1+v0*.13):1.2,a=Math.atan2(b.vy,b.vx)+rand(-w,w),v=v0*(b.dead?rand(.5,.72):rand(.45,.8));b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v;b.vh=Math.abs(b.vh)*(b.dead?rand(.45,.72):rand(.35,.55))+(b.dead&&(b.bn||0)<3?Math.min(1.6,v0*.06):0);b.spin=b.dead?clamp(v*1.3,3,15)*(R()<.8?Math.sign(b.vx||1):-Math.sign(b.vx||1)):rand(-14,14);
+ if(b.h<=0){b.h=0;if(Math.abs(b.vh)>1.2){const v0=hyp(b.vx,b.vy),w=b.dead?1.2/(1+v0*.13):1.2,a=Math.atan2(b.vy,b.vx)+rand(-w,w),v=v0*(b.dead?rand(.5,.72):rand(.45,.8));b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v;b.vh=Math.abs(b.vh)*(b.dead?rand(.45,.72)*((b.bn||0)>1?.6:1):rand(.35,.55))+(b.dead&&(b.bn||0)<3?Math.min(1.6,v0*.06):0);b.spin=b.dead?clamp(v*1.3,3,15)*(R()<.8?Math.sign(b.vx||1):-Math.sign(b.vx||1)):rand(-14,14);
    if(b.dead){if(v0>9)puff(b.x,b.y);if(b.bn=(b.bn||0)+1,b.bn<4)sfx('catch')}else sfx('catch')}
   else{b.vh=0;const k=Math.max(0,1-(b.dead?1.9:3)*dt);b.vx*=k;b.vy*=k;if(b.dead)b.spin=hyp(b.vx,b.vy)*1.5*Math.sign(b.spin||1)}}
  b.x+=b.vx*dt;b.y+=b.vy*dt}
