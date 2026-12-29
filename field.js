@@ -588,8 +588,9 @@ function arrive(b,r,x,y){
 }
 /* a pass defended, and you can see why: he dives in and gets a hand on it, or hits the receiver just as it arrives */
 function breakUp(b,r,d,sep){if(sep<.8&&R()<.16)return popUp(r.x,r.y,b,'OFF HIS HANDS!');
- const a=Math.atan2(r.y-d.y,r.x-d.x),cv=(d.vx-r.vx)*Math.cos(a)+(d.vy-r.vy)*Math.sin(a),hit=sep<1.3&&cv>2.5&&R()<.6;
- r.reach=.35;d.reach=.4;d.gl={dx:Math.cos(a)*Math.max(0,sep-(hit?.45:.6)),dy:Math.sin(a)*Math.max(0,sep-(hit?.45:.6)),t:0};
+ /* right on top of each other you'd only see one of them: he comes around the side he's nearer to */
+ const a=sep<.8?(Math.abs(d.x-r.x)>.15?(d.x<r.x?0:Math.PI):r.x>MID?0:Math.PI):Math.atan2(r.y-d.y,r.x-d.x),cv=(d.vx-r.vx)*Math.cos(a)+(d.vy-r.vy)*Math.sin(a),hit=sep<1.3&&cv>2.5&&R()<.6;
+ r.reach=.35;d.reach=.4;{const k=hit?.6:1.25,mx=r.x-Math.cos(a)*k-d.x,my=r.y-Math.sin(a)*k-(sep<.8?.25:0)-d.y;d.gl={dx:mx,dy:my,t:0}}
  if(hit){r.fall={t:0,a:Math.atan2(-Math.sin(a),Math.cos(a))};burst(r.x,r.y,12,.9);bump(.5);sfx('hit',1.1)}else{if(sep>.8)d.dive={t:0,a:Math.atan2(-Math.sin(a),Math.cos(a))};sfx('hit',.5)}
  drop(r.x-Math.cos(a)*.3,r.y-Math.sin(a)*.3,b,hit?.15:.3,hit?rand(1.5,3.2):rand(.5,3),hit?3:5,a);
  return end({kind:'inc',text:hit?`${sh(st.qb.name)} to ${sh(r.name)}, knocked loose by ${sh(d.name)}.`:`${sh(st.qb.name)} pass broken up by ${sh(d.name)}.`},hit?'KNOCKED LOOSE':'BROKEN UP','bad')}
