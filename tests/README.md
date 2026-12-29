@@ -11,7 +11,10 @@ Run from the repo root:
 - `node tests/gameplay-awards-fixes.js [seasons]` — late-game banners, kneeling, free plays, hurt stars on the ballots, 4th-year players, Coach of the Year split.
 - `node tests/rtg-battle.js` — Road to Glory practice limit and where a transfer lands. These four end with `issues 0`; `SRC=folder` runs them on another copy of the game.
 
+- `node tests/catch-bug.js` — aimed passes: a ball that comes down in a receiver's reach is never called overthrown, breakups have a defender on them, loose balls bounce. Ends with `issues 0`.
+
 ### Balance harnesses (`tests/sim/`)
+- `node tests/sim/realplay.js [plays] [pass|run|cpu|game|all] diff=0,1,2,3` — the on-field football next to real football: completion by distance, pressure, sacks, yards after the catch, runs, and whole games by level. `src=path` runs another field.js, `o:WR1=95` or `d:DE1=60` sets one player's rating, `jobs=2` limits how many run at once.
 - `node tests/sim/off5.js 1200 [path/to/field.js]` — an AI quarterback plays your offense on the real field code: completion %, INT %, sacks, yards per catch, runs. Compare against the numbers in HANDOFF.md.
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
 - `node tests/sim/flags.js [games]` — every penalty rule one case at a time, then whole games on the field checking every spot and down; must end `issues 0`
