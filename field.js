@@ -486,7 +486,9 @@ function flight(dt){
  /* a ball he won't get to looks like one: too long sails over his head, too short dies at his feet */
  if(r&&!b.tip&&f>.45){const rem=Math.max(.02,b.T-(st.t-b.t0)),lost=offBy(r,b.tx,b.ty)-r.spd*rem>(rem>.25?1:1.45),hw=!lost?1:b.ty>r.y+.6?3.5:b.ty<r.y-.6?.25:1;b.he=(b.he==null?1:b.he)+(hw-(b.he==null?1:b.he))*Math.min(1,dt*2.6/rem)}
  /* the receiver attacks the ball: he breaks off his route, works back to it and goes up for it */
- if(r&&f>.3&&hyp(r.x-b.tx,r.y-b.ty)<(b.spot?5.5:3.6)){if(!r.stopped){r.stopped=true;b.held=true}r.chase=st.t;moveTo(r,b.tx,b.ty,r.spd*1.06,dt);if(f>.85&&!r.leap)r.leap={t:0}}
+ if(r&&f>.3&&hyp(r.x-b.tx,r.y-b.ty)<(b.spot?5.5:3.6)){if(!r.stopped){r.stopped=true;b.held=true}r.chase=st.t;moveTo(r,b.tx,b.ty,r.spd*1.06,dt);
+  {const rem=b.T-(st.t-b.t0),k=hyp(b.tx-r.x,b.ty-r.y);if(!b.tip&&rem<.22&&k>.9&&k<3.4){const q=Math.min(5*dt,k-.9);r.x+=(b.tx-r.x)/k*q;r.y+=(b.ty-r.y)/k*q}}/* just short of it: he stretches out for it at the last instant */
+  if(f>.85&&!r.leap)r.leap={t:0}}
  {const d=st.ai&&st.ctl;if(d&&d.bk&&!(d.stun>0)&&!b.tipped&&(b.lob?f>.72:f>.15)){const k=hyp(d.x-bx,d.y-by),q=b.target||elig().reduce((m,p)=>hyp(p.x-bx,p.y-by)<hyp(m.x-bx,m.y-by)?p:m),inFront=q&&hyp(q.x-bx,q.y-by)<k-.1;if(k<(d.bk==='swat'?1.45:1.05)){const how=d.bk;d.bk=null;d.reach=.35;b.tipped=true;sfx('hit',.5);
   if(how==='swat'){drop(bx,by,b,.1,-2.5,7,Math.atan2(b.sy-b.ty,b.sx-b.tx));return end({kind:'inc',text:`${sh(st.qb.name)} pass swatted away by ${sh(d.name)}.`},'SWATTED','bad')}
   if(R()<clamp(([.42,.34,.27,.22][diffK]+((d.o||80)-80)*.008+(k<.5?.12:0))*(inFront?.4:1),.05,.6))return pick(d,bx,by);
@@ -525,7 +527,10 @@ function arrive(b,r,x,y){
   if(!r){const [d,dd]=nearestD(x,y);if(d&&d.role!=='rush'&&dd<1.2&&R()<.3*pickK())return pick(d,x,y);
    sail(b);return end({kind:'inc',text:`${sh(st.qb.name)} pass falls incomplete with no receiver there.`},'INCOMPLETE','bad')}
   const miss=offBy(r,x,y),Q=b.goQ,gF=Q==='perfect'?.66:Q==='good'?.84:Q==='early'?1.15:1,gP=Q==='perfect'?.5:Q==='good'?.75:Q==='early'?1.2:1;/* going up for it: timing wins the catch */
-  if(miss>(Q==='perfect'?2.1:Q==='good'?1.85:1.6)){if(b.spot)st.grade={txt:y>r.y?'OVERTHROWN':'OFF TARGET',x,y,t:1.3,good:false};sail(b);return end({kind:'inc',text:`${sh(st.qb.name)} pass ${y>r.y?'overthrown':'off target'}, intended for ${sh(r.name)}.`},'INCOMPLETE','bad')}
+  if(miss>(Q==='perfect'?2.1:Q==='good'?1.85:1.6)){if(b.spot)st.grade={txt:y>r.y?'OVERTHROWN':'OFF TARGET',x,y,t:1.3,good:false};
+   /* still not there: he lays out for it and you can see it was out of reach */
+   if(miss<3.4&&!r.fall){const a=Math.atan2(y-r.y,x-r.x),k=Math.min(1,miss-1);r.dive={t:0,a:Math.atan2(-Math.sin(a),Math.cos(a))};r.gl={dx:Math.cos(a)*k,dy:Math.sin(a)*k,t:0}}
+   sail(b);return end({kind:'inc',text:`${sh(st.qb.name)} pass ${y>r.y?'overthrown':'off target'}, intended for ${sh(r.name)}.`},'INCOMPLETE','bad')}
   const [d,sep]=nearestD(r.x,r.y),me=mine(),roll=R(),hands=r.o?(r.o-80)*.006:0,up2=Q==='perfect'||Q==='good';
   if(sep<.8){/* contested: he fights for it, and the better player usually wins. A 50-50 ball in the air counts talent a little more */
    const edge=((r.o||80)-(d.o||80))*(b.lob?.012:.01),pk=me?(b.lob?.09:.065)*pickK()*gP:b.lob?.1:.07,bk=((b.lob?(me?.56:.58):(me?.52:.55))-hands-edge)*gF;d.reach=.35;
