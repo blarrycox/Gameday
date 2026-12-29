@@ -49,12 +49,16 @@ function show(e){const p=pane(e);if(p.contains(e)){const r=e.getBoundingClientRe
   if(r.height>bot-top)d=r.top-top;else if(r.top<top)d=r.top-top;else if(r.bottom>bot)d=r.bottom-bot;if(Math.abs(d)>1)p.scrollTop+=d}
  for(let x=e.parentElement;x&&x!==root;x=x.parentElement)if(x.scrollWidth>x.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(x).overflowX)){const r=e.getBoundingClientRect(),f=x.getBoundingClientRect();if(r.left<f.left+12)x.scrollLeft-=f.left+12-r.left;else if(r.right>f.right-12)x.scrollLeft+=r.right-f.right+12;break}}
 function best(d,r0,inn){let b=null,bs=1e9;const v=d==='up'||d==='down',sg=d==='down'||d==='right'?1:-1;
- for(const e of items()){if(e===cur||(inn&&!inn.contains(e)))continue;const r=e.getBoundingClientRect();
+ const w=root.querySelector('.dvwk'),f0=w&&w.querySelector('.dvf'),f=f0&&getComputedStyle(f0).position==='sticky'?f0:null,cards=f&&v&&w.contains(cur)&&!f.contains(cur);/* going down the cards stays in the cards */
+ for(const e of items()){if(e===cur||(inn&&!inn.contains(e))||(cards&&f.contains(e)))continue;const r=e.getBoundingClientRect();
   const gap=v?(sg>0?r.top-r0.bottom:r0.top-r.bottom):(sg>0?r.left-r0.right:r0.left-r.right),mid=v?(r.top+r.bottom-r0.top-r0.bottom)*sg/2:(r.left+r.right-r0.left-r0.right)*sg/2;
   if(mid<=2||gap<-Math.min(v?r.height:r.width,v?r0.height:r0.width)*.5)continue;
   const off=v?Math.max(0,r.left-r0.right,r0.left-r.right):Math.max(0,r.top-r0.bottom,r0.top-r.bottom),cd=v?Math.abs(r.left+r.right-r0.left-r0.right)/2:Math.abs(r.top+r.bottom-r0.top-r0.bottom)/2;
   if(!v&&off>0)continue;/* left and right stay on the same row */
   const sc=Math.max(0,gap)+off*2.2+cd*.12;if(sc<bs){bs=sc;b=e}}
+ /* the season field and the cards beside it: nothing level with you, so cross over to the closest thing on screen */
+ if(f&&!b&&!v&&!inn){const F=f.getBoundingClientRect(),x=(r0.left+r0.right)/2,y=(r0.top+r0.bottom)/2,own=x>F.left&&x<F.right&&y>F.top-2&&y<F.bottom+2,W=w.getBoundingClientRect(),bar=frameOf(pane(f.parentElement));
+  if(y>W.top&&own===(d==='right'))for(const e of items()){if(!w.contains(e)||f.contains(e)===own)continue;const r=e.getBoundingClientRect(),m=(r.top+r.bottom)/2;if(m<bar.top||m>Math.min(bar.bottom,innerHeight))continue;const k=Math.abs(m-y);if(k<bs){bs=k;b=e}}}
  return b}
 const more=(p,d)=>d==='down'?p.scrollTop+p.clientHeight<p.scrollHeight-3:p.scrollTop>2;
 function go(d){

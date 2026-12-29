@@ -20,7 +20,7 @@ class Pad:
         """walk the highlight to a button the way a person would: up or down until level with it, then sideways"""
         last=None;stuck=0
         for i in range(n):
-            r=await s.pg.evaluate("""q=>{const t=[...document.querySelectorAll(q)].find(e=>e.getBoundingClientRect().width),c=Pad.cur;if(!t)return 'none';if(!c)return 'nocur';if(c===t)return 'ok';const a=c.getBoundingClientRect(),b=t.getBoundingClientRect();
+            r=await s.pg.evaluate("""q=>{const t=[...document.querySelectorAll(q)].find(e=>e.getBoundingClientRect().width),c=Pad.cur;if(!t)return 'none';if(!c)return 'nocur';if(c===t)return 'ok';const f=document.querySelector('.dvf');if(f&&getComputedStyle(f).position==='sticky'&&document.querySelector('.dvwk').contains(c)&&document.querySelector('.dvwk').contains(t)&&f.contains(c)!==f.contains(t))return f.contains(c)?'right':'left';const a=c.getBoundingClientRect(),b=t.getBoundingClientRect();
               const vo=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(vo>Math.min(a.height,b.height)*.4)return b.left>a.left?'right':'left';return b.top>a.top?'down':'up'}""",sel)
             if r=='ok':return True
             if r=='none':return False
@@ -192,6 +192,11 @@ async def hub(b,n,look):
         await P.press(X,50,350)
     if not await pg.evaluate("Pad.root.id==='hub'"):bad.append('never got to the hub: '+str(await P.cur()));return bad+errs
     await shot('b_hub')
+    # the season field and the cards beside it: right from Play always lands on a card, left goes back to the field
+    if look=='drive' and await pg.evaluate("getComputedStyle(document.querySelector('.dvf')||document.body).position==='sticky'") and await P.to('#hPlay'):
+        where="document.querySelector('.dvf').contains(document.activeElement)?'field':document.querySelector('.dvwk').contains(document.activeElement)?'card':'elsewhere'"
+        await P.press(RT);a=await pg.evaluate(where);await P.press(LF);z=await pg.evaluate(where)
+        if (a,z)!=('card','field'):bad.append(f'right then left from Play went to {a}, {z}')
     # every section with R1, every page inside it with R2
     seen=[]
     G=await pg.evaluate("document.querySelectorAll('#hTabs button').length")

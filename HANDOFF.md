@@ -582,6 +582,7 @@ Re-run the balance harnesses after each piece (tests/sim/off5.js, drive.js) and 
     - Phones: a section's pages stay on one line, with short names (Stubs, Trophies, Records, Stats). The four difficulty names fit on one line.
     - Record headlines say which record ("breaks the LSU career tackles record").
     - Fixed: **every position group on the Roster page was nested in the one before it** (a missing closing tag), so laptops and iPads had an empty right half.
+    - Controller: on side-by-side screens, right from the field always lands on a card and left goes back (`best()` in pad.js); going down the cards stays in the cards.
     - Test: `tests/browser/visqa.py`.
   - 0.21.0 (Dec 29): **playbooks, weekly game plan, players to watch, quick challenges** (owner picked 1 to 4 from the "what's next" list).
     - **Playbooks.** `FBS.teams[].sty` (teams.js `STY`): air, spread, bal, power or option. Army, Navy and Air Force run the option. Season, Exhibition and Road to Glory use the school's; Dynasty uses the offensive coordinator's (`Dyn.fitSty` starts each school with a coordinator who fits; academies always run the option for the computer). `Season.team()` puts `sty` and `lean` on the team object.
