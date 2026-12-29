@@ -884,7 +884,7 @@ function goUp(){if(!canGo())return false;const b=st.ball,e=goLeft(),a=Math.abs(e
  st.grade={txt:{perfect:'PERFECT',good:'GOOD',early:'TOO EARLY',late:'LATE'}[b.goQ],x:b.tx,y:b.ty,t:.7,good:b.goQ==='perfect'||b.goQ==='good'};return b.goQ}
 
 /* ---------- the defender you control: switch, hit, swat, pick, beat a block ---------- */
-function blockerOf(d){return st.play&&st.play.k==='pass'&&!st.carrier?st.O.find(o=>o.ol&&o.mate===d&&!o.beat&&hyp(o.x-d.x,o.y-d.y)<1.6):d.engaged>st.t?st.O.find(o=>(o.blk===d&&o.lock)||(o.ol&&o.mate===d&&hyp(o.x-d.x,o.y-d.y)<1.8)):null}
+function blockerOf(d){return st.play&&st.play.k==='pass'&&!st.carrier?st.O.find(o=>(o.ol||o.pb)&&o.mate===d&&!o.beat&&hyp(o.x-d.x,o.y-d.y)<1.6):d.engaged>st.t?st.O.find(o=>(o.blk===d&&o.lock)||(o.ol&&o.mate===d&&hyp(o.x-d.x,o.y-d.y)<1.8)):null}
 function ctlDrive(d,dt,t){const b=st.ball,qb=st.qb;
  if(d.lcd>0)d.lcd-=dt;if(d.rcd>0)d.rcd-=dt;
  if(d.lunge>0){d.lunge-=dt;const c=st.carrier||(b.state==='held'?b.by:null);if(c){const dx=c.x+c.vx*.08-d.x,dy=c.y+c.vy*.08-d.y,k=hyp(dx,dy)||1;d.lx+=(dx/k-d.lx)*Math.min(1,dt*7);d.ly+=(dy/k-d.ly)*Math.min(1,dt*7)}
