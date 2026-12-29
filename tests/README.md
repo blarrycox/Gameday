@@ -16,6 +16,7 @@ Run from the repo root:
 ### Balance harnesses (`tests/sim/`)
 - `node tests/sim/realplay.js [plays] [pass|run|cpu|game|all] diff=0,1,2,3` — the on-field football next to real football: completion by distance, pressure, sacks, yards after the catch, runs, and whole games by level. `src=path` runs another field.js, `o:WR1=95` or `d:DE1=60` sets one player's rating, `jobs=2` limits how many run at once.
 - `node tests/sim/ratings.js [plays]` — does a rating matter? Each position group at 65, 80 and 95 in the same matchup, and what changes. About a minute.
+- `node tests/sim/simratings.js [games]` — the same question for simmed games, computer against computer. `src=path` runs another engine.js.
 - `node tests/sim/off5.js 1200 [path/to/field.js]` — an AI quarterback plays your offense on the real field code: completion %, INT %, sacks, yards per catch, runs. Compare against the numbers in HANDOFF.md.
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
 - `node tests/sim/flags.js [games]` — every penalty rule one case at a time, then whole games on the field checking every spot and down; must end `issues 0`
