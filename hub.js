@@ -77,15 +77,15 @@ function render(){
  const groups=GRP();if(tab==='hist')tab='records';if(!groups.some(g=>g[2].includes(tab)))tab='week';
  const cur=groups.find(g=>g[2].includes(tab));lastSub[cur[0]]=tab;const fresh=shown!==tab;shown=tab;
  $('hTabs').innerHTML=groups.map(([k,n,subs])=>`<button data-g="${k}" aria-selected="${k===cur[0]}">${n}</button>`).join('');
- const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program'],['stubs','Ticket stubs']],drv&&innerWidth<700?[['tstats','Stats'],['stubs','Stubs'],['career','Trophies'],['records','Records']]:[]));/* short names keep a phone's sections on one line */
+ const subN=Object.fromEntries(TABS_D.concat(TABS,[['tstats','Team stats'],['news','News'],['week','This week'],['prog','Program'],['stubs','Ticket stubs'],['books','Yearbooks']],drv&&innerWidth<700?[['tstats','Stats'],['stubs','Stubs'],['books','Books'],['career','Trophies'],['records','Records']]:[]));/* short names keep a phone's sections on one line */
  const subBar=cur[2].length>1?`<div class="cchips subtabs">${cur[2].map(k=>`<button data-t="${k}" aria-pressed="${k===tab}">${subN[k]}</button>`).join('')}</div>`:'';
- const f={week,news:newsTab,prog,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats,stubs:()=>Drive.stubs()}[tab];
+ const f={week,news:newsTab,prog,top25,stand,sched,cfp,lead,hist,recruit,roster,depth,career,awards:awardsTab,records,tstats,stubs:()=>Drive.stubs(),books:()=>Book.shelf(L)}[tab];
  $('hBody').innerHTML=(toast?`<div class="toastd" role="status">${esc(toast)}</div>`:'')+subBar+f();toast='';bind();if(drv&&tab==='week')try{Drive.after(fresh)}catch(e){console.error(e)}
  {const ac=$('hBody').querySelector('.rtgc .avc');if(ac&&L.rtg)ac.onclick=e=>{const b=e.target.closest('[data-av]');if(!b)return;const v=b.dataset.v;L.rtg.av[b.dataset.av]=v==='true'?true:v==='false'?false:+v;Store.save('auto',L);render()}}
  if(tab==='news'||tab==='week')try{autoStory()}catch(e){}
 }
-const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['prog','awards','records']]];
-const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['career','prog','awards','records']]];
+const GRP_S=[['week','Home',['week','news']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['books','prog','awards','records']]];
+const GRP_D=[['week','Home',['week','news']],['team','Team',['recruit','depth','roster']],['league','League',['top25','stand','sched','cfp','lead','tstats']],['awr','Legacy',['books','career','prog','awards','records']]];
 /* the Drive look: the field replaces the schedule page, and the ticket stubs get their own page under Legacy */
 const GRP=()=>{const G=isDyn()?GRP_D:GRP_S;return window.Drive&&Drive.on()?G.map(([k,n,s])=>k==='week'?[k,'Season',s]:k==='awr'?[k,n,['stubs',...s]]:k==='league'?[k,n,s.filter(x=>x!=='sched')]:[k,n,s]):G};
 const lastSub={};let shown='';
@@ -121,7 +121,7 @@ function week(){
   <div class="sheet"><div class="sh">Your season<span>${esc(T(L.follow).n)}</span></div><div class="pad big">${h.me.w}-${h.me.l}${h.me.rank?` · Final rank No. ${h.me.rank}`:' · Unranked'}</div>
   ${h.me.pres?`<div class="pad presd">Program prestige ${pips(S.stars(h.me.pres[1]))}<span>${presTxt(h.me.pres)}</span></div>`:''}
   ${h.me.post.map(p=>`<div class="pad">${p.won?'Won':'Lost'} the ${esc(p.n)}</div>`).join('')}</div>
-  ${L.rtg?rtgCard():''}
+  ${Book.btn(s.year)}${L.rtg?rtgCard():''}
   ${keepCard()}<button class="next" id="hNextSeason">Start ${L.year+1} season</button></div></div>`}
  const mg=S.myGame(L),wg=S.weekGames(L,s.week),played=wg.find(g=>g.played&&(g.a===L.follow||g.h===L.follow));
  let me='';
@@ -530,6 +530,7 @@ function oAwards(){
   <div class="sheet"><div class="sh y">Your season<span>${esc(T(me).n)}</span></div><div class="pad big">${h.me.w}-${h.me.l}${h.me.rank?` · Final rank No. ${h.me.rank}`:' · Unranked'}</div>
   ${h.me.pres?`<div class="pad presd">Program prestige ${pips(S.stars(h.me.pres[1]))}<span>${presTxt(h.me.pres)}</span></div>`:''}
   ${mine.map(x=>`<div class="tro"><span class="tk" style="--tk:${TK[x.k][0]}"></span><span>${esc(x.t)}</span></div>`).join('')}</div>
+  ${Book.btn(s.year)}
   <button class="next" data-act="ostep" data-v="carousel">Next: coaching carousel</button>
   <div class="row2" style="margin-top:8px"><button class="ghost" data-act="osim">Sim the whole offseason</button></div>
  </div></div>`;

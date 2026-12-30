@@ -223,6 +223,7 @@ function record(L,g,G){
   x.g++;x.pf+=T.pts;x.pa+=O.pts;x.py+=T.py;x.ry+=T.ry;x.pya+=O.py;x.rya+=O.ry;x.to+=T.to;x.tk+=O.to;x.sk+=O.sk;x.fd+=T.fd})}
  if(L.rtg&&!L.rtg.done&&(g.a===L.rtg.team||g.h===L.rtg.team))try{rtgGame(L,g,G)}catch(e){console.error(e)}
  if(window.News)try{News.game(L,g,G)}catch(e){console.error(e)}
+ if(window.Book)try{Book.game(L,g,G)}catch(e){console.error(e)}
 }
 function weekGames(L,w){return L.s.games.filter(g=>g.wk===w)}
 function myGame(L){return L.s.games.find(g=>g.wk===L.s.week&&!g.played&&(g.a===L.follow||g.h===L.follow))||null}
@@ -330,6 +331,7 @@ function endSeason(L){
  L.history.push({year:s.year,champ:s.champ,runner:f.a===s.champ?f.h:f.a,score:[Math.max(f.as,f.hs),Math.min(f.as,f.hs)],top:s.polls.at(-1).slice(0,10),
   aw:(s.awards||[]).filter(a=>a.win).map(a=>[a.k,a.n,a.win.nm,a.win.tid,a.win.pos||'',a.win.line||'']),aa:(s.aa||[]).map(x=>[x.slot,x.nm,x.tid]),
   confChamps:{...s.champs},me:{w:me.w,l:me.l,rank:rankOf(L,L.follow),pres:pres[L.follow],post:mg.map(g=>({n:g.name,won:winner(g)===L.follow}))}});
+ if(window.Book)try{Book.finish(L)}catch(e){console.error(e)}
 }
 function nextSeason(L){if(window.News)try{News.archive(L)}catch(e){}
  if(L.ros&&L.off&&!L.off.finished)autoOffseason(L);

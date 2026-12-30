@@ -14,7 +14,7 @@ let K=XB,on=false,raf=0,prev=[],act=-1,cur=null,sig='',rect=null,root=null,lock=
 /* ---------- what's on top right now ---------- */
 const vis=e=>{if(!e||!e.isConnected)return false;const r=e.getBoundingClientRect();if(!r.width||!r.height)return false;const c=getComputedStyle(e);return c.visibility!=='hidden'&&c.pointerEvents!=='none'};
 function topRoot(){
- let b=null,bz=-1;for(const e of document.querySelectorAll('.padp,.dlg:not([hidden]),.moment,.tko,.xto')){if(!vis(e)&&getComputedStyle(e).display==='none')continue;const z=+getComputedStyle(e).zIndex||0;if(z>=bz){b=e;bz=z}}
+ let b=null,bz=-1;for(const e of document.querySelectorAll('.padp,.dlg:not([hidden]),.moment,.tko,.xto,.ybk')){if(!vis(e)&&getComputedStyle(e).display==='none')continue;const z=+getComputedStyle(e).zIndex||0;if(z>=bz){b=e;bz=z}}
  if(b)return b;
  if(!$('game').hidden)for(const q of ['.tip','.ctoss','.venue','.qst','.kick']){const e=[...document.querySelectorAll('#stage '+q)].filter(vis).at(-1);if(e)return e}
  return document.querySelector('.screen:not([hidden])')||B}
@@ -88,6 +88,7 @@ function press(){if(root.classList.contains('kick')){const k=$('kGo');if(k)k.cli
 function back(){const q=s=>root.querySelector(s);
  if(root.classList.contains('padp'))return shut();
  if(root.classList.contains('dlg')){const b=q('#setClose,#howClose,#savesClose,[data-x]');return b&&b.click()}
+ if(root.classList.contains('ybk'))return Book.close();
  if(root.classList.contains('xto')){const b=q('.xtx');return b&&b.click()}
  if(root.classList.contains('tko')){const b=q('.tkx');return b&&b.click()}
  if(/venue|ctoss|qst/.test(root.className))return root.click();

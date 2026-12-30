@@ -13,7 +13,7 @@ const setup=o=>{E.newGame({...B.lsu},{...B.uga},{user:0,qlen:900});const g=E.g;O
  r=at(20,40);ck('down 20 late: not clutch',!r.clutch);r=at(20,24,{q:2});ck('2nd quarter: not clutch',!r.clutch)}
 {const g=setup({ball:1});E.kneel();ck('kneel at your own 1 is not a safety',g.T[1].pts===0&&g.ball===1&&g.down===2,`${g.T[1].pts} ball ${g.ball}`);
  const h=setup({ball:30});E.kneel();ck('a normal kneel loses a yard',h.ball===29)}
-{const src=fs.readFileSync(path.join(ROOT,'engine.js'),'utf8').replace('\nreturn {setPens','\nreturn {_ck:()=>cpuKneel(),setPens');
+{const src=fs.readFileSync(path.join(ROOT,'engine.js'),'utf8').replace('\nreturn {answer','\nreturn {_ck:()=>cpuKneel(),answer');
  let ok=src.includes('_ck:');if(ok){const w={};new Function('window','FBS',src)(Object.assign(w,{FBS}),FBS);const C=w.CFB,k=(a,b)=>{C.newGame({...B.lsu},{...B.uga},{user:null,qlen:900});Object.assign(C.g,{kick:false,poss:0,ball:30,down:1,togo:10,q:2,clock:20});C.g.T[0].pts=a;C.g.T[1].pts=b;return C._ck()};
   ck('end of the half: behind plays on, tied plays on, ahead kneels',!k(7,14)&&!k(7,7)&&k(14,7),`${k(7,14)} ${k(7,7)} ${k(14,7)}`)}else ck('could reach cpuKneel',false)}
 {let h=0,n=4000,dec=0;for(let i=0;i<n;i++){const g=setup({});E.userPlay({kind:'run',y:12,secs:20,text:'x.',carrier:'A B',carrierPos:'RB',foul:'off'});const t=g.log.map(x=>x.text).join(' ');if(/declined/.test(t))dec++;if(/holding/.test(t))h++}
