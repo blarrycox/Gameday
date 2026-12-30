@@ -124,10 +124,11 @@ const toField=(px,py)=>{px=zfx+(px-zfx)/zf;py=zfy+(py-zfy)/zf;[px,py]=unproj(px,
 
 /* ---------- setup ---------- */
 const DEEP=['verts','flea','hbpass','pashot','posts','fade','pa','flood'];
-function pickCov(down,togo,me){
+function pickCov(down,togo,me,Q){
  let w=togo<=2?{C0:.2,C1:.35,C2:.1,C3:.3,C4:.05}:down===3&&togo>=7?{C0:.12,C1:.25,C2:.2,C3:.18,C4:.25}:{C0:.05,C1:.22,C2:.2,C3:.33,C4:.2};
  /* what you've been calling shapes the next look: lots of shots brings more deep safeties, lots of runs brings more defenders up */
  if(me){let dp=0,rn=0;for(const k in heat){if(DEEP.includes(k))dp+=heat[k];else if((PLAYS.find(q=>q.id===k)||{}).k!=='pass')rn+=heat[k]}
+  if(Q){const q=Q.l;if(Q.k==='deep'||Q.k==='pa'){w.C4*=1+2*q;w.C0*=1-.6*q}else if(Q.k==='quick'){w.C1*=1+1.2*q;w.C2*=1+.8*q;w.C4*=1-.6*q}else{w.C1*=1+q;w.C0*=1+q;w.C4*=1-.7*q;w.C2*=1-.5*q}}
   dp=Math.max(0,dp-.5);rn=Math.max(0,rn-1);w.C4*=1+dp*1.6;w.C2/=1+dp;w.C1*=1+rn*.35;w.C0*=1+rn*.35}
  let tt=0;for(const k in w)tt+=w[k];let r=R()*tt;for(const k in w){r-=w[k];if(r<=0)return k}return 'C3';
 }
@@ -143,7 +144,7 @@ function setup(info){if(rp)rp.done();
  cancelHold();pkClear();parts=[];
  const L=info.los,ot=info.off.t,dt=info.def.t,oR=roster(ot),dR=roster(dt),oe=ot.o-80,de=dt.d-80;
  const DCOV={zone:['C2','C3','C3','C4'],man:['C1'],blitz:['C0'],run:['C1','C3'],prevent:['C4']},dc=info.dcall&&DCOV[info.dcall];
- const pc=info.pcov&&DCOV[info.pcov],cov=dc?dc[Math.floor(R()*dc.length)]:pc?pc[Math.floor(R()*pc.length)]:pickCov(info.down,info.togo,!info.dcall);/* pcov: the defense you asked for on the practice field */
+ const pc=info.pcov&&DCOV[info.pcov],cov=dc?dc[Math.floor(R()*dc.length)]:pc?pc[Math.floor(R()*pc.length)]:pickCov(info.down,info.togo,!info.dcall,info.sit);/* pcov: the defense you asked for on the practice field */
  let shell=COV[cov].shell;
  const disguised=shell!=='zero'&&R()<(info.dcall?.25:[.1,.18,.25,.38][diffK]);/* better defenses hide what they're in more often */
  if(disguised)shell=shell==='one'?'two':'one';
@@ -268,7 +269,7 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
  if(st.motion&&!st.motion.done)endMotion(true);
  buildRoutes();
  st.phase='live';st.t=0;st.ball={state:'held',by:st.qb};
- if(mine()){pumpH*=.86;st.fam=famOf(pl.id);learn(pl.id,BOOKS[bookOf(oT)].sig.includes(pl.id));
+ if(mine()){pumpH*=.86;{const q=CFB.sitOn(pl);st.fam=q>0?Math.max(famOf(pl.id),q*.75):famOf(pl.id)+q*.75}learn(pl.id,BOOKS[bookOf(oT)].sig.includes(pl.id));
   /* a play they've seen: in zone, the nickel and the linebacker lock onto the slot and the tight end instead of guarding grass */
   if(pl.k==='pass'&&R()<st.fam*1.1)for(const [dp,op] of [['NB','SL'],['LB1','TE']]){const d=st.D.find(q=>q.pos===dp),o=st.O.find(q=>q.pos===op);if(d&&o&&d.role==='zone'&&pl.r[op]!=='block'){d.role='man';d.mark=o}}}
  /* trick plays: about two times in five the defense has seen it on film and doesn't bite, and it rarely falls for the same one twice in a game */
@@ -284,7 +285,7 @@ function snap(){if(rp)rp.done();lastPlay=null;setTimeout(()=>{if(st&&st.phase===
  }
  if(pl.k==='pass'){
   protect(pl);
-  if(pl.pa)for(const d of st.D){if(d.pos[0]==='L')d.bite=mine()?rand(.25,.6):.75;else if(d.pos[0]==='S'&&R()<(mine()?.3:.6))d.bite=mine()?.3:.4}
+  if(pl.pa)for(const d of st.D){if(d.pos[0]==='L')d.bite=mine()?rand(.25,.6)-Math.min(0,st.fam)*.6:.75;else if(d.pos[0]==='S'&&R()<(mine()?.3:.6))d.bite=mine()?.3:.4}
   if(st.trick&&(st.trick.k==='flea'||st.trick.k==='hbp')){const xt=mine()?.35:.5;st.rushT+=xt;for(const d of st.D)if(d.role==='rush')d.arrive+=xt;
    if(!st.trick.read)for(const d of st.D){if(d.pos[0]==='L')d.bite=1.05;else if(d.pos[0]==='S')d.bite=mine()?rand(.2,.7):st.trick.k==='flea'?.85:.6;else if(d.pos[0]==='C'&&R()<.5)d.bite=.45}}
  }else{
@@ -1809,9 +1810,9 @@ function standsShot(info,sec){setup(info);st.phase='idle';st.O=[];st.D=[];st.emp
 function clear(){st=null;cancelHold();draw()}
 
 function cpuRun(){if(rp)rp.done();if(!st||st.phase!=='pre')return;const tg=st.togo,dn=st.info.down||1;
- const pb={heavy:-.2,base:-.07,spread:.03,empty:.22}[st.info.pers]||0,oT=st.info.off.t,bk=bookOf(oT),B=BOOKS[bk],pass=st.info.want?st.info.want==='pass':st.info.pers==='empty'&&bk!=='option'||R()<Math.min(.95,Math.max(.08,(tg<=2?.3:dn===3&&tg>=6?.82:.52)+pb+(oT.lean||0)))/* each offense calls its own kind of game */,
+ const pb={heavy:-.2,base:-.07,spread:.03,empty:.22}[st.info.pers]||0,oT=st.info.off.t,bk=bookOf(oT),B=BOOKS[bk],wz=st.info.wise&&st.info.wise.k===st.info.dcall?st.info.wise:null,/* they've seen a lot of this call: they have an answer ready */ans=wz&&!st.info.want&&R()<wz.l*.7,pass=ans?wz.k!=='prevent':st.info.want?st.info.want==='pass':st.info.pers==='empty'&&bk!=='option'||R()<Math.min(.95,Math.max(.08,(tg<=2?.3:dn===3&&tg>=6?.82:.52)+pb+(oT.lean||0)))/* each offense calls its own kind of game */,
   pool=PLAYS.filter(p=>inBook(p,bk)&&(pass?p.k==='pass':p.k==='run'||p.k==='qbrun'&&bk==='option'&&(p.id!=='sneak'||tg<=2)));
- if(!st.info.dcall&&R()<.5)setFlip(true);{const w=p=>B.sig.includes(p.id)?bk==='option'&&p.opt?6:3:1;let x=R()*pool.reduce((a,p)=>a+w(p),0),c=pool[0];for(const p of pool){x-=w(p);if(x<=0){c=p;break}}setPlay(c)}st.ai=true;st.ctl=ctlPos?st.D.find(d=>d.pos===(st.info.ctlPick||CTL[ctlPos]))||null:null;ctlK.x=ctlK.y=0;snap();st.qbT=st.cov==='C0'?1.42+R()*.7:st.cov==='C1'?1.7+R()*.6:1.9+R()*.7}
+ if(!st.info.dcall&&R()<.5)setFlip(true);{const AN={blitz:['slants','hot','screen','bubble','stick','shallow'],man:['mesh','shallow','slants','switch'],zone:['curlflat','smash','stick','levels','hot'],run:['pa','pashot','boot','papost','leak']}[ans?wz.k:'']||[];const w=p=>AN.includes(p.id)?12:B.sig.includes(p.id)?bk==='option'&&p.opt?6:3:1;let x=R()*pool.reduce((a,p)=>a+w(p),0),c=pool[0];for(const p of pool){x-=w(p);if(x<=0){c=p;break}}setPlay(c)}st.ai=true;st.ctl=ctlPos?st.D.find(d=>d.pos===(st.info.ctlPick||CTL[ctlPos]))||null:null;ctlK.x=ctlK.y=0;snap();st.qbT=st.cov==='C0'?1.42+R()*.7:st.cov==='C1'?1.7+R()*.6:1.9+R()*.7}
 function isCpu(){return !!(st&&st.ai)}
 /* optional: take over one defender on the other team's snaps. Off unless you pick a position in Settings */
 const CTL={LB:'LB1',S:'S2',CB:'CB1',DE:'DE2'};let ctlPos=null;
@@ -1820,5 +1821,5 @@ let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 /* time of day: day, gold (late-afternoon sun), dusk (sun down, lights on), night. Day and gold paint the stadium in daylight; dusk and night light it */
 function setTime(v){tod=['day','gold','dusk','night'].includes(v)?v:'night';const nd=tod==='day'||tod==='gold'?'day':'night';if(nd!==dayT){dayT=nd;fcache=null}}
-return {famOf,BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {SKIN,kit,tod:()=>dayT,famOf,BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

@@ -181,14 +181,30 @@ const fgPct=dist=>clamp(1.06-(dist-17)*.0125+(g?((ovr(off().t,'K')-72.5)*.0045+(
 function fieldGoal(dist,pre,made){
  const o=off(),ok=made==null?R()<fgPct(dist):made,kq=P(o,nm(o.t,'K'),'K');kq.fga++;
  if(ok){kq.fgm++;kq.lng=Math.max(kq.lng,dist);scoreFor(g.poss,3);swing(g.poss,6);add(`${pre} · ${sh(nm(o.t,'K'))} ${dist}-yard field goal is GOOD.`,'fg');if(g.ot)endOTPoss();else{g.kick=true;g.kickTo=1-g.poss}}
+ else if(made==null&&!g.ot&&R()<.13){kq.fga--;return blockKick('fg',pre)}
  else{swing(1-g.poss,10);add(`${pre} · ${sh(nm(o.t,'K'))} ${dist}-yard field goal is NO GOOD.`,'to');change(Math.max(20,100-(g.ball-7)))}
  useClock(5);
 }
-function punt(pre,d0){
+/* a blocked kick: the other side falls on it behind the line, and now and then runs it in */
+function blockKick(kind,pre){pre=pre||ddText();const o=off(),d=def(),who=nm(d.t,R()<.5?'DE1':R()<.5?'LB1':'S1');swing(1-g.poss,22);if(kind==='fg'){P(o,nm(o.t,'K'),'K').fga++}
+ const at=g.ball-Math.round(rand(3,kind==='fg'?8:13)),t=`${pre} · ${sh(nm(o.t,kind==='fg'?'K':'P'))} ${kind==='fg'?`${117-g.ball}-yard field goal`:'punt'} is BLOCKED by ${sh(who)}!`;
+ if(!g.ot&&(at<=0||R()<.16)){add(`${t} ${d.t.ab} runs it in!`,'to');g.poss=1-g.poss;g.ball=100;g.down=1;g.togo=10;newDrive();useClock(8);return touchdown()}
+ add(`${t} ${d.t.ab} ball.`,'to');change(100-at);useClock(6)}
+/* going for a block has a price: jump early and it's offside, hit the kicker and it's 15 yards and a first down */
+function kickFoul(k){const o=off(),d=def(),r=k==='rk',n=markD(r?15:5),fd=r||n>=g.togo;flagOn(d,r?'rk':'off',r?'Roughing the kicker':'Offside',n,{said:1});add(`${ddText()} · FLAG: ${r?'roughing the kicker':'offside'} on ${d.t.ab}. ${n} yards${fd?' and a first down':', still 4th down'}.`,'info');g.ball+=n;if(fd){o.fd++;g.down=1;g.togo=Math.min(10,100-g.ball)}else g.togo-=n;useClockD(5)}
+/* look ahead at the other team's fourth-down call, so you can answer it; the next snap uses the same call */
+function peek4(){if(!g||g.over||g.kick||g.conv||g.pendRet||g.user===null||g.poss===g.user||g.down!==4||g.ot>=3)return null;const k=[g.q,g.clock,g.ball,g.togo].join(':');if(!g.c4x||g.c4x.k!==k)g.c4x={k,c:fourthCall()};return g.c4x.c}
+/* worth asking about: field goals, and punts from deep or when you need the ball back */
+function blockChance(){const c=peek4();return g&&!g.rtg&&(c==='fg'||c==='punt'&&(g.ball<=30||g.q===4&&g.T[g.user].pts<g.T[1-g.user].pts))?c:null}
+/* the same decision without playing it (Quick Call) */
+function rushKick(kind){const x=R();if(x<.07)return kickFoul('off');if(x<.12)return kickFoul('rk');if(x<(kind==='fg'?.2:.21))return blockKick(kind);doFourth(kind,null,{fc:1})}
+function punt(pre,d0,x={}){
+ if(d0==null&&!x.fc&&!g.ot&&R()<.005)return blockKick('punt',pre);
  if(g.drive&&g.drive.team===g.poss&&g.drive.plays<=3)swing(1-g.poss,10);/* three and out */
  const o=off(),dist=d0!=null?Math.round(d0):Math.round(clamp(norm(44.5+(ovr(o.t,'P')-75)*.25+(wx().punt||0),6),25,64)),land=g.ball+dist;let nb,t;
  const pq=P(o,nm(o.t,'P'),'P');pq.pnt++;pq.pyd+=dist;
  if(land>=100){nb=20;t=`${sh(nm(o.t,'P'))} punts into the end zone. Touchback.`}
+ else if(x.oob||x.fc){nb=100-land;t=x.oob?`${sh(nm(o.t,'P'))} punts ${dist} yards, out of bounds${nb<=12?` at the ${nb}. Pinned deep!`:'. No return.'}`:`${sh(nm(o.t,'P'))} punts ${dist} yards, fair catch.`}
  else if(retPlay&&g.user===1-g.poss){g.pendRet={kind:'punt',catchY:100-land,kr:nm(def().t,'SL'),pre,dist,pn:nm(o.t,'P')};return}
  else if(R()<.008){const d=def(),rn=nm(d.t,'SL');P(d,rn,'KR').krtd++;add(`${pre} · ${sh(nm(o.t,'P'))} punts... ${sh(rn)} RETURNS IT FOR A TOUCHDOWN!`,'td');g.poss=1-g.poss;g.ball=100;newDrive();useClock(10);return touchdown()}
  else{const ret=Math.max(0,Math.round(norm(6,6)));nb=100-land+ret;t=`${sh(nm(o.t,'P'))} punts ${dist} yards, returned ${ret} yards.`}
@@ -241,7 +257,7 @@ function fourthCall(){const o=off(),d=def(),diff=o.pts-d.pts,fg=117-g.ball;
  if(go)return 'go';
  if(!g.ot&&g.q>=3&&diff<0&&g.togo<=4&&R()<.04)return fg<=54?'fakefg':'fakep';
  return fg<=54?'fg':'punt'}
-function doFourth(c,pre){pre=pre||ddText();const fg=117-g.ball;if(c==='fakefg')return fake('fg');if(c==='fakep')return fake('punt');return c==='fg'?fieldGoal(fg,pre):punt(pre)}
+function doFourth(c,pre,x){pre=pre||ddText();const fg=117-g.ball;if(c==='fakefg')return fake('fg');if(c==='fakep')return fake('punt');return c==='fg'?fieldGoal(fg,pre):punt(pre,null,x)}
 /* a new quarterback comes in for one side (garbage time or an injury); the stats follow the name */
 function subQB(ti,p){const ro=g.T[ti].t.roster;if(!ro||!ro.QB||ro.QB.name===p.name)return false;ro.QB={...p,b:null};g.T[ti].sub=1;return true}
 /* CPU-simmed snap */
@@ -256,6 +272,7 @@ function play(opt){
  const uD=g.user!==null&&g.poss!==g.user&&!!DC[g.dcall],m0=uD?{...DC[g.dcall]}:{cmp:0,big:0,sack:0,run:0,int:0},W=wx(),bias=(opt&&opt.bias)||{};
  /* your formation and how it matches their personnel */
  const pp=uD?persNow():null;if(uD&&DF[g.dform]){const F=DF[g.dform],mu=matchup(g.dform,pp);for(const k of ['cmp','big','sack','run','int'])m0[k]+=(F[k]||0)+(mu[k]||0)}
+ if(uD&&!g.rtg){const w=wise();if(w&&w.k===g.dcall){const X=DCX[w.k];for(const k in X)m0[k]+=X[k]*w.l}}
  /* defense call, weather, the defense's best players and (coach mode) the play you called */
  const m={cmp:m0.cmp+(W.cmp||0)-(d.dq.cov-74)*.002+(bias.cmp||0),big:m0.big+(W.big||0)+(bias.big||0),sack:m0.sack+(d.dq.pr-75)*.0012+(bias.sack||0),run:m0.run+(W.run||0)+(bias.run||0),int:m0.int+(d.dq.cov-74)*.0005+(bias.int||0)};
  /* the defensive coordinator's style: blitzing gets more sacks and gives up more big plays */
@@ -267,7 +284,7 @@ function play(opt){
  /* the quarterback himself: a great one completes more, throws fewer picks, takes fewer sacks and makes bigger plays */
  const qd=Math.max(-2,Math.min(2.2,(ovr(o.t,'QB')-71)/10));
  if(g.ot>=3){const ok=R()<.46+.05*e;if(ok)scoreFor(g.poss,2);add(`${sh(QB)} two-point try ${ok?'is GOOD':'is stopped'}.`,ok?'td':'to');return endOTPoss()}
- if(g.down===4&&!(opt&&opt.go)){const c=fourthCall();if(c!=='go')return doFourth(c,pre)}
+ if(g.down===4&&!(opt&&opt.go)){const px=g.c4x;g.c4x=null;const c=px&&px.k===[g.q,g.clock,g.ball,g.togo].join(':')?px.c:fourthCall();if(c!=='go')return doFourth(c,pre)}
  if(!g.ot&&!g.nopen&&R()<.055)return flag();
  if(cpuKneel()&&g.poss!==g.user)return kneel();
  let pass=.43;const force=opt&&opt.force;
@@ -364,7 +381,7 @@ function finishRet(r){const p=g.pendRet;if(!p)return;g.pendRet=null;
  if(r.kind==='fumble'){swing(g.poss,22);add(`${pt}... MUFFED by ${sh(p.kr)}! ${o.t.ab} recovers.`,'to');d.to++;g.ball=clamp(100-Math.round(r.y),1,99);g.down=1;g.togo=Math.min(10,100-g.ball);newDrive();useClock(9);return}
  if(r.td){P(d,p.kr,'KR').krtd++;P(d,p.kr,'KR').kry+=100-p.catchY;add(`${pt}... ${sh(p.kr)} RETURNS IT FOR A TOUCHDOWN!`,'td');g.poss=1-g.poss;g.ball=100;newDrive();useClock(10);return touchdown()}
  P(d,p.kr,'KR').kry+=gain;add(`${pt}, ${r.fc?`fair catch by ${sh(p.kr)}`:`returned ${gain} yards by ${sh(p.kr)}`}.`,'play');change(100-(100-Math.round(r.y)));useClock(9)}
-function userPunt(dist){punt(ddText(),dist)}
+function userPunt(dist,x){punt(ddText(),dist,x)}
 function userFG(made){fieldGoal(117-g.ball,ddText(),made)}
 
 /* the CPU is about to run a normal snap (not a kick, try, return, shootout or fourth-down decision): the field can play it out */
@@ -373,14 +390,45 @@ function userTurn(){return g&&!g.over&&!g.kick&&!g.conv&&!g.pendRet&&g.user!==nu
 /* your kickoff (deep or onside) and your try after a touchdown wait for you */
 function userKick(){return g&&!g.over&&g.kick&&g.user!==null&&g.user===1-g.kickTo}
 function userConv(){return g&&!g.over&&!!g.conv}
+/* ---------- the coaching battle: both sides notice what the other keeps calling ----------
+   g.rd = how much of each kind of play you've been calling (fades over about seven snaps); g.dh = the same for your defensive calls.
+   Lean on one kind and they sit on it: that kind gets harder, and the plays that punish them for it get easier. */
+const KINDS={in:{n:'inside runs',s:.25,c:['pa','deep'],t:'Fake it and throw over the top'},out:{n:'outside runs',s:.22,c:['in','pa'],t:'Cut it back inside'},quick:{n:'short passes',s:.35,c:['deep','out'],t:'Go deep or get to the edge'},
+ deep:{n:'deep shots',s:.22,c:['in','quick'],t:'Run it, or throw underneath'},pa:{n:'play action',s:.22,c:['in','out'],t:'Just hand it off'}};
+const DEEPK=['verts','posts','fade','flood','switch','dagger','outs'];
+const kindOf=p=>p.trick?'trick':p.k==='pass'?(p.pa?'pa':DEEPK.includes(p.id)?'deep':'quick'):p.opt||Math.abs(p.hole)>=10?'out':'in';
+const SMART=[.45,.8,1,1.15];
+function noteCall(p){if(!g||g.user===null)return;const r=g.rd||(g.rd={});for(const k in r)r[k]*=.86;const k=kindOf(p);if(KINDS[k])r[k]=(r[k]||0)+1}
+/* what their defense is sitting on right now: {k, l} with l from 0 to 1, or null */
+function sitting(){if(!g||g.user===null||!g.rd)return null;let b=null;for(const k in g.rd){const K=KINDS[k];if(!K)continue;const l=clamp((g.rd[k]/7.14/K.s-1.4)/1.1,0,1)*SMART[g.diff==null?1:g.diff];if(l>=.2&&(!b||l>b.l))b={k,l:Math.min(1,l),n:K.n,t:K.t,c:K.c}}return b}
+/* how a play does against that: above 0 it's what they're ready for, below 0 it's the answer */
+function sitOn(p){const s=sitting();if(!s)return 0;const k=kindOf(p);return k===s.k?s.l:s.c.includes(k)?-s.l*.6:0}
+/* their offense against the defense you keep calling */
+const DCN={zone:'zone',man:'man',blitz:'blitz',run:'run defense',prevent:'prevent'},
+ DCX={zone:{cmp:.06,big:.02},man:{cmp:.03,big:.02},blitz:{cmp:.06,big:.015,sack:-.03},run:{cmp:.035,big:.025},prevent:{run:.7,cmp:.03}};
+const DCS={zone:'They\'re finding the soft spots underneath',man:'They\'re running crossers and picks',blitz:'The ball is coming out fast',run:'They\'re faking the run and throwing',prevent:'They\'re running on it'};
+function noteD(c){if(!g||g.user===null||g.rtg||!DC[c])return;const r=g.dh||(g.dh={});for(const k in r)r[k]*=.86;r[c]=(r[c]||0)+1}
+function wise(){if(!g||g.user===null||!g.dh)return null;let b=null;for(const k in g.dh){const l=clamp((g.dh[k]/7.14-.5)/.4,0,1)*SMART[g.diff==null?1:g.diff];if(l>=.2&&(!b||l>b.l))b={k,l:Math.min(1,l),n:DCN[k],t:DCS[k]}}return b}
+/* halftime: a unit plays a few points above itself in the second half. ADJ mirrors the weekly game plan */
+const ADJ={run:{n:'Run it at them',s:'o',up:['RB','RB2','TE','OL1','OL2','OL3','OL4','OL5']},pass:{n:'Attack their secondary',s:'o',up:['WR1','WR2','SL','TE']},prot:{n:'Protect the quarterback',s:'o',up:['OL1','OL2','OL3','OL4','OL5','RB']},
+ stop:{n:'Stop the run',s:'d',up:['DT1','DT2','LB1','LB2']},rush:{n:'Get to their quarterback',s:'d',up:['DE1','DE2','DT1']},cover:{n:'Cover their receivers',s:'d',up:['CB1','CB2','NB','S1','S2']}};
+function adjust(i,ks,b=6){const T=g.T[i],ro={...roster(T.t)},up=new Set(ks.flatMap(k=>ADJ[k].up));for(const p of up)if(ro[p]&&ro[p].o)ro[p]={...ro[p],o:Math.min(99,Math.round(ro[p].o+b))};
+ T.t={...T.t,roster:ro};T.ro=ro;if(T.dq)T.dq=null;if(i===g.user){g.adj=ks.slice();g.rd={};g.dh={}}}
+/* what the first half says to fix, best first, with the reason */
+function halfNotes(){const T=g.T[g.user],O=g.T[1-g.user],yc=T.car?T.ry/T.car:0,oc=O.car?O.ry/O.car:0,ya=T.att?T.py/T.att:0,oa=O.att?O.py/O.att:0,f=v=>v.toFixed(1);
+ return {run:[yc>=5?3:yc&&yc<3?1.5:1,`${f(yc)} yards a carry so far`],pass:[ya>=8?3:T.att&&ya<5.5?1.6:1,`${T.cmp} of ${T.att}, ${T.py} yards so far`],prot:[T.sk*1.4,`${T.sk} sack${T.sk===1?'':'s'} allowed so far`],
+  stop:[oc>=4.8?2.5+O.ry/60:.6,`They're getting ${f(oc)} a carry`],rush:[O.sk?1:O.att>=10?2:1.2,`You have ${O.sk||'no'} sack${O.sk===1?'':'s'} on ${O.att} throws`],cover:[oa>=7.5?2.5+O.py/90:.7,`They're getting ${f(oa)} a throw`]}}
+/* and what they fix: whatever you did best */
+function oppAdjust(){const T=g.T[g.user],yc=T.car?T.ry/T.car:0,ya=T.att?T.py/T.att:0,k=T.py+T.ry<90?(T.sk>=2?'rush':'run'):yc/4.6>=ya/7.4?'stop':'cover';adjust(1-g.user,[k],[2,4,5,6][g.diff==null?1:g.diff]);g.oadj=k;
+ return {stop:'They\'re bringing another man up to stop your run game.',cover:'They\'re giving their corners help on your receivers.',rush:'They\'re coming after your quarterback.',run:'They\'re going to run it and keep the ball from you.'}[k]}
 /* coach mode: you call it, the sim runs it */
 /* fam 0 to 1: how well the defense knows this call (Field.famOf). Run it over and over and it stops working */
-function coachPlay(pl,fam=0){moTick();const b0={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08},ycross:{cmp:-.01,big:.03},shallow:{cmp:.04,big:-.02},switch:{cmp:-.06,big:.07,sack:.01},rpoh:{cmp:.05,big:-.03},levels:{cmp:.02},papost:{cmp:-.04,big:.06},iso:{run:.12},leak:{cmp:-.03,big:.05},triple:{run:.15},speed:{run:.15}}[pl.id]||{},b={cmp:(b0.cmp||0)-.12*fam,big:(b0.big||0)-.05*fam,sack:(b0.sack||0)+.03*fam,run:(b0.run||0)-1.4*fam,int:.02*fam};
+function coachPlay(pl,fam=0){moTick();const b0={screen:{cmp:.08,big:.01},bubble:{cmp:.07,big:-.03},rpo:{cmp:.03,big:.02},fade:{cmp:-.05,big:.05},hot:{cmp:.05,big:-.04,sack:-.02},toss:{run:.1},power:{run:.15},slants:{cmp:.06,big:-.04},mesh:{cmp:.04,big:-.02},smash:{big:.01},dagger:{cmp:-.02,big:.03},flood:{cmp:-.03,big:.04},verts:{cmp:-.08,big:.09,sack:.01},pa:{cmp:-.02,big:.05},oz:{run:.2},iz:{},flea:{cmp:-.1,big:.14,sack:.02},hbpass:{cmp:-.14,big:.13,sack:.02},hooklat:{cmp:.03,big:.06},reverse:{run:-.08},ycross:{cmp:-.01,big:.03},shallow:{cmp:.04,big:-.02},switch:{cmp:-.06,big:.07,sack:.01},rpoh:{cmp:.05,big:-.03},levels:{cmp:.02},papost:{cmp:-.04,big:.06},iso:{run:.12},leak:{cmp:-.03,big:.05},triple:{run:.15},speed:{run:.15}}[pl.id]||{},q=sitOn(pl),b={cmp:(b0.cmp||0)-.12*fam-.07*q,big:(b0.big||0)-.05*fam-.035*q,sack:(b0.sack||0)+.03*fam+.012*q,run:(b0.run||0)-1.4*fam-.9*q,int:.02*fam+.008*Math.max(0,q)};noteCall(pl);
  play({force:pl.opt?(R()<.5?'run':'qbrun'):pl.k==='qbrun'?'qbrun':pl.k==='run'?'run':'pass',bias:b,go:true,id:pl.id});injuryCheck()}
 function step(){if(!g||g.over)return;if(g.pendRet)return autoRet();if(g.conv)return convert(autoTwo());if(g.kick)kickoff();else{cpuTimeouts();moTick();play();injuryCheck()}}
 function takeFlash(){const f=flashed;flashed=-1;return f}
 function takeMoSwing(){if(!g)return -1;const t=g.moT;g.moT=-1;return t}
 
-return {setPens,situation,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
+return {blockKick,kickFoul,peek4,blockChance,rushKick,ovr:(t,p)=>ovr(t,p),kindOf,noteCall,sitting,sitOn,noteD,wise,ADJ,adjust,halfNotes,oppAdjust,setPens,situation,takeFlag,DF,PERS,persNow,matchup,momOf,takeMoSwing,fourthCall,doFourth:c=>doFourth(c),subQB,setRetPlay,retInfo,finishRet,kneel:()=>kneel(),spike:()=>spike(),fake:k=>fake(k),DC,TEAMS,WX,KEYS,roster,nm,sh,esc,yds,fgPct,newGame,step,userPlay,userPunt,userFG,userTurn,cpuScrimmage,userKick,userConv,convert,kickoff,timeout,coachPlay,ddText,spot,takeFlash,
  get g(){return g},off,def,edge,clamp,rand,norm};
 })();

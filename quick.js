@@ -88,6 +88,7 @@ function turn(){const g=E.g,q=A();newSegs();mark();lock();
   panel('');bar();return auto(250,()=>E.kickoff(false))}
  if(E.userTurn())return offense(go);
  if(E.cpuScrimmage())return defense(go);
+ const bk=E.blockChance();if(bk&&g.c4s!==g.c4x.k){panel(`<p class="cpu">${bk==='fg'?`They're lining up a ${117-g.ball}-yard field goal.`:'They\'re punting.'}</p><div class="qdef"><button class="go" data-x="safe">Play it safe</button><button data-x="blk">Go for the block<small>Sometimes it works, sometimes it's a flag</small></button></div>`);bar();return click(b=>b.dataset.x&&go(()=>{said='';if(b.dataset.x==='blk')E.rushKick(bk);else E.step()}))}
  panel(g.kick||g.conv||g.pendRet?'':`<p class="cpu">${g.poss===g.user?'Two-point shootout: your offense goes for two.':'They\'re deciding what to do on 4th down.'}</p>`);bar();
  auto(g.kick||g.conv||g.pendRet?250:600,()=>E.step())}
 function coachD(call){const g=E.g;g.dform=g.ball>=97?'gl':COACH_D[E.persNow()]||'nickel';if(call)g.dcall=call}
@@ -101,14 +102,14 @@ function util(b,go){const g=E.g,u=b.dataset.u;if(!u)return false;said='';
  else if(u==='speed'){const P=A().PREF;P.qs=fast()?1:2;A().save();b.setAttribute('aria-pressed',String(fast()));b.textContent=`Speed: ${fast()?'fast':'normal'}`}return true}
 function offense(go){books();const g=E.g,q=A(),fg=117-g.ball,four=g.down===4,late=!g.ot&&(g.q===2||g.q===4)&&g.clock<=60;
  const sp=!g.rtg&&(four||late&&fg<=60||g.down===3&&fg<=45)?`<div class="sec"><div class="pb qsp">${fg<=60?`<button class="sp" data-s="fg"><span>Field goal</span><small>${fg} yards, ${Math.round(E.fgPct(fg)*100)}%</small></button>`:''}${four&&!g.ot?`<button class="sp" data-s="punt"><span>Punt</span><small>Flip the field</small></button>`:''}${four&&(fg<=60||!g.ot)?`<button class="sp" data-s="${fg<=52?'fakefg':'fakep'}"><span>Fake it</span><small>Need ${g.togo}</small></button>`:''}</div></div>`:'';
- const draw=()=>{panel(sp+`<div class="qtabs" role="group" aria-label="Kind of play">${W.map((t,i)=>`<button data-t="${i}" aria-pressed="${i===tab}">${t[0]}</button>`).join('')}</div><div class="sec"><div class="pb${tab===4?' two':''}">${W[tab][1].map(id=>F.PLAYS.find(p=>p.id===id)).map(p=>`<button data-p="${p.id}">${q.art(p)}<span>${esc(p.n)}</span>${q.famTxt(p)}</button>`).join('')}</div></div>`+extras(true));
+ const draw=()=>{panel(sp+q.sitTxt()+`<div class="qtabs" role="group" aria-label="Kind of play">${W.map((t,i)=>`<button data-t="${i}" aria-pressed="${i===tab}">${t[0]}</button>`).join('')}</div><div class="sec"><div class="pb${tab===4?' two':''}">${W[tab][1].map(id=>F.PLAYS.find(p=>p.id===id)).map(p=>`<button data-p="${p.id}">${q.art(p)}<span>${esc(p.n)}</span>${q.famTxt(p)}</button>`).join('')}</div></div>`+extras(true));
   click(b=>{const d=b.dataset;if(d.t!=null){tab=+d.t;return draw()}if(util(b,go))return;
    if(d.s)return go(()=>{said='';d.s==='fakefg'||d.s==='fakep'?E.fake(d.s==='fakep'?'punt':'fg'):E.doFourth(d.s)});
    if(d.p){const p=F.PLAYS.find(x=>x.id===d.p);go(()=>{said=p.n;q.coach(p)})}})};
  pickTab=d=>{tab=(tab+d+W.length)%W.length;draw();return $('call').querySelector('.pb [data-p]')};draw();bar()}
 let pickTab=null,simT=-1e9;
-function defense(go){coachD();const g=E.g;panel(`<p class="qpers">${A().persLine()}</p><div class="qdef">${DEF.map(d=>`<button data-d="${d[0]}" class="${g.dcall===d[0]?'on':''}">${d[1]}<small>${d[2]}</small></button>`).join('')}</div>`+extras(false));pickTab=null;
- click(b=>{if(util(b,go))return;if(b.dataset.d)go(()=>{coachD(b.dataset.d);said=`Your call: ${DEF.find(d=>d[0]===b.dataset.d)[1]}`;E.step()})});bar()}
+function defense(go){coachD();const g=E.g;panel(`<p class="qpers">${A().persLine()}</p>${A().wiseTxt()}<div class="qdef">${DEF.map(d=>`<button data-d="${d[0]}" class="${g.dcall===d[0]?'on':''}">${d[1]}<small>${d[2]}</small></button>`).join('')}</div>`+extras(false));pickTab=null;
+ click(b=>{if(util(b,go))return;if(b.dataset.d)go(()=>{coachD(b.dataset.d);said=`Your call: ${DEF.find(d=>d[0]===b.dataset.d)[1]}`;E.step();E.noteD(b.dataset.d)})});bar()}
 /* the row under the chart: sim ahead, timeout, or go play it yourself */
 function bar(){const g=E.g,off=g.poss===g.user&&!g.kick,q=A();q.acts(`<button id="${off?'qSim':'qSkip'}">${off?'Sim this drive':'Skip to my ball'}</button>${g.user!==null&&!g.ot&&g.tos[g.user]>0&&!g.kick&&!g.rtg?`<button id="aTO">Timeout · ${g.tos[g.user]}</button>`:''}<button id="qField">On the field</button>`);
  $(off?'qSim':'qSkip').onclick=()=>{const t=performance.now();if(t-simT<600)return;simT=t;sim(off)};/* a double tap on Skip must not sim your own drive too */$('qField').onclick=()=>q.set(false);

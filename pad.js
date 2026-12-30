@@ -152,6 +152,8 @@ function step(p,dn,upB,now,t){
  if(field){play(dn,upB,now,L,R);paint();return}
  /* Quick Call: while a play runs there's nothing to pick, so X just hurries it along (and can't land on Menu) */
  if(root.id==='game'&&window.Quick&&Quick.busy){if(dn(0)&&t>lock){Quick.hurry();lock=t+250}if(cur&&!vis(cur))cur=null;paint();return}
+ /* a kick: the stick or the pad aims, X (or A) snaps and kicks */
+ if(root.classList.contains('kick')&&window.Kick&&Kick.live){Kick.live.stick(L[0]||(now[15]?1:0)-(now[14]?1:0));if(dn(0)&&t>lock)Kick.live.press();paint();return}
  /* the page redraws itself all the time: find the same button again, or the best place to start */
  if(!cur||!vis(cur)||!root.contains(cur)||cur.disabled){const s=sig,old=rect,I=s?items():[];let e=I.find(x=>sigOf(x)===s)||null;
   if(!e&&old&&root.id==='hub'){let bd=160;for(const x of I){const q=x.getBoundingClientRect(),d=Math.hypot(q.left-old.left,q.top-old.top);if(d<bd){bd=d;e=x}}}
