@@ -21,6 +21,9 @@ Run from the repo root:
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
 - `node tests/sim/flags.js [games]` — every penalty rule one case at a time, then whole games on the field checking every spot and down; must end `issues 0`
 - `node tests/sim/quickgame.js [seconds] [quarter length]` — whole Quick Call games: win rate by difficulty, each defense called every down, how often an 80+ yard play happens. `quick.js [seconds]` — yards, turnovers and points for every call, mixed and spammed.
+- `node tests/sim/battle.js [games]` — does calling one kind of play over and over get punished, are halftime adjustments worth something but not too much, win rates by level.
+- `node tests/sim/choices.js [games]` — accept or decline: every flag case, the default answer, nothing left hanging; ends `bad 0`.
+- `node tests/sim/kicks.js` — played kicks against simmed odds by distance and wind, punts, corner kicks, blocks; ends `issues 0`.
 - `node tests/sim/books.js [seconds] [engine|field]` — the five kinds of offense against each other in sims, the computer running each on the field, and option plays kept or pitched (`PK=2` pitches later).
 - `node tests/sim/plans.js [seconds] [plan|chal]` — what a weekly game plan is worth, and how often each quick challenge is won by level.
 - `node tests/sim/moves.js [plays] [part of a name]` — what each skill move is worth in the hands of a test player (pocket, pump fake, going up, runner moves, controlled defender). DIFF=0..3.
@@ -53,6 +56,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `ballqa.py [sizes] [film] [edge]`: throws incompletions in a real game and checks the ball hops, stops and stays in the picture before the next play comes up (the node test can't see any of that).
 - `visqa.py [sizes] [drive|classic]`: leader rows, trophies, roster cards, sections on one line, the field beside the cards, the split ticket, ball position on challenge tickets.
 - `planqa.py [sizes] [drive|classic]`: playbook sheet, option pitch by touch, game plan picks reaching the game, Exhibition players to watch, all ten challenges, and the final screen's buttons.
+- `coachqa.py [sizes] [drive|classic]`: halftime adjustments, playing kicks and going for a block, accept or decline, on the field and in Quick Call; ends `problems 0`.
 - `flagqa.py [sizes] [drive|classic]`: penalties on screen: false start, free play with a pick that comes back, roughing, the yellow chip, the Settings switch.
 - `tearqa.py [sizes]`: every ticket pulled with real touch events (not a mouse): full pull starts the game once, a small one springs back, a tap works.
 - `movesqa.py [sizes] [drive|classic] [off|def|back]`: practice field, pocket arrows with two fingers, pump fake, going up for a deep ball, runner moves, the slide, playing defense, tired backs; buttons must fit, not overlap and be big enough
