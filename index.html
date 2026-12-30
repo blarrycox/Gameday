@@ -702,25 +702,25 @@ th{font:700 13px var(--pr);text-transform:uppercase;color:var(--sub)}
 .kbox button{width:100%;min-height:54px;border:0;background:var(--y);font:italic 800 22px var(--bc)}
 </style>
 
-<script src="teams.js?v=0.22.1"></script>
-<script src="world.js?v=0.22.1"></script>
-<script src="engine.js?v=0.22.1"></script>
-<script src="sfx.js?v=0.22.1"></script>
-<script src="field.js?v=0.22.1"></script><script src="kick.js?v=0.22.1"></script>
-<script src="season.js?v=0.22.1"></script>
-<script src="dynasty.js?v=0.22.1"></script>
-<script src="awards.js?v=0.22.1"></script>
-<script src="news.js?v=0.22.1"></script>
-<script src="lz.js?v=0.22.1"></script>
-<script src="firebase-config.js?v=0.22.1"></script>
-<script src="store.js?v=0.22.1"></script>
-<script src="app.js?v=0.22.1"></script>
-<script src="quick.js?v=0.22.1"></script>
-<script src="chal.js?v=0.22.1"></script>
-<script src="hub.js?v=0.22.1"></script>
-<script src="drive.js?v=0.22.1"></script>
-<script src="phone.js?v=0.22.1"></script>
-<script src="pad.js?v=0.22.1"></script>
+<script src="teams.js?v=0.23.0"></script>
+<script src="world.js?v=0.23.0"></script>
+<script src="engine.js?v=0.23.0"></script>
+<script src="sfx.js?v=0.23.0"></script>
+<script src="field.js?v=0.23.0"></script><script src="kick.js?v=0.23.0"></script>
+<script src="season.js?v=0.23.0"></script>
+<script src="dynasty.js?v=0.23.0"></script>
+<script src="awards.js?v=0.23.0"></script>
+<script src="news.js?v=0.23.0"></script>
+<script src="lz.js?v=0.23.0"></script>
+<script src="firebase-config.js?v=0.23.0"></script>
+<script src="store.js?v=0.23.0"></script>
+<script src="app.js?v=0.23.0"></script>
+<script src="quick.js?v=0.23.0"></script>
+<script src="chal.js?v=0.23.0"></script>
+<script src="hub.js?v=0.23.0"></script>
+<script src="drive.js?v=0.23.0"></script>
+<script src="phone.js?v=0.23.0"></script>
+<script src="pad.js?v=0.23.0"></script>
 <script>/* offline play: a helper (sw.js) keeps a copy of the game and the announcer clips on this device */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 
@@ -826,7 +826,7 @@ html,body{overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){.moment i{display:none}.moment{animation:none}}
 .pg .pgk div span{text-transform:none;font-style:normal;letter-spacing:0}
 
-.moment.half b{font-size:clamp(40px,11vw,84px)}
+.moment.half .mbox{color:#fff}.moment.half .mbox>b{font-size:clamp(34px,min(9.5vw,12vh),62px)}.moment.half{overflow-y:auto;-webkit-overflow-scrolling:touch}.moment.half .hgo{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;width:100%;box-shadow:0 0 0 12px #0b0d10}
 .hgrid{margin:4px auto 12px;max-width:420px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}
 .hgrid .hr{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.07)}
 .hgrid .hr b{margin:0;font:italic 800 24px var(--bc);text-shadow:none}.hgrid .hr span{font:700 13px var(--pr);text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.7)}

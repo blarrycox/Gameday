@@ -736,9 +736,9 @@ function looseUpd(dt){const b=st.ball,L=st.los;
  /* in the end zone: the defense gets a touchback in its own, or a touchdown in the offense's; the offense scores by falling on it in theirs */
  const ez=b.y>=100?1:b.y<=0?-1:0;
  if(best.side==='D')return end({kind:'fumble',newBall:ez>0?0:clamp(100-Math.round(b.y),1,99),dtd:ez<0?1:0,ret:0,y:Math.round(b.y),text:`${sh(who.name)} FUMBLES! Forced by ${sh(b.forcer.name)}, recovered by ${sh(best.name)}, ${st.info.def.t.ab}${ez>0?', in the end zone. Touchback.':ez<0?', in the end zone!':'.'}`},ez<0?'FUMBLE · DEFENSE SCORES':'FUMBLE','bad');
- if(ez>0){who.x=b.x;who.y=b.y;who.fall=null;st.carrier=who;st.ball={state:'held',by:who};st.fumNote=` Fumbled, and ${best===who?'he':sh(best.name)} fell on it in the end zone.`;return finishRun(who,'td')}
+ if(ez>0){who.x=b.x;who.y=b.y;who.fall=null;st.carrier=who;st.ball={state:'held',by:who};st.fumNote=` Fumbled, and ${best===who?'he':best.name?sh(best.name):'a lineman'} fell on it in the end zone.`;return finishRun(who,'td')}
  /* the offense falls on it: the play is over at the spot of the recovery */
- who.x=b.x;who.y=Math.min(b.y,99);st.carrier=who;st.ball={state:'held',by:who};st.fumNote=` Fumbled, but ${best===who?'he':sh(best.name)} fell on it.`;sfx('crowd',.6);return finishRun(who,'tackle')}
+ who.x=b.x;who.y=Math.min(b.y,99);st.carrier=who;st.ball={state:'held',by:who};st.fumNote=` Fumbled, but ${best===who?'he':best.name?sh(best.name):'a lineman'} fell on it.`;sfx('crowd',.6);return finishRun(who,'tackle')}
 function finishRun(c,how,tk){
  if(st.mode==='ret')return finishRet(c,how);
  const L=st.los,y=Math.round(Math.max(c.y,how==='td'?100:-10)-L),qb=st.qb,ys=CFB.yds(Math.min(y,100-L));

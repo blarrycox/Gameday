@@ -15,9 +15,9 @@ async def main():
     while time.time()-t0<300:
       await pg.wait_for_timeout(250)
       if await pg.query_selector(':is(.moment,.tkz).half'):
-        await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/half.png');print('halftime shown');await pg.click(':is(.moment,.tkz).half button');await pg.wait_for_timeout(800)
+        await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/half.png');print('halftime shown');await pg.click('.tkz.half .tkr,.moment.half .hgo');await pg.wait_for_timeout(800)
         print('after: q',await pg.evaluate("CFB.g.q"),'call/acts',await pg.evaluate("[document.getElementById('call').innerText.slice(0,80),document.querySelector('.acts')?document.querySelector('.acts').innerText.slice(0,80):'']"));break
-      for sel in ['#aDeep','#aXP']:
+      for sel in ['#aDeep','#aXP','#aSafe','#fYes','.kick button']:
         el=await pg.query_selector(sel)
         if el:
           try: await el.click(timeout=800)

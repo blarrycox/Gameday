@@ -55,7 +55,7 @@ function job(J){
    for(const d of s.D)stun.set(d,d.stun||0);const c0=s.carrier;
    F.tick(1/60);t+=1/60;clk+=16.7;
    if(c0)for(const d of s.D)if((d.stun||0)>(stun.get(d)||0)+.5&&s.carrier===c0&&s.phase==='live')K.brk++}
-  const r=s.res;if(!r){K.hang=(K.hang||0)+1;return null}const y=r.y||0;if(/brought down/.test(r.text||''))K.tkl++;K.n++;
+  const r=s.res;if(!r){K.hang=(K.hang||0)+1;return null}const y=r.y||0;if(/undefined|NaN|null|\[object/.test((r.text||'')+(s.fumNote||''))){console.error('BROKEN WORDS:',r.text,s.fumNote||'');process.exitCode=1}if(/brought down/.test(r.text||''))K.tkl++;K.n++;
   if(hadPass){const id=s.play.id;
    if(r.kind==='run'||(r.kind==='fumble'&&rel==null)){K.scr++;K.drop++;if(pr)K.press++;return r}
    K.drop++;if(pr)K.press++;bump(K.rush,rushN>=6?'6+':rushN,[1,pr?1:0,r.kind==='sack'?1:0]);bump(K.cov,s.cov,[1,pr?1:0,r.kind==='sack'?1:0]);

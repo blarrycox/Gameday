@@ -317,10 +317,11 @@ async def extra(b,n,look):
     else:bad.append('no replay button')
     await pg.evaluate("()=>{const g=CFB.g;g.down=4;g.ball=88;g.togo=7;App._next()}");await to_call(P,bad)
     a=await pg.evaluate("CFB.g.log.length");await P.pick('#call [data-s="fg"]',bad,'field goal',400);await pg.screenshot(path=f'{OUT}/pad_{n}_{look}_kick.png')
-    for i in range(3):
+    if not await wait(pg,"!!document.querySelector('.kick')",3000):bad.append('the kick screen never came up')
+    for i in range(20):  # a first-time tip, the snap, the kick, the flight, then moving on
         if not await pg.evaluate("!!document.querySelector('.kick')"):break
-        await P.press(X,60,700)
-    if await pg.evaluate("!!document.querySelector('.kick')||CFB.g.log.length")<=a:bad.append('the kick never happened')
+        await P.press(X,60,500)
+    if await pg.evaluate("document.querySelector('.kick')?-1:CFB.g.log.length")<=a:bad.append('the kick never happened')
     await wait(pg,"Field.phase!=='live'",5000)
     await pg.evaluate("()=>{const g=CFB.g;g.poss=1;g.kick=null;const nm=t=>Object.keys(t.pl)[0]||'J. Test';g.pendRet={kind:'punt',catchY:32,kr:nm(g.T[0]),pre:'4th & 7 at UGA 28',dist:40,pn:nm(g.T[1])};document.querySelectorAll('#stage .tip').forEach(e=>e.remove())}")
     r=await pg.evaluate("()=>{try{App._next();return Field.mode()+' '+Field.phase}catch(e){return String(e)}}")
