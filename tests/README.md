@@ -75,3 +75,6 @@ Some tests remove pop-up "moments" before clicking; if one fails waiting for `#h
 - `python3 tests/records/srec.py ala,lsu,...` — re-reads real school records from Wikipedia (school leader page + holder's article must agree). Slow on purpose (Wikipedia rate limit). See HANDOFF, School records.
 
 **Three false alarms fixed Dec 29 (the game was right each time):** `padqa.py` pressed ✕ once inside the half second a new tip ignores buttons, and sometimes picked the same school for both sides (Kick off is off on purpose then). `movesqa.py` looked for the defense buttons just after the tackle had cleared them.
+
+## Read what a check prints, not only pass or fail
+Some browser checks print what they found and still end as a pass (they never return a failure). Read the last line of each one. `quickqa, ballqa, planqa, visqa, bookqa, createqa, polishqa, coachqa, voiceqa, voteqa, formqa, lookqa` do fail properly since 0.24.0. When a new question or screen is added to a game (a flag choice, halftime picks, a first-time tip), teach the scripts to press its real button: a tip pauses play until "Got it" is pressed, so deleting it from the page freezes the game.

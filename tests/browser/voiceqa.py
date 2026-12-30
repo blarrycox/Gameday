@@ -53,5 +53,5 @@ async def main():
         b=await p.chromium.launch(**CHROME);r=[]
         for i,(k,v) in enumerate(SIZES.items()):r.append(await run(b,k,*v,i==0))
         await b.close()
-    print('ALL OK' if all(r) else 'SOME FAILED')
+    print('ALL OK' if all(r) else 'SOME FAILED');sys.exit(0 if all(r) else 1)
 asyncio.run(main())

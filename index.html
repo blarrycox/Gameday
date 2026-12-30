@@ -1022,13 +1022,13 @@ html,body{overscroll-behavior:none}
 /* whoever is first gets painted in his school's color */
 .offer.hw i{font:700 18px var(--bc);font-style:normal;min-width:2ch}
 .lkd #hub .p1{background:linear-gradient(100deg,color-mix(in srgb,var(--tc) 80%,#000) 0 62%,color-mix(in srgb,var(--tc) 58%,#000) 62.3%)!important;color:#fff;min-height:68px;box-shadow:none;border:0}
-.lkd #hub .p1>i{font:400 38px/1 "Saira Stencil One",var(--bc);min-width:26px}.lkd #hub .pr.p1 b{font-weight:700;font-size:23px;line-height:1.1}.lkd #hub .pr.p1 em{font-size:23px;color:#fff}.lkd #hub .offer.p1 b{font-size:25px}
+.lkd #hub .p1>i{font:400 38px/1 "Saira Stencil One",var(--bc);min-width:26px}.lkd #hub .pr.p1 b{font-weight:700;font-size:23px;line-height:1.1;white-space:normal}.lkd #hub .pr.p1 em{font-size:23px;color:#fff}.lkd #hub .offer.p1 b{font-size:25px}
 .lkd #hub .pr.p1 b small{display:block;font-weight:600;margin-top:2px}.lkd #hub .p1 small{color:#fff;font-size:15px}.lkd #hub .p1 .chip{background:rgba(0,0,0,.35)!important}.lkd #hub .p1 .hel,.lkd #hub .p1>svg{transform:scale(1.25)}
 /* the shelf shows the trophies themselves */
 .tart{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--sub);opacity:.75;margin:2px 0 6px -3px}.tart .tf{stroke:none}.won .tart{color:#b8860b;opacity:1}.won .tart .tf{fill:rgba(255,210,31,.35)}.lkd .won .tart{color:var(--y)}.rtro i .tart{width:28px;height:28px;margin:0;color:#e0b400;opacity:1}
 .lkd #hub .shelf small{font:600 15px/1.15 var(--bc);text-transform:none;letter-spacing:0}
 .lkd #call .sec .sh[data-book]{--cc:color-mix(in srgb,var(--tc) 86%,#000)}
-@media(max-width:699px){.lkd #hub .cchips.subtabs{flex-wrap:nowrap;overflow-x:auto}.lkd #hub .cchips.subtabs button{flex:1 0 auto;padding:0 11px}}
+@media(max-width:699px){.lkd #hub .cchips.subtabs{flex-wrap:nowrap;overflow-x:auto}.lkd #hub .cchips.subtabs button{flex:1 0 auto;padding:0 11px}.lkd #hub .cchips.subtabs:has(button:nth-child(6)){gap:4px}.lkd #hub .cchips.subtabs:has(button:nth-child(6)) button{padding:0 5px}}
 @media(min-width:760px){.lkd .wk.dvwk>.dvf{position:sticky;top:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent}}
 .lkd #hub .cchips button{border-radius:20px;padding:0 16px;background:rgba(0,0,0,.28);font-weight:700}.lkd #hub .cchips button[aria-pressed=true]{background:#fff;color:#14181c}
 .lkd #hub .rost :is(th,td):nth-child(2),.lkd #hub .rb :is(th,td):first-child{background:#123a1c}
@@ -1319,7 +1319,7 @@ body.lkd{--bc:"Saira Condensed","Barlow Condensed","Arial Narrow",sans-serif;--p
 .qdef{display:grid;gap:1px;background:var(--line)}.qdef button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:54px;padding:8px 14px;border-radius:0;background:var(--gph);color:#fff;text-align:left;font:700 21px/1.1 var(--bc)}.qdef small{font:500 16px/1.15 var(--bc);opacity:.85;text-align:right}.qdef .on{box-shadow:inset 6px 0 0 var(--y)}.qdef .go{background:var(--y);color:#14181c}
 .lkd .qdef button{background:#fdfdf8;color:#17131f}.lkd .qdef .go{background:var(--y)}.qdef button:active,.lkd .qdef button:active{background:var(--y);color:#14181c}
 .qpers{margin:0;padding:9px 14px;font:600 17px/1.25 var(--bc);border-bottom:1px solid var(--line)}
-@media(max-height:560px){.qcf{height:clamp(84px,27vh,140px)}.qcr{height:78px;padding:6px 12px}.qcr p{font-size:18px}}
+@media(max-height:560px){.qcf{height:clamp(84px,27vh,140px)}.qcr{height:78px;padding:6px 12px}.qcr p{font-size:18px}.qcr span{-webkit-line-clamp:2}.qcr small{-webkit-line-clamp:1}}
 @media(min-width:600px) and (min-aspect-ratio:4/5){#game.qc .main{grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"stage side" "info side"}#game.qc #info{display:flex}}
 @media(min-width:600px) and (min-aspect-ratio:4/5) and (min-height:561px){.qcf{height:clamp(180px,32vh,330px)}.qcr{height:112px}.qcr b{font-size:56px}.qcr p{font-size:23px}.qcr small{font-size:18px}.qcr.td p{font-size:30px}}
 @media(min-width:1100px) and (min-aspect-ratio:4/5){#game.qc .main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}

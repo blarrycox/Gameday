@@ -24,7 +24,10 @@ async def one(b,n):
             if 'film' in A and not film and await pg.evaluate("window.__b&&window.__b.state==='loose'"):
                 film=1
                 for k in range(9):await pg.screenshot(path=os.path.join(OUT,f'ball_{n}_{k}.png'))
-            await pg.wait_for_timeout(3300);r=await pg.evaluate("window.__b")
+            # until the game itself moves on: a slow computer needs longer than the 3.2 s the game allows
+            try:await pg.wait_for_function("Field.phase!=='dead'",timeout=20000)
+            except Exception:pass
+            r=await pg.evaluate("window.__b")
             if not r or r['kind']!='inc' or r['state']!='loose':continue
             got+=1;P=r["p"];C=await pg.evaluate("(()=>{const c=document.querySelector(\"#stage canvas\");return [c.clientWidth,c.clientHeight]})()");ups=sum(1 for a,z in zip(P,P[1:]) if z[7]>a[7]+1);last=P[-1];hop=max([q[3] for q in P if q[0]>.5] or [0]);run=((last[1]-P[0][1])**2+(last[2]-P[0][2])**2)**.5
             vis=sum(1 for q in P if 0<=q[5]<=C[0] and 0<=q[6]<=C[1])/len(P)
@@ -44,5 +47,5 @@ async def main():
             try:await one(b,n)
             except Exception as e:bad.append(f'{n} stopped: {str(e)[:300]}')
         await b.close()
-    print('\n'.join(bad));print('problems',len(bad))
+    print('\n'.join(bad));print('problems',len(bad));sys.exit(1 if bad else 0)
 asyncio.run(main())

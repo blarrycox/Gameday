@@ -65,5 +65,5 @@ async def main():
     J=[(s,l) for s in want for l in looks]
     for i in range(0,len(J),3):await asyncio.gather(*[one(b,*j) for j in J[i:i+3]])
     await b.close()
-  print('issues',bad)
+  print('issues',bad);sys.exit(1 if bad else 0)
 asyncio.run(main())

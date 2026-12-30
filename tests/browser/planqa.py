@@ -60,7 +60,7 @@ async def one(b,n):
     await pg.evaluate("()=>{const g=CFB.g;g.T[1].pts=99;g.clock=1;g.poss=0;g.ball=50;g.down=1;g.togo=10;let n=0;while(!g.over&&n++<50)CFB.step();App._next();Quick.hurry()}")
     for _ in range(30):
         if await pg.query_selector('.fin'):break
-        await pg.evaluate("Quick.hurry()");await pg.wait_for_timeout(100)
+        await pg.evaluate("()=>{const f=document.querySelector('#fYes');if(f)f.click();Quick.hurry()}");await pg.wait_for_timeout(100)
     ok('challenge beaten' in (await pg.inner_text('.fin')).lower(),'no beaten message');await shot('beaten');await fit('.fin','final')
     await pg.click('#toMenu',timeout=4000);await pg.wait_for_timeout(200);ok('1 of 10' in await pg.inner_text('#chN'),'not counted');ok('beaten on' in (await pg.inner_text('#chL')).lower(),'no badge')
     if errs:bad.append(f'{tag}: {errs[:3]}')
@@ -73,5 +73,5 @@ async def main():
             for n,x in zip(ns[i:i+3],r):
                 if isinstance(x,Exception):bad.append(f'{look}_{n}: {str(x)[:1200]}')
         await b.close()
-    print('\n'.join(bad));print('problems',len(bad))
+    print('\n'.join(bad));print('problems',len(bad));sys.exit(1 if bad else 0)
 asyncio.run(main())

@@ -35,5 +35,5 @@ async def run(b,name,w,h):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(**CHROME);r=[await run(b,k,*v) for k,v in SIZES.items()];await b.close()
-    print('ALL OK' if all(r) else 'SOME FAILED')
+    print('ALL OK' if all(r) else 'SOME FAILED');sys.exit(0 if all(r) else 1)
 asyncio.run(main())

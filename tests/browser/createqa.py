@@ -1,3 +1,4 @@
+import sys
 """Create a player and a school on every screen size, both looks, then check they show up in Exhibition, a Dynasty, a save made before, and on the field.
 python3 createqa.py   ends with "problems 0" """
 from common import *
@@ -56,5 +57,5 @@ async def main():
         a=await ev("FBS.byId.kent.n");await ev("document.getElementById('mDyn').click()");await pg.wait_for_timeout(700)
         r=await ev("[Hub.L.coach.name,FBS.byId.kent.n,/Frisco/.test(document.getElementById('hub').textContent)]");await ev("App.show('menu')");z=await ev("FBS.byId.kent.n")
         need([a,r,z]==['Kent State',['Me','Frisco Tech',True],'Kent State'],'opening the save on another device: '+str([a,r,z]))
-        print('\n'.join(bad));print('problems',len(bad));await b.close()
+        print('\n'.join(bad));print('problems',len(bad));await b.close();sys.exit(1 if bad else 0)
 asyncio.run(main())

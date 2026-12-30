@@ -40,5 +40,5 @@ async def main():
             try:await one(b,n)
             except Exception as e:bad.append(f'{look}_{n} stopped: {str(e)[:200]}')
         await b.close()
-    print('\n'.join(bad));print('problems',len(bad))
+    print('\n'.join(bad));print('problems',len(bad));sys.exit(1 if bad else 0)
 asyncio.run(main())

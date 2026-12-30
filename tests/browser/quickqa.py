@@ -10,8 +10,9 @@ FIT="""()=>{const W=innerWidth,o=[];if(document.documentElement.scrollWidth>W+1)
  const q=document.querySelector('.qcr p');if(q&&q.getBoundingClientRect().height>document.querySelector('.qcr').getBoundingClientRect().height+1)o.push('result text cut: '+q.textContent.slice(0,60));
  const s=document.querySelector('#stage').getBoundingClientRect(),d=document.querySelector('#side').getBoundingClientRect();if(d.height<90)o.push('play sheet only '+Math.round(d.height)+' tall');return o}"""
 # one tap: whatever a person would press next
-TAP="""()=>{const v=e=>e&&!e.disabled&&e.getClientRects().length;for(const s of ['.skip','#coinGo','.pgx .go','.tko .tkx','.ctoss button','.tko.half button','.moment.half button']){const e=document.querySelector(s);if(v(e)){e.click();return 'x '+s}}
+TAP="""()=>{const v=e=>e&&!e.disabled&&e.getClientRects().length;for(const s of ['.skip','#coinGo','.pgx .go','.tko .tkx','.ctoss button','.tkz.half .tkr','.moment.half .hgo','.moment.half:not(:has(.hgo)) button']){const e=document.querySelector(s);if(v(e)){e.click();return 'x '+s}}
  if(document.querySelector('.fin'))return 'final';const c=document.querySelector('#call');if(!document.querySelector('#game.qc'))return 'not quick '+(document.querySelector('#stage').innerText||'').slice(0,60);if(Quick.busy){return 'busy'}
+ const f=[...c.querySelectorAll('#fYes,#fNo')].filter(v);if(f.length){f[Math.random()*f.length|0].click();return 'flag'}
  const x=[...c.querySelectorAll('[data-x]')].filter(v);if(x.length){x[0].click();return 'kick'}
  const d=[...c.querySelectorAll('[data-d]')].filter(v);if(d.length){d[Math.random()*d.length|0].click();return 'def'}
  const s=[...c.querySelectorAll('[data-s]')].filter(v);if(s.length&&CFB.g.down===4){s[Math.random()*Math.min(2,s.length)|0].click();return 'fourth'}
@@ -135,5 +136,5 @@ async def main():
             for m in modes:await (extra if m in('ot','bench','pad') else one)(b,n,m)
             if 'ex' in modes:await flip(b,n)
         await b.close()
-    print('issues',len(bad));[print(' -',x) for x in bad]
-asyncio.run(main())
+    print('issues',len(bad));[print(' -',x) for x in bad];return len(bad)
+sys.exit(1 if asyncio.run(main()) else 0)

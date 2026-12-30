@@ -80,5 +80,5 @@ async def main():
             async with sem:
                 try:return await one(b,n,l)
                 except Exception as e:print(n,l,'FAILED',str(e)[:300]);return 1
-        r=await asyncio.gather(*[go(n,l) for n in want for l in('drive','classic')]);await b.close();print('problems',sum(r))
+        r=await asyncio.gather(*[go(n,l) for n in want for l in('drive','classic')]);await b.close();print('problems',sum(r));sys.exit(1 if sum(r) else 0)
 asyncio.run(main())

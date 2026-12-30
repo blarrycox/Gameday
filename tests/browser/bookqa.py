@@ -1,3 +1,4 @@
+import sys
 """The yearbook on every screen size, both looks: the shelf in History, the season-end button, turning years, closing, no cut or tiny text.
 python3 bookqa.py   ends with "problems 0" """
 from common import *
@@ -30,5 +31,5 @@ async def main():
         # a save from before the yearbook
         await ev("()=>{delete _L.yb;Hub.go('books');Book.open(_L)}");await pg.wait_for_timeout(100)
         for x in await ev(J):bad.append('older save: '+x)
-        print('\n'.join(bad));print('problems',len(bad));await b.close()
+        print('\n'.join(bad));print('problems',len(bad));await b.close();sys.exit(1 if bad else 0)
 asyncio.run(main())
