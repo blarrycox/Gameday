@@ -35,9 +35,9 @@ function play(o){return new Promise(res=>{
  const kitK=o.kitK,kitD=o.kitD,men=[],sk=i=>(i*7+3)%6,num=i=>[52,68,74,61,77,85,88][i%7];
  const lineY=fg?7:14;for(let i=0;i<7;i++)men.push({k:kitK,x:(i-3)*1.35,y:lineY,s:-1,big:i<5,i,num:num(i)});
  for(let i=0;i<8;i++)men.push({k:kitD,x:(i-3.5)*1.35,y:lineY+1.6,s:1,big:i%3<2,i:i+9,num:[91,95,44,9,98,55,24,33][i],r:1,sp:1.5+R()*1.4});
- if(fg)men.push({k:kitK,x:-.55,y:.3,s:0,holder:1,i:20,num:16});const kicker={k:kitK,x:fg?-1.6:0,y:fg?-2.4:-1.2,s:-1,kick:1,i:21,num:o.knum||47};men.push(kicker);
+ if(fg)men.push({k:kitK,x:-.55,y:.3,s:0,holder:1,i:20,num:16});const kicker={k:kitK,x:fg?-1.6:0,y:fg?-2.4:-1.2,s:-1,kick:1,i:21,num:o.knum||47,lk:o.klk};men.push(kicker);
  const blk=men.filter(m=>m.r)[3+(R()*2|0)];
- const pose=(m,t)=>{let S={sx:0,sy:m.s||-1,bw:m.big?1.12:1,big:!!m.big,sk:sk(m.i),skin:F.SKIN[sk(m.i)],visor:0};const run=m.go?performance.now()/90+m.i:0;
+ const pose=(m,t)=>{let S={sx:0,sy:m.s||-1,bw:m.big?1.12:1,big:!!m.big,sk:m.lk?m.lk[0]:sk(m.i),skin:F.SKIN[m.lk?m.lk[0]:sk(m.i)],visor:m.lk?!!m.lk[1]:0,sleeve:m.lk?!!m.lk[2]:0};const run=m.go?performance.now()/90+m.i:0;
   if(m.holder)S=Object.assign(S,{sx:1,sy:0,legs:[[1.5,2.2,.05],[.3,1.9,.05]],hands:[[.1,.5,-.55],[-.1,.5,-.6]],lean:.35});
   else if(m.kick){const q=m.q||0;S.legs=q>0?[[-.9+q*2.1,q<.45?1.3:.15,.05],[-.05,.1,.05]]:m.go?[[Math.sin(run)*.7,.5,.08],[-Math.sin(run)*.7,.5,.08]]:[[.05,.12,.12],[-.05,.12,.12]];S.hands=q>0?[[.65,.1,-.1],[-.6,.35,.05]]:fg?[[.4,.12,-.6],[-.4,.12,-.6]]:[[.2,.45,-.25],[-.2,.45,-.25]];S.lean=q>0?-.12:.08}
   else if(m.go)S.legs=[[Math.sin(run)*.85,.7+Math.cos(run)*.5,.1],[-Math.sin(run)*.85,.7-Math.cos(run)*.5,.1]],S.hands=m.up?[[.25,.2,.75],[-.25,.2,.75]]:[[.35,.35,-.25],[-.35,.35,-.25]],S.lean=.25,S.hop=m.up||0;

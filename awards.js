@@ -113,7 +113,7 @@ function rbook(L){const B=book(L);if(!B.rec){B.rec={};for(const [sc,o] of Object
 const scName=sc=>sc==='NAT'?'FBS':/^S:/.test(sc)?(F.byId[sc.slice(2)]||{n:'school'}).n:F.confs[sc].n;
 /* school records: every school keeps its own book. Seeded with the real national or conference marks a school's own player holds;
    every other mark is set in your league, then broken like the others. */
-function sbook(L,tid){const R=rbook(L),k='S:'+tid,sr=window.World.SREC&&window.World.SREC[tid],sv=sr?JSON.stringify(sr).length:0;if(R[k]&&R[k].sv===sv)return R[k];
+function sbook(L,tid){const R=rbook(L),k='S:'+tid,sr=window.World.SREC&&!F.byId[tid].cu&&window.World.SREC[tid],sv=sr?JSON.stringify(sr).length:0;if(R[k]&&R[k].sv===sv)return R[k];
  /* new book, or the real-record table changed since this save made it: (re)merge real marks; a league mark that already beat one stays */
  const r=R[k]||(R[k]={s:{},c:{},g:{}}),n=F.byId[tid]&&F.byId[tid].n;r.sv=sv;
  for(const t of ['s','c','g'])for(const kk in r[t]||{})if(r[t][kk].real)delete r[t][kk];

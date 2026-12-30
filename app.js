@@ -19,7 +19,7 @@ function paintLook(){document.body.classList.toggle('lkd',newLook());try{F.lette
 paintLook();
 
 /* ---------- screens ---------- */
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;if(cfg.screen!==id)scrollTo(0,0);cfg.screen=id;if(id==='menu'&&newLook()&&window.Drive)try{paintSetup()}catch(e){}try{F.setVis(id==='game')}catch(e){}try{if(id!=='game')SFX.hush();SFX.ambient(id==='game')}catch(e){}}
+function show(id){if(window.Create)Create.screen(id);for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;if(cfg.screen!==id)scrollTo(0,0);cfg.screen=id;if(id==='menu'&&newLook()&&window.Drive)try{paintSetup()}catch(e){}try{F.setVis(id==='game')}catch(e){}try{if(id!=='game')SFX.hush();SFX.ambient(id==='game')}catch(e){}}
 /* switching apps or locking the phone stops every sound; coming back to a game brings the crowd back */
 const awayNow=h=>{try{h?SFX.pause():SFX.resume(cfg.screen==='game')}catch(e){}};
 document.addEventListener('visibilitychange',()=>awayNow(document.hidden));addEventListener('pagehide',()=>awayNow(true));addEventListener('pageshow',()=>awayNow(document.hidden));
@@ -28,8 +28,8 @@ $('mPrac').addEventListener('click',()=>startPractice());
 $('mEx').addEventListener('click',()=>{show('setup');paintSetup()});
 
 /* ---------- exhibition setup ---------- */
-const opts=FBS.order.map(c=>`<optgroup label="${esc(FBS.confs[c].n)}">${FBS.confs[c].teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
-$('selA').innerHTML=opts;$('selH').innerHTML=opts;
+const opts=()=>FBS.order.map(c=>`<optgroup label="${esc(FBS.confs[c].n)}">${FBS.confs[c].teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
+const teamNames=()=>{for(const k of['selA','selH']){const v=$(k).value;$(k).innerHTML=opts();if(v)$(k).value=v}};teamNames();
 function paintSetup(){
  $('selA').value=cfg.a;$('selH').value=cfg.h;
  for(const [k,c] of [['A',cfg.a],['H',cfg.h]]){const t=team(c);
@@ -82,7 +82,7 @@ const pullNeed=y=>Math.min(60,Math.max(28,(innerHeight-y)*.5));/* near the botto
  b.addEventListener('click',e=>{if(going||performance.now()-upT<350){e.stopImmediatePropagation();e.preventDefault()}})}
 function seg(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',String(+b.dataset.v===v))}
 let exL=null;
-function exWorld(){if(window.Hub&&Hub.L&&Hub.L.ros)return Hub.L;return exL||(exL=Season.newLeague({mode:'season',follow:'lsu'}))}
+function exWorld(){if(!(window.Create&&Create.any)&&window.Hub&&Hub.L&&Hub.L.ros)return Hub.L;return exL||(exL=Season.newLeague({mode:'season',follow:'lsu',made:'set'}))}
 $('segD').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cfg.diff=+b.dataset.v;seg('segD',cfg.diff)}});
 $('selA').addEventListener('change',e=>{cfg.a=e.target.value;paintSetup()});
 $('selH').addEventListener('change',e=>{cfg.h=e.target.value;paintSetup()});
@@ -174,20 +174,22 @@ function welcome(v,opt){const el=document.createElement('div');el.className='ven
  el.innerHTML=`<small>${v.neutral?'Live from':'Welcome to'}</small><b>${esc(v.n)}</b><span>${[v.nick?`“${esc(v.nick)}”`:'',v.sub?esc(v.sub):'',v.cap?`Capacity ${v.cap.toLocaleString('en-US')}`:'',`Kickoff ${{noon:'12:00',late:'3:30',night:'7:30'}[kickSlot]} PM`,uniStyle?`${esc(opt.H.m)} in ${{black:'blackout',rush:'color rush',throw:'throwback'}[uniStyle]} uniforms`:''].filter(Boolean).join(' · ')}</span>`;
  $('stage').appendChild(el);welcomeSay(v,opt)}
 function welcomeSay(v,opt){const vn=/ Bowl$|dome$/i.test(v.n)?'the '+v.n:v.n;
- setTimeout(()=>cfg.screen==='game'&&SFX.speak(v.neutral?`Welcome to ${vn}!`:`Welcome to ${vn}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
+ setTimeout(()=>cfg.screen==='game'&&(v.neutral||!noPA(opt.H))&&SFX.speak(v.neutral?`Welcome to ${vn}!`:`Welcome to ${vn}${v.nick?`, ${v.nick}`:''}! Here come the ${opt.H.m}!`,'pa',welcomeClip(v,opt)),600)}
 /* the recorded clips this game can use: every play-by-play call, plus the home team's stadium lines */
 const siteId=n=>'pa/site-'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const welcomeClip=(v,opt)=>v.neutral?siteId(v.n):'pa/'+opt.H.id+'-w';
-function voiceLoad(v,opt){try{SFX.preload([...F.callIds(),welcomeClip(v,opt),
- ...(v.neutral?[]:['-td','-fd'].map(x=>'pa/'+opt.H.id+x)),'pa/gen-3d','pa/gen-fg'])}catch(e){}}
+function voiceLoad(v,opt){try{SFX.preload([...F.callIds(),...(v.neutral||!opt.H.cu?[welcomeClip(v,opt)]:[]),
+ ...(v.neutral||opt.H.cu?[]:['-td','-fd'].map(x=>'pa/'+opt.H.id+x)),'pa/gen-3d','pa/gen-fg'])}catch(e){}}
 /* the PA announcer: the home team's first downs and scores, and a loud third down for the home defense */
 const one=m=>/ies$/.test(m)?m.replace(/ies$/,'y'):/[^s]s$/.test(m)?m.slice(0,-1):m;
+/* a made-up school has no recorded stadium lines, and the phone's own voice would stick out: the crowd carries it */
+const noPA=t=>t.cu&&SFX.vmode==='rec';
 function paTick(){const g=E.g;if(!g||watchFast||!curV)return;const H=g.T[1],hm=H.t;
  for(;paSeen<g.log.length;paSeen++){const l=g.log[paSeen];
-  if(l.kind==='td'&&/^TOUCHDOWN/.test(l.text)&&l.team===1)SFX.speak(`Touchdown, ${hm.m}!`,'pa','pa/'+hm.id+'-td');
+  if(l.kind==='td'&&/^TOUCHDOWN/.test(l.text)&&l.team===1&&!noPA(hm))SFX.speak(`Touchdown, ${hm.m}!`,'pa','pa/'+hm.id+'-td');
   else if(l.kind==='fg'&&l.team===1)SFX.speak(`The kick is good! ${hm.ab} ${H.pts}, ${g.T[0].t.ab} ${g.T[0].pts}.`,'pa','pa/gen-fg')}
  /* the PA calls the home team's big conversions (3rd and 4th down); the play-by-play voice already says ordinary first downs */
- if(!curV.neutral&&H.fd>paFd[1]&&paPrev&&paPrev.poss===1&&paPrev.down>=3&&!g.over)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa','pa/'+hm.id+'-fd');
+ if(!curV.neutral&&!noPA(hm)&&H.fd>paFd[1]&&paPrev&&paPrev.poss===1&&paPrev.down>=3&&!g.over)SFX.speak(`That's another ${one(hm.m)}... first down!`,'pa','pa/'+hm.id+'-fd');
  paFd=[g.T[0].fd,H.fd];paPrev={down:g.down,poss:g.poss};
  if(!curV.neutral&&g.poss===0&&g.down===3&&!g.kick&&!g.over&&g.c3k!==g.ball+':'+g.togo){g.c3k=g.ball+':'+g.togo;F.rockCrowd(3);try{SFX.roar(.5)}catch(e){}if(Math.random()<.4)SFX.speak('Third down! Make some noise!','pa','pa/gen-3d')}}
 /* halftime: the score, the numbers, and what's working, before the second half kicks off */
@@ -383,7 +385,7 @@ let kicking=false;
 /* kicks happen on the field (kick.js). Settings can hand them to your kicker instead */
 function kickScene(o){kicking=true;if(!o.rush)tip('kick');const game=E.g,g=game,o0=E.off().t,d0=E.def().t,home=g.T[1].t;acts('');$('call').innerHTML='';document.body.classList.add('inplay');F.setCover(0);
  const ro=E.roster(o0),K=ro[o.kind==='fg'?'K':'P'];
- return Kick.play(Object.assign({wind:g.wind||{mph:0,dir:1},home:home.c,away:g.T[0].t.c,day:F.tod?F.tod():'night',clutch:info().clutch,toGoal:100-g.ball,knum:K&&K.num,kitK:F.kit(g.poss===1,o0,d0),kitD:F.kit(g.poss!==1,d0,o0)},o)).then(r=>{kicking=false;return E.g===game&&cfg.screen==='game'?r:new Promise(()=>{})})}
+ return Kick.play(Object.assign({wind:g.wind||{mph:0,dir:1},home:home.c,away:g.T[0].t.c,day:F.tod?F.tod():'night',clutch:info().clutch,toGoal:100-g.ball,knum:K&&K.num,klk:K&&K.lk,kitK:F.kit(g.poss===1,o0,d0),kitD:F.kit(g.poss!==1,d0,o0)},o)).then(r=>{kicking=false;return E.g===game&&cfg.screen==='game'?r:new Promise(()=>{})})}
 const puntMax=()=>54+(E.ovr(E.off().t,'P')-75)*.3+((E.WX[E.g.wx]||{}).punt||0);
 function myKick(kind){const g=E.g,dist=117-g.ball;
  if(!PREF.kk){E.doFourth(kind);F.clear();return next()}
@@ -711,7 +713,7 @@ function tip(k){if(!TIPS[k]||(PREF.tips||{})[k])return;PREF.tips=PREF.tips||{};P
 /* kickoff slot for a matchup: also printed on the ticket (drive.js) */
 function kickH(a,h,seed){return [...(a+h+(seed||''))].reduce((n,c)=>n*31+c.charCodeAt(0)&65535,7)}
 function kick(a,h,seed){const n=kickH(a,h,seed);return World.rivalry(a,h)||n%3===0?'night':n%3===1?'noon':'late'}
-window.App={_q:{sitTxt,wiseTxt,next:()=>next(),bench:b=>{cur.bench=b},set:setQuick,render,acts,art,famTxt,persLine,coach,PREF,save:savePref},startPractice,pullNeed,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,exWorld,homeTeam:()=>{const f=window.Hub&&Hub.L&&Hub.L.follow;return f&&FBS.byId[f]?f:cfg.h},diff:()=>cfg.diff,teamOptions:()=>opts,_next:()=>next()};
+window.App={_q:{sitTxt,wiseTxt,next:()=>next(),bench:b=>{cur.bench=b},set:setQuick,render,acts,art,famTxt,persLine,coach,PREF,save:savePref},startPractice,pullNeed,kick,pref:PREF,setLook(v){PREF.look=v;savePref();paintLook();paintSetup();if(window.Drive)Drive.focus();if(window.Hub&&Hub.L)Hub.render()},venueFor,show,startGame,exWorld,homeTeam:()=>{const f=window.Hub&&Hub.L&&Hub.L.follow;return f&&FBS.byId[f]?f:cfg.h},diff:()=>cfg.diff,teamOptions:()=>opts(),teamNames,newWorld:()=>{exL=null},_next:()=>next()};
 window.claude?.hot?.snapshot?.(()=>({cfg:{a:cfg.a,h:cfg.h,side:cfg.side,qlen:cfg.qlen,screen:cfg.screen==='game'?'setup':cfg.screen}}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }

@@ -25,8 +25,8 @@ const TEMP=[0,0,14,8,5,3.8];
 /* players are made up: a name that matches a real, well-known player gets a different last name */
 const REAL=new Set(["Aaron Jones", "Aaron Rodgers", "Adrian Peterson", "Aidan Hutchinson", "Anthony Richardson", "Arch Manning", "Archie Griffin", "Ashton Jeanty", "Austin Davis", "Baker Mayfield", "Barry Sanders", "Bijan Robinson", "Bo Jackson", "Bo Nix", "Breece Hall", "Brian Thomas", "Brock Bowers", "Brock Purdy", "Bryce Young", "Cade Klubnik", "Caleb Williams", "Calvin Johnson", "Cam Newton", "Cam Ward", "Carson Beck", "Carson Palmer", "Charles Woodson", "Chase Young", "Chris Davis", "Chris Johnson", "Chris Olave", "Christian McCaffrey", "Cooper Kupp", "Dak Prescott", "Davante Adams", "David Johnson", "De'Von Achane", "DeVonta Smith", "Derek Stingley", "Derrick Henry", "Desmond Howard", "Dillon Gabriel", "Doug Flutie", "Drake London", "Drake Maye", "Drew Brees", "Eddie George", "Eli Manning", "Garrett Nussmeier", "Garrett Wilson", "Herschel Walker", "Ja'Marr Chase", "Jahmyr Gibbs", "Jalen Hurts", "Jalen Milroe", "Jameis Winston", "James Cook", "Jason White", "Jaxson Dart", "Jayden Daniels", "Jaylen Waddle", "Jeremiah Smith", "Joe Burrow", "Joey Bosa", "Johnny Manziel", "Jonathan Taylor", "Jordan Addison", "Jordan Love", "Jordan Travis", "Josh Allen", "Josh Jacobs", "Justin Fields", "Justin Herbert", "Justin Jefferson", "Kenneth Walker", "Kenny Hill", "Kenny Pickett", "Kevin White", "Kyle Hamilton", "Kyle Pitts", "Kyle Trask", "Kyler Murray", "Lamar Jackson", "Mac Jones", "Malik Nabers", "Malik Willis", "Marcus Allen", "Marcus Mariota", "Mark Ingram", "Marvin Harrison", "Matt Leinart", "Micah Parsons", "Michael Penix", "Michael Pittman", "Michael Thomas", "Mike Davis", "Mike Evans", "Myles Garrett", "Najee Harris", "Nick Bosa", "Omarion Hampton", "Patrick Mahomes", "Patrick Surtain", "Peyton Manning", "Quinn Ewers", "Rashad Jennings", "Reggie Bush", "Ricky Williams", "Robert Griffin", "Rome Odunze", "Russell Wilson", "Ryan Williams", "Sam Bradford", "Sam LaPorta", "Saquon Barkley", "Shedeur Sanders", "Tee Higgins", "Tim Tebow", "Tom Brady", "Travis Etienne", "Travis Hunter", "Trevor Lawrence", "Trey Lance", "Trey McBride", "Troy Smith", "Tua Tagovailoa", "Tyler Davis", "Tyler Johnson", "Tyler Lockett", "Tyler Warren", "Vince Young", "Will Anderson", "Will Levis", "Zach Wilson"]);
 const lastOf=p=>{const l=LAST[p.l];return REAL.has(FIRST[p.f]+' '+l)?LAST[(p.l+11)%105]:l};
-const nm=p=>FIRST[p.f]+' '+lastOf(p);
-const short=p=>FIRST[p.f][0]+'. '+lastOf(p);
+const nm=p=>p.cn||FIRST[p.f]+' '+lastOf(p);
+const short=p=>p.cn?p.cn[0]+'. '+p.cn.split(' ')[1]:FIRST[p.f][0]+'. '+lastOf(p);
 const YR=['','FR','SO','JR','SR'];
 
 /* ---------- players + rosters ---------- */
@@ -36,7 +36,7 @@ function mk(L,ros,g,o,pt,y,st){const p={id:L.pid++,f:ri(FIRST.length),l:ri(LAST.
  for(let k=0;k<40&&ros.some(q=>nm(q)===nm(p));k++)p.l=ri(LAST.length);/* teammates never share a name: stats are kept by name */
  return p}
 /* transfers and signees can bring a name the team already has: the newer player gets another last name */
-function uniqNames(L){for(const id in L.ros){const seen=new Set();for(const p of L.ros[id].slice().sort((a,b)=>a.id-b.id)){for(let k=0;k<60&&seen.has(nm(p));k++)p.l=(p.l+7)%LAST.length;seen.add(nm(p))}}}
+function uniqNames(L){for(const id in L.ros){const seen=new Set();for(const p of L.ros[id].slice().sort((a,b)=>(b.cn?1:0)-(a.cn?1:0)||a.id-b.id)){for(let k=0;k<60&&!p.cn&&seen.has(nm(p));k++)p.l=(p.l+7)%LAST.length;seen.add(nm(p))}}}
 function genRoster(L,pr){
  const ros=[],base=50+pr*.36,adj=[0,-7,-3,0,2];
  for(const [g,c] of Object.entries(TEMPLATE))for(let i=0;i<c;i++){const y=1+((i+ri(4))%4),o=base+adj[y]+norm(0,6)-(c>2&&i>=c-2?3:0);ros.push(mk(L,ros,g,o,o+norm(9-y*2,5),y))}
@@ -94,7 +94,7 @@ function ratings(L,id){
 const ENGINE_POS=['QB','RB','RB2','WR1','WR2','SL','TE','OL1','OL2','OL3','OL4','OL5','K','P','DE1','DT1','DT2','DE2','LB1','LB2','NB','CB1','CB2','S1','S2'];
 function engineRoster(L,id){const u=lineup(L,id),r={},used=new Set(Object.values(u).map(p=>p.id));
  for(const k of ENGINE_POS){const p=u[k],bk=L.ros[id].filter(q=>q.g===p.g&&!used.has(q.id)&&!q.inj).sort((a,b)=>b.o-a.o)[0];
-  r[k]={name:p.walk?'Walk-on Player':nm(p),num:p.n,o:p.o,a:p.walk?'':arch(p)[0],fr:prone(p)?1:0,b:bk?{name:nm(bk),num:bk.n,o:bk.o,a:arch(bk)[0]}:null}}return r}
+  r[k]={name:p.walk?'Walk-on Player':nm(p),num:p.n,o:p.o,a:p.walk?'':arch(p)[0],fr:prone(p)?1:0,...(p.lk?{lk:p.lk}:{}),b:bk?{name:nm(bk),num:bk.n,o:bk.o,a:arch(bk)[0]}:null}}return r}
 /* ---------- injuries: weeks missed, the kind of injury, rushing a player back, and backups who grow from the snaps ---------- */
 /* injuries happen during games (engine); here they become weeks missed. Offensive linemen aren't in the play engine, so they get their own roll. */
 const INJT={1:['Ankle sprain','Bruised shoulder','Tight hamstring','Concussion protocol','Hip pointer'],2:['High ankle sprain','Hamstring strain','Sprained knee','Shoulder sprain','Bruised ribs'],

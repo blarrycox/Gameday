@@ -14,7 +14,7 @@ const tn=id=>`${rk(id)}${hchip(id)}<b class="tnm">${esc(T(id).n)}</b>`;
 const phaseTxt=()=>{const s=L.s;return s.phase==='reg'?`Week ${s.week} of ${s.regWeeks}`:s.phase==='done'?'Season complete':S.ROUND_N[{ccg:'ccg',post1:'cfp1',qf:'cfpq',sf:'cfps',final:'cfpf'}[s.phase]]};
 
 /* ---------- team pickers grouped by conference ---------- */
-const groups=F.order.map(c=>`<optgroup label="${esc(F.confs[c].n)}">${F.confs[c].teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
+const groups=()=>F.order.map(c=>`<optgroup label="${esc(F.confs[c].n)}">${F.confs[c].teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
 window.FBSOptions=groups;
 
 /* ---------- new season ---------- */
@@ -22,7 +22,7 @@ const nf={team:'lsu',real:2,q:300,mode:'season',start:'pick',coach:'',small:null
 const MAN={light:['Big calls only','You coach the games and make the big decisions (job offers). Your staff recruits, sets the lineup and runs the offseason.'],medium:['Recruiting + lineup','You run recruiting, the transfer portal and the depth chart. Staff hires and player meetings are handled for you.'],deep:['Everything','Every system is yours: recruiting, depth chart, staff, keeping players, the portal and signing day.']};
 function rollSmall(){const pool=F.teams.filter(t=>t.p<=34&&t.id!==nf.small);nf.small=pool[Math.floor(Math.random()*pool.length)].id}
 const newTeam=()=>nf.mode==='dynasty'&&nf.start==='small'?nf.small:nf.team;
-function openNew(mode){nf.mode=mode==='dynasty'?'dynasty':'season';if(!nf.small)rollSmall();App.show('snew');$('nSel').innerHTML=groups;$('nSel').value=nf.team;$('nCoach').value=nf.coach;paintNew();saveList($('nSaves'),true)}
+function openNew(mode){nf.mode=mode==='dynasty'?'dynasty':'season';if(!nf.small)rollSmall();App.show('snew');$('nSel').innerHTML=groups();$('nSel').value=nf.team;$('nCoach').value=nf.coach;paintNew();saveList($('nSaves'),true)}
 function paintNew(){
  const dyn=nf.mode==='dynasty',t=T(newTeam());
  $('nTitle').textContent=dyn?'New dynasty':'New season';
@@ -853,7 +853,7 @@ const TROPHY=`<g transform="translate(70 62) scale(.42)"><path d="M10 120h50v-10
 const rgf={step:'you',name:'',hsName:'',style:'pocket',stars:4,diff:2,q:300,av:{...AV0}};
 const RSTY={pocket:['Pocket passer','Big arm, reads the field. Wins from the pocket.'],dual:['Dual threat','Fast and slippery. Makes plays with his legs.']};
 /* signing day offers: a league is made first, so every school's real quarterback depth chart is known */
-function rtgLeague(){if(!rgf.L0){const L0=rgf.L0=S.newLeague({mode:'season',follow:'ala',realism:2,qlen:rgf.q});for(const k in L0.coaches)if(L0.coaches[k].me)L0.coaches[k]={n:Dyn.coachName(),y:2+Math.floor(Math.random()*6)}}return rgf.L0}
+function rtgLeague(){if(!rgf.L0){const L0=rgf.L0=S.newLeague({mode:'season',follow:'ala',realism:2,qlen:rgf.q,made:'set'});for(const k in L0.coaches)if(L0.coaches[k].me)L0.coaches[k]={n:Dyn.coachName(),y:2+Math.floor(Math.random()*6)}}return rgf.L0}
 function rtgOffers(){const st=rgf.stars,pool=F.teams.slice().sort((a,b)=>b.p-a.p),n=pool.length;
  const band=st===5?[0,24]:st===4?[12,60]:[45,n],pick=(lo,hi,k,skip)=>{const c=pool.slice(Math.max(0,lo),hi).filter(t=>!skip.has(t.id)),out=[];while(out.length<k&&out.length<c.length){const t=c[Math.floor(Math.random()*c.length)];if(!out.includes(t)){out.push(t);skip.add(t.id)}}return out};
  const used=new Set(),of=pick(band[0],band[1],6,used).map(t=>({id:t.id,off:true})),reach=st<5?pick(band[0]-14,band[0]+2,2,used).map(t=>({id:t.id,off:false})):[];
@@ -913,7 +913,7 @@ function paintRtg(){const b=$('rtgBody');b.onclick=null;
  b.onclick=e=>{const vb=e.target.closest('[data-visit]');if(vb){const id=vb.dataset.visit,o=rgf.offers.find(x=>x.id===id);if(rgf.visits.length>=3||rgf.visits.includes(id))return;rgf.visits.push(id);
    if(!o.off){const hot=rgf.hs&&rgf.hs.done&&rgf.stars>(rgf.stars0||rgf.stars);o.off=Math.random()<(hot?.75:.5);o.res=o.off?'yes':'no'}paintRtg();return}
   const x=e.target.closest('[data-commit]');if(!x)return;const id=x.dataset.commit,t=F.byId[id];
-  toast=keepAuto().trim();L=rtgLeague();rgf.L0=null;L.follow=id;L.coach.teams=[id];L.diff=rgf.diff;
+  toast=keepAuto().trim();L=rtgLeague();rgf.L0=null;L.follow=id;if(window.Create)Create.join(L,'mine');L.coach.teams=[id];L.diff=rgf.diff;
   const dual=rgf.style==='dual',num=dual?[1,2,3,7,10,11][Math.floor(Math.random()*6)]:[4,5,8,9,12,15,16][Math.floor(Math.random()*7)];
   const realQB=qb1Of(L,id).o,vis=rgf.visits.includes(id)?15:0;
   const tr=[];if(rgf.hs&&rgf.hs.games[2].res&&rgf.hs.games[2].res.win)tr.push({y:L.year-1,k:'hs',n:`State champion · ${rgf.hs.me.n}`,team:'hs'});
@@ -921,7 +921,7 @@ function paintRtg(){const b=$('rtgBody');b.onclick=null;
   Store.save('auto',L);tab='week';openHub();setTimeout(()=>{if(L.rtg.starter)moment('rtgs'+L.year,t.c,'Day one starter',`${esc(t.n)} · Freshman QB`,[`${esc(rgf.name)} wins the job in fall camp.`]);else moment('rtgb'+L.year,t.c,'Welcome to campus',`${esc(t.n)} · Freshman QB`,[`You're QB2 behind ${/^(8|11|18)/.test(String(L.rtg.qb1))?'an':'a'} ${L.rtg.qb1}-rated starter.`,vis?'Your visit paid off: the staff already trusts you.':'Practice every week and win the job.'])},400)}}
 const coachOf0=(L0,id)=>(L0.coaches&&L0.coaches[id]&&!L0.coaches[id].me&&L0.coaches[id].n)||'the head coach';
 $('mRtg').addEventListener('click',()=>{if(L&&L.rtg&&!L.rtg.done)return openHub();const k=Store.latest('rtg');if(k){const x=Store.load(k);if(ok(x)&&x.rtg&&!x.rtg.done){L=x;tab='week';return openHub()}}newRtg()});
-function newRtg(){rgf.step='you';rgf.av={...AV0};App.show('srtg');paintRtg()}
+function newRtg(){rgf.L0=null;rgf.step='you';rgf.av={...AV0};App.show('srtg');paintRtg()}
 /* ---------- Road to Glory: your career card, practice and the job battle ---------- */
 /* the offseason in Road to Glory: you get better, the depth chart resets, and after year four you go to the draft */
 function rtgOffseason(){const r=L.rtg,t=T(r.team);if(r.done)return null;

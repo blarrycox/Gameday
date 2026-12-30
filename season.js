@@ -17,7 +17,7 @@ const ROUND_N={reg:'Regular season',ccg:'Conference championships',cfp1:'CFP fir
 /* ---------- league ---------- */
 function newLeague(o){const L={v:1,mode:o.mode||'season',year:o.year||2026,realism:o.realism||2,follow:o.follow,qlen:o.qlen||300,dev:{},history:[],pres:{}};
  for(const t of F.teams)L.pres[t.id]=t.p;
- Dyn.init(L,o);
+ Dyn.init(L,o);if(window.Create&&Create.join)Create.join(L,o.made);
  startSeason(L);return L}
 /* current prestige: starts at the program's historical level, then moves with results */
 const P=(L,id)=>L.pres&&L.pres[id]!=null?L.pres[id]:F.byId[id].p;
