@@ -21,6 +21,8 @@ Run from the repo root:
 - `node tests/sim/drive.js 150 zone|man|blitz|run|prevent` — CPU offense points per drive against each defensive call.
 - `node tests/sim/flags.js [games]` — every penalty rule one case at a time, then whole games on the field checking every spot and down; must end `issues 0`
 - `node tests/sim/quickgame.js [seconds] [quarter length]` — whole Quick Call games: win rate by difficulty, each defense called every down, how often an 80+ yard play happens. `quick.js [seconds]` — yards, turnovers and points for every call, mixed and spammed.
+- `node tests/book-sim.js [seasons]` — yearbook pages against the real schedule and stats; ends `issues 0`.
+- `node tests/create-sim.js [seasons]` — created players and schools through whole seasons, and the real schools restored exactly; ends `issues 0`.
 - `node tests/sim/battle.js [games]` — does calling one kind of play over and over get punished, are halftime adjustments worth something but not too much, win rates by level.
 - `node tests/sim/choices.js [games]` — accept or decline: every flag case, the default answer, nothing left hanging; ends `bad 0`.
 - `node tests/sim/kicks.js` — played kicks against simmed odds by distance and wind, punts, corner kicks, blocks; ends `issues 0`.
@@ -56,6 +58,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `ballqa.py [sizes] [film] [edge]`: throws incompletions in a real game and checks the ball hops, stops and stays in the picture before the next play comes up (the node test can't see any of that).
 - `visqa.py [sizes] [drive|classic]`: leader rows, trophies, roster cards, sections on one line, the field beside the cards, the split ticket, ball position on challenge tickets.
 - `planqa.py [sizes] [drive|classic]`: playbook sheet, option pitch by touch, game plan picks reaching the game, Exhibition players to watch, all ten challenges, and the final screen's buttons.
+- `bookqa.py`: the yearbook on seven sizes and both looks.  `createqa.py`: making a player and a school on seven sizes and both looks, then Exhibition, Dynasty and another device; both end `problems 0`.
 - `coachqa.py [sizes] [drive|classic]`: halftime adjustments, playing kicks and going for a block, accept or decline, on the field and in Quick Call; ends `problems 0`.
 - `flagqa.py [sizes] [drive|classic]`: penalties on screen: false start, free play with a pick that comes back, roughing, the yellow chip, the Settings switch.
 - `tearqa.py [sizes]`: every ticket pulled with real touch events (not a mouse): full pull starts the game once, a small one springs back, a tap works.
