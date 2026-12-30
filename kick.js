@@ -27,7 +27,7 @@ function play(o){return new Promise(res=>{
  let Wp=0,Hp=0,dpr=1,f=0,hor=0,cx0=0;const cam={y:-10.5,z:3.1},ups=fg?o.dist:Math.max(30,o.toGoal+10+14);
  function size(){const r=el.getBoundingClientRect();Wp=r.width;Hp=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=Wp*dpr;cv.height=Hp*dpr;cx0=Wp/2;hor=Hp*(Hp<420?.36:.4);f=Math.min(Math.max(Wp*1.25,Hp*.95),Hp*1.7)}size();
  const Pj=(x,y,z)=>{const d=Math.max(.6,y-cam.y),k=f/d;return [cx0+x*k,hor+(cam.z-(z||0))*k,k]};
- const lim=fg?9:25;let aim=0,hold=0,phase='aim',t0=0,p=0,late=0,out=null,ball=null,done=false,last=performance.now(),raf=0,snapAt=0,twitch=0,react=null,early=false,T0=performance.now();
+ const lim=fg?9:48;let aim=0,hold=0,phase='aim',t0=0,p=0,late=0,out=null,ball=null,done=false,last=performance.now(),raf=0,snapAt=0,twitch=0,react=null,early=false,T0=performance.now();
  const rise=(o.clutch?.86:1)*(fg?1.02:1.1),n=fg?need(o.dist):0;
  if(!rush){const z=el.querySelector('.z');z.style.left=(fg?n*100:0)+'%';z.style.width=(fg?(1-n)*100:100)+'%';if(!fg)z.style.opacity=.35}
  else snapAt=performance.now()+1100+R()*1900,twitch=snapAt-500-R()*300;
@@ -78,7 +78,7 @@ function play(o){return new Promise(res=>{
   if(phase==='aim'){phase='bar';t0=now;go.textContent='Kick';msg.textContent=fg?'Press in the green':'Press for the distance you want';ball={x:0,y:lineY,z:.5,rot:0};try{SFX.catchS&&SFX.catchS()}catch(e){}}
   else if(phase==='bar'&&now-t0>140)launch(now)}
  function loop(now){if(done)return;if(!el.isConnected){done=true;removeEventListener('resize',size);removeEventListener('keydown',keys);live=null;return}const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(phase==='aim'||phase==='bar')aim=cl(aim+hold*dt*(fg?5:20),-lim,lim);
+  if(phase==='aim'||phase==='bar')aim=cl(aim+hold*dt*(fg?5:34),-lim,lim);
   if(rush&&phase==='aim'){if(twitch&&now>twitch&&now<twitch+130)men[2].x+=Math.sin(now/12)*.02;if(now>=snapAt){phase='snap';t0=now;ball={x:0,y:lineY,z:.5,rot:0};msg.textContent='Snap!';for(const m of men)if(m.r)m.go=1;blk.go=0}}
   if(phase==='bar'||phase==='snap'){const t=(now-t0)/1000,q=cl(t/.32,0,1);ball.y=lineY*(1-q);ball.z=fg?.5*(1-q)+.25:1.1+Math.sin(q*3.1)*.4;ball.rot=t*14*(1-q);if(q>=1)ball.rot=fg?Math.PI/2:.4;
    for(const m of men){if(m.r&&phase==='bar'){m.go=t<.25||m.sp>2.6;m.eng=!m.go;m.y=Math.max(m.sp>2.6?2.2:lineY+.7,m.y-dt*(m.sp>2.6?2.4:1.5))}else if(m.r&&m===blk&&react!=null)m.y=Math.max(2.2,m.y-dt*(8-react*9)),m.x*=1-dt*2;else if(m.r&&phase==='snap')m.y=Math.max(lineY+.6,m.y-dt*2);else if(!m.r&&!m.kick&&!m.holder)m.eng=1}

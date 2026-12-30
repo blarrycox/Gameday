@@ -137,7 +137,7 @@ const WT={QB:220,RB:212,WR1:195,WR2:195,SL:188,TE:250,C:305,LG:315,RG:315,LT:318
 function mk(side,pos,x,y,o){const wt=WT[pos]||(side==='D'?220:230);return Object.assign({side,pos,x,y,vx:0,vy:0,spd:6.5,wt,agi:clamp(Math.pow(205/wt,.85),.68,1.08),route:null,ri:0,stopped:false,hist:[],stun:0,engaged:0,name:'',num:0,react:0},o||{})}
 const OLK={LT:'OL1',LG:'OL2',C:'OL3',RG:'OL4',RT:'OL5'};
 /* who wears the jersey at this spot: the depth chart's man, or the other back when the starter needs a breather. Tired legs are slower */
-function dress(p,ro,rk,e){const q=ro[rk];p.rk=rk;p.name=q.name;p.num=q.num;p.o=q.o||0;p.spd=p.spd0+(p.o?(p.o-82)*.03:0);p.tired=e==null?0:1-e;if(e!=null)p.spd-=Math.max(0,.65-e)*1.3}
+function dress(p,ro,rk,e){const q=ro[rk];p.rk=rk;p.name=q.name;p.num=q.num;p.o=q.o||0;p.ns=q.ns;p.spd=p.spd0+(p.o?(p.o-82)*.03:0);p.tired=e==null?0:1-e;if(e!=null)p.spd-=Math.max(0,.65-e)*1.3}
 function setBack(rk,e){const p=st&&st.phase==='pre'&&st.O.find(q=>q.pos==='RB'),ro=p&&(st.info.off.t.roster||CFB.roster(st.info.off.t));if(!p||!ro[rk])return false;st.info.back=rk;st.info.backE=e;dress(p,ro,rk,e);return true}
 function setup(info){if(rp)rp.done();
  /* info: {los,togo,down,off:{t,home},def:{t,home},runoff,user} */
@@ -174,7 +174,7 @@ function setup(info){if(rp)rp.done();
  for(const [pos,x,y] of DA){
   const dl=pos[0]==='D',lb=pos[0]==='L';
   const sp0=(SPF[pos]!=null?SPF[pos]:dl?5.7:lb?6.8:7.35);
-  const d=mk('D',pos,x,L+y,{spd:sp0+de*.035+(info.dcall?0:[-.45,-.15,0,.3][diffK]),name:dR[pos].name,num:dR[pos].num,dl,o:dR[pos].o||0});if(d.o)d.spd+=(d.o-82)*.025;
+  const d=mk('D',pos,x,L+y,{spd:sp0+de*.035+(info.dcall?0:[-.45,-.15,0,.3][diffK]),name:dR[pos].name,num:dR[pos].num,dl,o:dR[pos].o||0,ns:dR[pos].ns});if(d.o)d.spd+=(d.o-82)*.025;
   st.D.push(d);
  }
  st.ball={state:'held',by:st.O.find(p=>p.pos==='C')};
@@ -768,6 +768,7 @@ function end(r,banner,k,text){
  /* keep this play so it can be replayed */
  if(st.rec&&st.rec.length>20){const yd=r.y||0;st.replayable=big||yd>=20||r.kind==='int';lastPlay=st}
  if(text)r.text=text;
+ if(r.kind==='inc'&&!r.away&&st.ball&&st.ball.y!=null)r.air=Math.max(1,Math.round(st.ball.y-st.los));
  if(st.rgh)r.foul='rgh';else if(st.free&&r.kind!=='pen')r.foul='off';
  if(r.foul&&/int|fumble/.test(r.kind))st.banner.sub='FLAG · IT COMES BACK';
  const stop=r.kind==='inc'||r.oob||r.kind==='int'||r.kind==='fumble';
@@ -859,7 +860,8 @@ function scramble(){
 function throwAway(){
  if(!st||st.phase!=='live'||st.play.k!=='pass'||st.ball.by!==st.qb||st.ball.state!=='held'||st.carrier||st.t<.35)return;
  {const q=st.qb,sd=q.x<MID?-1:1,dx=(sd<0?q.x:W-q.x)+3,sp=24;st.ball={state:'loose',dead:1,x:q.x,y:q.y,vx:sd*dx/hyp(dx,14)*sp,vy:14/hyp(dx,14)*sp,h:1.9,vh:clamp(dx*.22,3,7.5),rot:sd<0?Math.PI+.5:-.5,spin:0,t0:st.t};q.throwT=.42;sfx('whoosh',.7)}
- end({kind:'inc',away:1,text:`${sh(st.qb.name)} throws it away.`},'THROWN AWAY','');
+ {const q=st.qb,nd=Math.min(...st.D.map(d=>hyp(d.x-q.x,d.y-q.y))),el=ELIG.some(k=>{const p=st.O.find(o=>o.pos===k);return p&&!p.block&&p.y<st.los+8&&(q.x<MID?p.x<q.x-4:p.x>q.x+4)});st.gnd=Math.abs(q.x-MID)<5&&nd<2.6&&!el}
+ end({kind:'inc',away:1,gnd:st.gnd,text:`${sh(st.qb.name)} throws it away.`},'THROWN AWAY','');
 }
 /* moves are aimed at the closest defender in front of the runner. Timed right (him within about 3 yards),
    the move always beats that defender. Too early and it's wasted. No dice. */
@@ -1567,7 +1569,7 @@ function drawPlayer(p,k){
  cx.lineCap='round';cx.lineJoin='round';figure(p,k,u,F);cx.restore();
  const fy0=pyg;
  if(p===st.carrier&&!fl){cx.strokeStyle='#ffd21f';cx.lineWidth=2;cx.beginPath();cx.ellipse(px,fy0,u*1.05,u*.42,0,0,7);cx.stroke()}
- if(p.o>=90&&u>=8){const r0=u*.38,sx3=px,sy3=py-u*2.95;cx.fillStyle='#ffd21f';cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<10;i++){const a2=-Math.PI/2+i*Math.PI/5,rr=i%2?r0*.45:r0;cx.lineTo(sx3+Math.cos(a2)*rr,sy3+Math.sin(a2)*rr)}cx.closePath();cx.stroke();cx.fill()}
+ if(p.o>=90&&!p.ns&&u>=8){const r0=u*.38,sx3=px,sy3=py-u*2.95;cx.fillStyle='#ffd21f';cx.strokeStyle='rgba(0,0,0,.55)';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<10;i++){const a2=-Math.PI/2+i*Math.PI/5,rr=i%2?r0*.45:r0;cx.lineTo(sx3+Math.cos(a2)*rr,sy3+Math.sin(a2)*rr)}cx.closePath();cx.stroke();cx.fill()}
  if(u>=7&&p.side==='O'&&p.route!==undefined&&ELIG.includes(p.pos)&&(st.phase==='pre'||(st.phase==='live'&&!st.carrier&&st.ball.state==='held'))){
   cx.font=`700 ${Math.max(12,Math.round(u*.95))}px ${CF}`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.6)';
   cx.strokeText(p.num,px,fy0+u*1.05);cx.fillStyle='#fff';cx.fillText(p.num,px,fy0+u*1.05)}
@@ -1821,5 +1823,5 @@ let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 /* time of day: day, gold (late-afternoon sun), dusk (sun down, lights on), night. Day and gold paint the stadium in daylight; dusk and night light it */
 function setTime(v){tod=['day','gold','dusk','night'].includes(v)?v:'night';const nd=tod==='day'||tod==='gold'?'day':'night';if(nd!==dayT){dayT=nd;fcache=null}}
-return {SKIN,kit,tod:()=>dayT,famOf,BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {famOf,SKIN,kit,tod:()=>dayT,BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();

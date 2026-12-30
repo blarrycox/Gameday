@@ -9,7 +9,7 @@ const RV=World.RIV.filter(r=>r[4]),fr=RV[Math.floor(Math.random()*RV.length)];
 const cfg={a:fr[1],h:fr[0],side:1,qlen:300,riv:fr[2],diff:2};
 let timer=null,chosen=null,watchFast=false,dWait=null;/* dWait: the other team's snap, waiting for your defensive call */
 /* your setting for playable kick and punt returns */
-const PREF=Object.assign({kk:true,look:'drive',cam:'3d',pr:true,pen:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
+const PREF=Object.assign({kk:true,fk:true,look:'drive',cam:'3d',pr:true,pen:true,aim:true,wd:true,cpu:1.35,dctl:'off',tips:{}},(()=>{try{return JSON.parse(localStorage.getItem('gd-pref')||'{}')}catch(e){return {}}})());
 const savePref=()=>{try{localStorage.setItem('gd-pref',JSON.stringify(PREF))}catch(e){}};
 
 delete PREF.gfx;/* the 3D setting from 0.12.0 is gone */
@@ -113,7 +113,7 @@ function startGame(opt,qc){
  /* indoor stadiums (domes and closed roofs): no weather, no cold, always lit */
  const vn0=venueFor(opt),indoor=INDOOR.test(vn0.n);curIndoor=indoor;
  const wx=indoor?'clear':opt.wx||(opt.season?'clear':World&&Season.wxFor?Season.wxFor(opt.H.id,6,false):'clear');
- F.setDiff(opt.diff??cfg.diff);F.newGame();E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,indoor,cold:!indoor&&(Season.isCold?Season.isCold(opt.H.id):false)});E.g.rtg=!!opt.rtg;E.setPens(PREF.pen);quick=!!opt.quick&&opt.user!=null&&!opt.prac;E.setRetPlay(PREF.pr&&!quick&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
+ F.setDiff(opt.diff??cfg.diff);F.newGame();E.newGame(opt.A,opt.H,{neutral:!!opt.site,user:opt.bench?null:opt.user,qlen:opt.qlen,diff:opt.diff??cfg.diff,wx,indoor,cold:!indoor&&(Season.isCold?Season.isCold(opt.H.id):false)});E.g.rtg=!!opt.rtg;E.setPens(PREF.pen);E.setAsk(PREF.fk&&!opt.prac&&!opt.rtg);quick=!!opt.quick&&opt.user!=null&&!opt.prac;E.setRetPlay(PREF.pr&&!quick&&opt.user!=null&&!opt.rtg);F.setAim(PREF.aim);F.setCam(PREF.cam);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setWeather(wx);curWx=wx;coachDrive=null;
  E.g.wind={mph:Math.round(wx==='wind'?14+Math.random()*10:Math.random()*Math.random()*12),dir:Math.random()<.5?-1:1};try{F.setWind(E.g.wind)}catch(e){}
  {/* kickoff time: rivalries and big games are under the lights, the rest are spread across the day */const rv0=World.rivalry(opt.A.id,opt.H.id),h=kickH(opt.A.id,opt.H.id,opt.seed);kickSlot=opt.night?'night':kick(opt.A.id,opt.H.id,opt.seed);todNow='';todSet(1);
   /* the home team wears an alternate in some games: throwbacks for rivalries, blackout or color rush under the lights, color rush now and then by day */
@@ -228,6 +228,7 @@ function sideline(){const g=E.g,b=cur.bench;let n=0;
 function next(){
  clearTimeout(timer);dWait=null;if(cur&&cur.prac)return pracNext();
  const g=E.g;if(quick&&Quick.show(next))return;render();if(g.wx!==curWx){curWx=g.wx;F.setWeather(curWx,!!g.cold)}
+ if(g.pend){if(!watchFast)return flagAsk();E.answer()}
  if(g.over)return final();
  if(cur&&cur.bench&&!g.rtgIn)return sideline();
  if(g.q===3&&!g.half&&g.user!==null&&!watchFast){g.half=true;return halftime()}
@@ -380,7 +381,7 @@ function startRet(){const inf=E.retInfo();if(!inf)return next();
  F.ret(inf);const wd=F.retDir();$('call').innerHTML=`<p class="cpu">${inf.kind==='ko'?'Kickoff':'Punt'} return: ${esc(E.sh(inf.kr.name))}. ${wd?`Your wall is setting up on the ${wd>0?'right':'left'}: get behind it.`:'Your blockers form a wall across the field: find the crease.'}</p>`}
 let kicking=false;
 /* kicks happen on the field (kick.js). Settings can hand them to your kicker instead */
-function kickScene(o){kicking=true;tip('kick');const game=E.g,g=game,o0=E.off().t,d0=E.def().t,home=g.T[1].t;acts('');$('call').innerHTML='';document.body.classList.add('inplay');F.setCover(0);
+function kickScene(o){kicking=true;if(!o.rush)tip('kick');const game=E.g,g=game,o0=E.off().t,d0=E.def().t,home=g.T[1].t;acts('');$('call').innerHTML='';document.body.classList.add('inplay');F.setCover(0);
  const ro=E.roster(o0),K=ro[o.kind==='fg'?'K':'P'];
  return Kick.play(Object.assign({wind:g.wind||{mph:0,dir:1},home:home.c,away:g.T[0].t.c,day:F.tod?F.tod():'night',clutch:info().clutch,toGoal:100-g.ball,knum:K&&K.num,kitK:F.kit(g.poss===1,o0,d0),kitD:F.kit(g.poss!==1,d0,o0)},o)).then(r=>{kicking=false;return E.g===game&&cfg.screen==='game'?r:new Promise(()=>{})})}
 const puntMax=()=>54+(E.ovr(E.off().t,'P')-75)*.3+((E.WX[E.g.wx]||{}).punt||0);
@@ -388,6 +389,11 @@ function myKick(kind){const g=E.g,dist=117-g.ball;
  if(!PREF.kk){E.doFourth(kind);F.clear();return next()}
  return kickScene(kind==='fg'?{kind,dist,pct:E.fgPct(dist)+(g.wx==='wind'&&dist>39?.13:.05)}:{kind,dist:0,max:puntMax()}).then(r=>{
   if(r.block)E.blockKick(kind);else if(kind==='fg')E.userFG(!!r.made);else{const l=g.ball+r.dist;E.userPunt(!r.oob&&l>=94&&l<100&&Math.random()<.4?101-g.ball:r.dist,{oob:r.oob})}F.clear();next()})}
+/* a flag that's yours to accept or decline: what happens either way, on two buttons */
+function flagAsk(){const g=E.g,p=g.pend;if(!quick)F.idle(info());document.body.classList.remove('inplay');SFX.whistle&&SFX.whistle();
+ const go=yes=>{E.answer(yes);if(quick)Quick.sync();paSeen=Math.min(paSeen,g.log.length);next()},cap=s=>esc(s[0].toUpperCase()+s.slice(1));$('call').onclick=null;$('call').classList.remove('qbusy');
+ $('call').innerHTML=`<div class="fask"><h2><i aria-hidden="true"></i>${esc(p.t)} on ${esc(p.on)}</h2><button id="fYes"><b>Accept the penalty${p.best?'<em>Coach says take it</em>':''}</b><small>${cap(p.yes)}</small></button><button id="fNo"><b>Decline it${p.best?'':'<em>Coach says decline</em>'}</b><small>${cap(p.no)}</small></button></div>`;
+ acts(`<div class="hint">Flag on ${esc(p.on)}. Your choice</div>`);$('fYes').onclick=()=>go(true);$('fNo').onclick=()=>go(false);if($('side'))$('side').scrollTop=0}
 /* their kick: sit back, or go after it */
 function theirKick(kind){const g=E.g,dist=117-g.ball;$('call').innerHTML=`<p class="cpu">${kind==='fg'?`They're lining up a ${dist}-yard field goal.`:'They\'re punting.'} Go for the block? Jump early or hit the kicker and it's a flag${kind==='punt'?', and nobody is back to return it':''}.</p>`;F.idle(info());
  acts(`<button class="go" id="aBlk">Go for the block</button><button id="aSafe">Play it safe</button>`);
@@ -672,6 +678,7 @@ function paintSet(){offlineStatus();const row=(t,sub,k,opts)=>`<div class="setr"
   row('Play returns','Run back kickoffs and punts yourself','pr',[[true,'On'],[false,'Off']])+
   row('Watch your defense','See the other team\'s plays on the field, or just read them','wd',[[true,'On'],[false,'Off']])+
   row('Control a defender','Off: you call the defense and watch. Or start each of their snaps as one player and switch to anyone (turns on Watch your defense)','dctl',[['off','Off'],['LB','LB'],['S','Safety'],['CB','Corner'],['DE','Edge']])+
+  row('Flags','When the other team is flagged, pick the penalty or the play yourself, or let your coach decide','fk',[[true,'You decide'],[false,'Coach decides']])+
   row('Kicks','Aim and time your own field goals and punts, or let your kicker handle it','kk',[[true,'Play them'],[false,'Automatic']])+
   row('Penalties','False starts, offside, holding, interference and roughing the passer in the games you play','pen',[[true,'On'],[false,'Off']])+
   row('Other team\'s plays','How fast they play out when you\'re on defense','cpu',[[1,'Normal'],[1.35,'Fast'],[1.8,'Faster']])+
@@ -681,7 +688,7 @@ document.getElementById('setList').addEventListener('change',e=>{if(e.target.id=
 document.getElementById('setClose').addEventListener('click',()=>{document.getElementById('setDlg').hidden=true});
 document.getElementById('setList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,v=b.dataset.v;
  if(k==='snd'){SFX.on=v==='true';try{sndTxt()}catch(x){}}else if(k==='voice'){SFX.voice=v==='true';if(SFX.voice)SFX.speak('Voices on.','pbp')}else if(k==='tipsreset'){PREF.tips={}}else if(k==='cpu')PREF[k]=+v;else if(k==='dctl'){PREF[k]=v;if(v!=='off')PREF.wd=true}else if(k==='look')App.setLook(v);else if(k==='cam')PREF[k]=v;else PREF[k]=v==='true';
- savePref();E.setPens(PREF.pen);F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setCam(PREF.cam);paintSet()});
+ savePref();E.setPens(PREF.pen);E.setAsk(PREF.fk&&!(cur&&(cur.prac||cur.rtg)));F.setAim(PREF.aim);F.setCpuSpeed(PREF.cpu);F.setCtl(PREF.dctl);F.setCam(PREF.cam);paintSet()});
 /* ---------- first-time tips: shown once each, the first time you need them ---------- */
 const TIPS={
  call:['Call a play','Pick a play from the sheet, then tap Hike. Each play says what it beats. The coverage look tells you what the defense is showing.'],
