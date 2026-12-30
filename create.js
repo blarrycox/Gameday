@@ -9,7 +9,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(lib));return true}ca
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():'#334455',tidy=(s,n)=>String(s||'').replace(/[<>&"`]/g,'').replace(/\s+/g,' ').trim().slice(0,n);
 /* ---------- putting made-up schools in place ---------- */
 const was={},FIELDS=['n','m','ab','c','c2','p','o','d','sty','cu'];let now='';
-function apply(list){list=(list||[]).filter(s=>F.byId[s.id]);const k=JSON.stringify(list);if(k===now)return false;now=k;
+function apply(list){list=(Array.isArray(list)?list:[]).filter(s=>s&&F.byId[s.id]).slice(0,MAXS).map(s=>({...s,n:tidy(s.n,18)||'School',m:tidy(s.m,16)||'Team',ab:tidy(s.ab,4)||'SCH',st:tidy(s.st,28)}));/* a save can come from a friend's file, so its words are cleaned too */const k=JSON.stringify(list);if(k===now)return false;now=k;
  for(const id in was){const t=F.byId[id],o=was[id];for(const f of FIELDS)if(f in o.t)t[f]=o.t[f];else delete t[f];if(o.st)W.STAD[id]=o.st;else delete W.STAD[id];Fd.recolor(id,o.hel);for(const [r,n,tr] of o.riv){r[2]=n;r[3]=tr;const q=W.rivalry(r[0],r[1]);if(q){q.n=n;q.tr=tr}}delete was[id]}
  for(const s of list){const t=F.byId[s.id],o=was[s.id]={t:{},st:W.STAD[s.id],riv:[]};for(const f of FIELDS)if(f in t)o.t[f]=t[f];
   t.n=s.n;t.m=s.m;t.ab=s.ab;t.c=hex(s.c);t.c2=hex(s.c2);t.p=[0,28,45,62,80,93][s.p]||62;t.sty=s.sty||'bal';t.cu=1;const b=50+t.p*.42;t.o=Math.round(b);t.d=Math.round(b);
