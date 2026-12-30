@@ -20,11 +20,11 @@ async def run(p,sz):
         if cls not in seen and await pg.query_selector(q):
           seen.add(cls);await pg.wait_for_timeout(500);await pg.screenshot(path=f'{OUT}/bc_{sz}_{cls}.png')
       if not half and await pg.query_selector(':is(.moment,.tkz).half'):
-        half=True;await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/bc_{sz}_half.png');await pg.click(':is(.moment,.tkz).half button');await pg.wait_for_timeout(500)
+        half=True;await pg.wait_for_timeout(400);await pg.screenshot(path=f'{OUT}/bc_{sz}_half.png');await pg.click('.tkz.half .tkr,.moment.half .hgo');await pg.wait_for_timeout(500)
         await pg.evaluate("CFB.g.q=4;CFB.g.clock=20")
       if await pg.query_selector('.fin'):
         fin=True;await pg.wait_for_timeout(700);await pg.screenshot(path=f'{OUT}/bc_{sz}_final.png');break
-      for sel in ['#aDeep','#aXP']:
+      for sel in ['#aDeep','#aXP','#aSafe','#fYes','#aPunt','.kick button']:
         el=await pg.query_selector(sel)
         if el:
           try: await el.click(timeout=800)

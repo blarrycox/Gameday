@@ -23,7 +23,7 @@ async def one(b,n):
         await pg.evaluate(half,look);await pg.wait_for_timeout(400)
         await pg.evaluate("()=>{document.querySelectorAll('.ctoss,.venue,.tip').forEach(e=>e.remove());const g=CFB.g,u=g.user;g.user=null;let k=0;while(g.q<3&&k++<900)CFB.step();g.user=u;g.half=false;App._next()}");await pg.wait_for_timeout(500)
     await go('drive');ck(n,'halftime shows',await pg.query_selector('.tkz.half'));await fit('half');await tear();ck(n,'second half starts',not await pg.query_selector('.tkz') and await pg.evaluate("CFB.g.q>=3&&CFB.g.half"))
-    await go('classic');ck(n,'classic halftime',await pg.query_selector('.moment.half') and not await pg.query_selector('.tkz'));await pg.click('.moment.half button')
+    await go('classic');ck(n,'classic halftime',await pg.query_selector('.moment.half') and not await pg.query_selector('.tkz'));ck(n,'classic halftime button on screen',await pg.evaluate("()=>{const m=document.querySelector('.moment.half'),r=m.querySelector('.hgo').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&(m.scrollHeight<=m.clientHeight+2||/auto|scroll/.test(getComputedStyle(m).overflowY))}"));await pg.click('.moment.half .hgo')
     # road to glory: the ceremony and the draft
     await pg.evaluate("App.setLook('drive');App.show('menu')");await pg.click('#mRtg');await pg.wait_for_timeout(250);await pg.fill('#rName','Bartholomew Featherstonehaugh');await pg.click('#rStar [data-v="5"]')
     await pg.click('#rNext');await pg.wait_for_timeout(250);await pg.click('#rNext');await pg.wait_for_timeout(400);await pg.click('[data-commit]');await pg.wait_for_timeout(700)

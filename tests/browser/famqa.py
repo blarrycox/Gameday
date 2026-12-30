@@ -8,13 +8,13 @@ async def to_call(pg):
     for i in range(120):
         if await pg.evaluate(READY):
             await pg.evaluate("document.querySelectorAll('.tip').forEach(e=>e.remove())");return True
-        await pg.evaluate("()=>{const k=document.querySelector('#aSkip');if(k)k.click();for(const s of ['#stage .venue','.tip button','#stage .ctoss button','#aDeep','#aXP'])for(const e of document.querySelectorAll(s))e.click();document.querySelectorAll('.tip').forEach(e=>e.remove())}")
+        await pg.evaluate("()=>{const k=document.querySelector('#aSkip');if(k)k.click();for(const s of ['#stage .venue','.tip button','#stage .ctoss button','#aDeep','#aXP','#aSafe','#fYes'])for(const e of document.querySelectorAll(s))e.click();document.querySelectorAll('.tip').forEach(e=>e.remove())}")
         await pg.wait_for_timeout(200)
     return False
 async def one(b,n,look):
     w,h=SZ[n];c=await b.new_context(viewport={'width':w,'height':h});pg=await c.new_page();await fonts(pg);errs=[];bad=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
-    await pg.goto(BASE+'/index.html');await pg.evaluate("l=>localStorage.setItem('gd-pref',JSON.stringify({look:l}))",look);await pg.reload();await pg.wait_for_timeout(1200)
+    await pg.goto(BASE+'/index.html');await pg.evaluate("l=>localStorage.setItem('gd-pref',JSON.stringify({look:l,pen:false}))",look);await pg.reload();await pg.wait_for_timeout(1200)
     gap=await pg.evaluate("()=>{const m=document.querySelector('.modes').getBoundingClientRect(),f=document.querySelector('.mfoot').getBoundingClientRect();return Math.round((f.top-m.bottom)/innerHeight*100)}")
     if gap>12:bad.append(f'menu leaves {gap}% of the page empty')
     await pg.screenshot(path=f'{OUT}/fam_{n}_{look}_menu.png')

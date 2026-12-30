@@ -6,6 +6,7 @@ Run from the repo root:
 - `node tests/season-sim.js` — 30 seasons: schedules, standings, playoff, issues list (should end with `issues 0`).
 - `node tests/dynasty-sim.js [years] [team] [staff]` — dynasty years: rosters, recruiting, coach, issues list.
 
+- `node tests/words.js [games]` — no broken words ("undefined", "NaN") in any play-by-play line, simmed or on the field.
 - `node tests/save-integrity.js` — damaged save list, two tabs, two signed-in devices, old saves, bad backup files.
 - `node tests/endzone-turnovers.js` — fumbles and interceptions in the end zones, on the field code and in the sim.
 - `node tests/gameplay-awards-fixes.js [seasons]` — late-game banners, kneeling, free plays, hurt stars on the ballots, 4th-year players, Coach of the Year split.

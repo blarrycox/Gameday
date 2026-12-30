@@ -6,7 +6,7 @@
    - Announcer clips: all saved in the background from voice/files.json, kept across versions until the clips change.
    - Fonts: saved the first time they load.
    - Google sign-in and synced saves need the internet; local saves work offline as always. */
-const V='0.22.1',CORE='gameday-core-'+V,FONT='gameday-fonts';
+const V='0.24.0',CORE='gameday-core-'+V,FONT='gameday-fonts';
 const JS=['teams','world','engine','sfx','field','kick','season','dynasty','awards','news','book','lz','firebase-config','store','app','quick','chal','create','hub','drive','phone','pad'];
 const FILES=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','voice/phon.json',
  ...['bed','roar1','roar2','roar3','band','drums','whistle'].map(n=>'sound/'+n+'.mp3'),

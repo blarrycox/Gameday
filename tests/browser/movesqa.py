@@ -122,6 +122,7 @@ async def run(b,n,look,parts):
     # tired backs in a real game
     r=await pg.evaluate("""()=>{App.pref.wd=false;const W=Season.newLeague({mode:'season',follow:'lsu'});App.startGame({A:Season.team(W,'uga'),H:Season.team(W,'lsu'),user:1,qlen:300,diff:2});const g=CFB.g;g.kick=false;g.poss=1;g.ball=20;g.down=1;g.togo=10;g.drive={team:1,start:20,plays:0,q:1,clock:300,ot:0};document.querySelectorAll('.venue,.ctoss').forEach(e=>e.remove());App._next();return !!g.T[1].t.roster.RB2}""")
     for k in range(9):
+      if await until("!!document.querySelector('#call [data-p=iz],#fYes')",9000) and await pg.query_selector('#fYes'):await tap('#fYes')  # a flag asks first
       if not await until("!!document.querySelector('#call [data-p=iz]')",9000):bad.append('game: no play sheet');break
       await pg.evaluate("()=>{const g=CFB.g;g.down=1;g.togo=10;g.ball=20;g.clock=250}")
       await tap('#call [data-p=iz]');await pg.wait_for_timeout(40);names.append(await pg.evaluate("()=>[Field.state.O.find(p=>p.pos==='RB').rk,(document.querySelector('#pBack')||{}).textContent]"))

@@ -34,7 +34,7 @@ function first(){
  if(root.classList.contains('tko'))return q('.tkr:not(.dead)')||q('button');
  if(root.classList.contains('xto'))return q('.xtk button')||q('.xtx');
  if(root.id==='hub')return q('#fNow button')||q('#hPlay')||q('#hBody .next')||q('#hBody .go')||q('#hBody button')||q('#hTabs [aria-selected=true]');
- return q('.mode')||q('.go')||q('button:not(.back):not([id$=Close]):not([data-x])')||q('button')}
+ return q('.mode')||q('.go')||q('.hgo')||q('button:not(.back):not([id$=Close]):not([data-x])')||q('button')}
 function put(e,scroll){cur=e||null;if(!e){sig='';rect=null;return}sig=sigOf(e);
  if(!/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))try{e.focus({preventScroll:true})}catch(x){}
  if(scroll!==false)show(e);rect=e.getBoundingClientRect()}
