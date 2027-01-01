@@ -29,6 +29,7 @@ Run from the repo root:
 - `node tests/sim/kicks.js` — played kicks against simmed odds by distance and wind, punts, corner kicks, blocks; ends `issues 0`.
 - `node tests/sim/books.js [seconds] [engine|field]` — the five kinds of offense against each other in sims, the computer running each on the field, and option plays kept or pitched (`PK=2` pitches later).
 - `node tests/sim/plans.js [seconds] [plan|chal]` — what a weekly game plan is worth, and how often each quick challenge is won by level.
+- `node tests/sim/feel.js [plays] [0..3]` — button mashing against human timing for each runner move. Mashing one button should never beat "no moves".
 - `node tests/sim/moves.js [plays] [part of a name]` — what each skill move is worth in the hands of a test player (pocket, pump fake, going up, runner moves, controlled defender). DIFF=0..3.
 - `node tests/sim/ret.js 400` — kickoff and punt returns on the real field code (avg gain, TDs, blocks). `WALL=1` makes the returner follow the wall.
 - `node tests/sim/heis.js` — Heisman odds for a Road to Glory QB.  `aw.js` — rating vs stats and awards.  `hw.js` — Heisman winners over 12 seasons.  `sweep.js` — how many awards one school wins.
@@ -49,6 +50,7 @@ Then start a server from the repo root: `python3 -m http.server 8765` and run, f
 - `seatqa.py [sizes]` — coach career: the Your seat card (job security trend, contract, Coach of the Year race, schools watching you) and signing a contract extension.
 - `dynqa.py` — dynasty flows.  `dyn2qa.py [sizes]` — deeper dynasty: injury report and rush back, transfer request, mood and chemistry, scouting trips, coordinator budget and contracts.  `formqa.py [sizes]` — defensive formations: personnel line, five formations, matchup text, field alignment, the call snaps.  `voteqa.py [sizes]` — awards voted after championship week: Heisman card during the bowls, envelope, full Awards tab (1st, 2nd and freshman teams) before the title game.  `rtgqa.py`, `rtg2.py`, `avqa.py`, `keepqa.py`, `s2qa.py`, `s2b.py` — Road to Glory (setup, high school, visits, suit up, 4th down, ceremony, portal, draft, save protection).
 - `deepqa.py` — flip, motion, hot routes, return wall, defender control.
+- `airqa.py [games] [show]` — the announcer between plays: plays whole games and checks that every line is true when he says it. `show` prints the script.
 - `voiceqa.py [sizes]` — recorded announcer: every clip exists, a game plays clips (not the device voice), Settings voice picker.
 - `syncqa.py` — synced saves with a stand-in Firebase (two devices share a pretend database).
 - `presqa.py [sizes] [teams]` — stadium welcome card, stadium looks, animated players, voices (spoken lines are listed).
