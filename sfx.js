@@ -83,10 +83,12 @@ window.SFX=(function(){
  function load(id){if(id in BUF)return Promise.resolve(BUF[id]);if(LOAD[id])return LOAD[id];const a=ctx();if(!a)return Promise.resolve(null);
   LOAD[id]=fetch('voice/'+id+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej)))
    .then(b=>BUF[id]=b,()=>BUF[id]=null);return LOAD[id]}
- function preload(ids){if(vmode!=='rec'||!on||!von)return;ids.forEach(id=>id&&load(id))}
+ /* a new game brings its own set of calls: let go of the last game's, they add up in memory */
+ function preload(ids){if(vmode!=='rec'||!on||!von)return;const keep=new Set(ids);for(const k in BUF)if(!keep.has(k)){delete BUF[k];delete LOAD[k]}ids.forEach(id=>id&&load(id))}
  function playBuf(b,pa){const a=ctx();if(!a)return;const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=pa?.85:.95;s.connect(g);g.connect(a.destination);
   s.onended=()=>{if(pa){if(rPa===s){rPa=null;if(rQ){const q=rQ;rQ=null;playBuf(q,true)}}}else if(rPbp===s)rPbp=null};
   if(pa)rPa=s;else rPbp=s;s.start()}
+ const PLAY=/^pbp\/(snap|deep|short|catch|juke|brk|sack|int|td|room|inc|fum|first|free|fs|rgh|hold|pi)\d/;/* calls during a play go stale fast; lines between plays can wait for the clip */
  function playRec(id,text,pa){const go=b=>{if(!b){devSpeak(text,pa?'pa':'pbp');return}
    if(pa){if(rPa){if(!rQ)rQ=b;return}playBuf(b,true)}
    /* a line that's playing finishes: only a big moment may cut in, and a minor call that would overlap is simply skipped */
@@ -94,7 +96,7 @@ window.SFX=(function(){
   if(id in BUF){go(BUF[id]);return}
   /* not loaded yet: wait a moment for it (the stadium welcome), else say it with the device voice */
   /* never swap to the device voice mid-game just because a clip is slow: a late play-by-play line is dropped (it would be stale anyway) */
-  let done=false;const t=setTimeout(()=>{if(!done){done=true;if(pa)devSpeak(text,'pa')}},pa?1500:600);
+  let done=false;const t=setTimeout(()=>{if(!done){done=true;if(pa)devSpeak(text,'pa')}},pa?1500:PLAY.test(id)?600:2500);
   load(id).then(b=>{if(done)return;done=true;clearTimeout(t);go(b)})}
  function speak(text,who,id){if(!on||!von||!text||away)return;
   if(vmode==='rec'&&id){playRec(id,text,who==='pa');return}
@@ -112,6 +114,6 @@ window.SFX=(function(){
  /* iPhone only lets a page speak after a tap: say nothing once on the first tap */
  function voiceUnlock(){if(!SS)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;SS.speak(u)}catch(e){}}
  function setVoice(n){if(n==='@rec'){vmode='rec'}else{vmode='dev';vname=n||'';try{localStorage.setItem('gd-vname',vname)}catch(e){}vs=[];pickVoices()}try{localStorage.setItem('gd-vmode',vmode)}catch(e){}}
- return {pause,resume,_state:()=>ac?ac.state:'none',speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,band,_rs:()=>Object.keys(RS).filter(k=>RS[k]).join(),_amb:()=>!!(amb&&amb.rec),hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();rall();voiceUnlock()},
+ return {busy:()=>!!(rPbp||rPa),pause,resume,_state:()=>ac?ac.state:'none',speak,preload,get vmode(){return vmode},hush,voiceUnlock,voiceList:()=>voiceList().map(v=>({n:v.name,good:vscore(v)>=100})),setVoice,get vname(){return vs[0]?vs[0].name:''},get voice(){return von},set voice(v){von=!!v;try{localStorage.setItem('gd-voice',von?'on':'off')}catch(e){};if(!von)hush()},level,whistle,crowd,band,_rs:()=>Object.keys(RS).filter(k=>RS[k]).join(),_amb:()=>!!(amb&&amb.rec),hit,whoosh,kick,catch:catchS,ambient,roar,unlock(){ctx();rall();voiceUnlock()},
   get on(){return on},set on(v){on=!!v;try{localStorage.setItem('gd-sound',on?'on':'off')}catch(e){};if(!on){hush();if(ac)ac.suspend().catch(()=>{})}else ctx()}};
 })();

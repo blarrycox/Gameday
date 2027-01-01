@@ -850,7 +850,67 @@ const CALLS={snap:["Here's the snap","Takes the snap","Snap, and we're off"],dee
  sack:['Sacked!','Brought down in the backfield!','Got him!'],int:['Picked off!','Intercepted!',"That's a turnover!"],td:['Touchdown!',"He's in!",'Six points!','Into the end zone!'],
  room:["He's got room!",'Daylight!','Off to the races!','Nobody in front of him!'],inc:['Incomplete.','Falls incomplete.','No good.'],fum:['Fumble!','Ball is out!'],free:["Flag on the play. It's a free play!",'He jumped! Free play!'],fs:['False start on the offense.','Somebody moved early. False start.'],rgh:['Flag! Roughing the passer!','He hit him late! Roughing the passer!'],
  hold:['Flag on the play. Holding.',"Holding. That one's coming back."],pi:['Flag! Pass interference!','Flag downfield. Pass interference.'],first:['First down.','Moves the chains.','That will move the sticks.']};
-function say(k,extra){const a=CALLS[k];if(!a||!st||rp)return;const i=Math.floor(R()*a.length);st.call={txt:a[i]+(extra?' '+extra:''),t:1.8};try{hooks.call&&hooks.call(k,st.call.txt,'pbp/'+k+i)}catch(e){}}
+/* more ways to say each call. Clips are numbered in this order (voice/pbp/<call><n>.mp3): only ever add at the end */
+const MORE={snap:["Ball is snapped","He's got it","Shotgun snap is good","And away we go"],
+ deep:["Launches it!","He's going for it all!","Throws it up for grabs!","Winds up and lets it go!"],
+ short:["Gets it out quick","Over the middle","Looks, and throws","Rifles it in there"],
+ catch:["What a grab!","Pulls it down!","He's got it!","Right in his hands!","Snags it!"],
+ juke:["Oh, what a move!","He left him standing there!","Broke his ankles!","Nice little sidestep!"],
+ brk:["He won't go down!","Runs right through him!","Keeps his feet!","Still going!","Bounces off the tackle!"],
+ sack:["Down goes the quarterback!","Nowhere to go!","They got home!","Swallowed him up!","What a rush!"],
+ int:["It's intercepted!","Oh no, the defense has it!","Stepped right in front of it!","He threw it right to them!"],
+ td:["He scores!","He's in for the touchdown!","That's a touchdown!","Put six on the board!","He will not be caught!","They punch it in!"],
+ room:["Look at him go!","He's turned the corner!","There's a hole!","He's loose!","Goodbye!"],
+ inc:["Couldn't connect.","That one hits the turf.","Out of reach.","Nobody home.","Just missed him."],
+ fum:["Loose ball!","He lost it!","It's on the ground!"],
+ first:["Fresh set of downs.","That's enough for the first.","Keeps the drive alive.","And the drive goes on."],
+ free:["Defense jumped. Take a shot!"],
+ fs:["Flag. He left early."],
+ rgh:["Late hit on the quarterback!"],
+ hold:["Got a handful of jersey. Holding."],
+ pi:["Too much contact. That's interference."]};
+for(const k in MORE)CALLS[k].push(...MORE[k]);
+/* said between plays, about the game itself: app.js airTick picks the moment */
+Object.assign(CALLS,{open:["Welcome in, everybody. We've got a good one today.","The teams are ready, and so are we. Let's play football.","There's nothing like college football. Let's get to it.","You can feel it in the building. Here we go."],
+ riv:["These two teams do not like each other.","Throw out the records. This is a rivalry game.","This one means a little more.","They've been waiting all year for this one."],
+ red:["They're knocking on the door.","Into the red zone now.","Time to finish the drive.","They're in scoring range."],
+ goal:["First and goal.","They are inches away.","The defense has its back against the wall."],
+ third:["Big third down here.","Third and long. Tough spot.","The defense needs a stop right here."],
+ fourth:["Fourth down, and they're going for it!","They're keeping the offense out there!","Gutsy call. They're going for it."],
+ stop:["They came up short!","The defense holds!","Turnover on downs! What a stand!"],
+ threeout:["Three and out.","The defense gets off the field in a hurry.","Nothing doing on that drive."],
+ fgood:["The kick is up, and it is good!","Right down the middle!","He drills it!"],
+ fbad:["No good! He missed it!","The kick is off the mark.","Oh, he pushed it!"],
+ block:["It's blocked!","They got a hand on it!"],
+ punt:["They'll punt it away.","The punt team is on.","They'll play the field position game."],
+ lead:["And we have a new leader!","They take the lead!","The lead has changed hands!"],
+ tie:["We are all tied up!","It's a brand new ball game!","Tie game!"],
+ close:["This one is coming down to the wire.","One score game. Somebody has to make a play.","You could not ask for a better finish.","Every snap matters now."],
+ back:["Don't look now, but here they come!","They are right back in this game!","What a comeback this is turning into!"],
+ run:["It's all one way right now.","This one is getting out of hand.","They are rolling."],
+ upset:["We may have an upset brewing!","Nobody saw this coming!","The underdogs are hanging around."],
+ two:["Under two minutes to play.","Here's where games are won.","Two minute drill. Here we go."],
+ half:["And that'll do it for the first half.","We've reached halftime."],
+ thirdq:["Second half is under way.","Let's see who made the better adjustments."],
+ ot:["We are going to overtime!","Free football!"],
+ bigrun:["What a run that was!","That's how you move the football.","He found a seam, and he was gone."],
+ bigpass:["That was a beautiful throw.","You can't defend that any better. Perfect ball.","What a throw, and what a catch."],
+ hot:["He can't miss right now.","This quarterback is dialed in.","He's picking them apart."],
+ press:["That pass rush is getting to him.","He's taken a beating back there.","They have got to protect him better."],
+ mix:["They keep going back to the same well.","The defense was sitting on that one.","Might be time to mix it up."],
+ rain:["It is a sloppy one out there.","Tough night to hang on to the football."],
+ snow:["Look at this snow coming down!","This is football weather right here."],
+ win:["And that's the ball game!","It's all over!","That'll do it. What a game."],
+ winclose:["They survive! What a finish!","It is over! They held on!"],
+ winup:["How about that! They pulled the upset!","Nobody gave them a chance, and they won it!"],
+ winback:["They came all the way back to win it!","What a comeback! It's over!"],
+ winbig:["That was total domination.","A statement win, from start to finish."]});
+const PLAYC=new Set(Object.keys(MORE));
+/* each game uses five versions of every play call (a phone can't hold them all in memory), and never the same one twice running */
+let airS={},airL={};
+function airSet(){airS={};airL={};const ids=[];for(const k of PLAYC){const a=CALLS[k].map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}airS[k]=a.slice(0,5);ids.push(...airS[k].map(i=>'pbp/'+k+i))}return ids}
+function pickCall(k,only){const a=only||airS[k]||CALLS[k].map((_,i)=>i),b=a.length>1?a.filter(i=>i!==airL[k]):a;return airL[k]=b[Math.floor(R()*b.length)]}
+function say(k,extra){const a=CALLS[k];if(!a||!st||rp)return;const i=pickCall(k);st.call={txt:a[i]+(extra?' '+extra:''),t:1.8};try{hooks.call&&hooks.call(k,st.call.txt,'pbp/'+k+i)}catch(e){}}
 function scramble(){
  if(!st||st.phase!=='live'||st.play.k!=='pass'||st.ball.by!==st.qb||st.ball.state!=='held'||st.carrier)return;
  st.carrier=st.qb;st.steer=null;st.steerDefault=null;yacBlocks(st.qb);
@@ -1825,5 +1885,5 @@ let cpuSpd=1.35,paused=false;function pause(v){paused=!!v}
 function setCpuSpeed(v){cpuSpd=+v||1.35}
 /* time of day: day, gold (late-afternoon sun), dusk (sun down, lights on), night. Day and gold paint the stadium in daylight; dusk and night light it */
 function setTime(v){tod=['day','gold','dusk','night'].includes(v)?v:'night';const nd=tod==='day'||tod==='gold'?'day':'night';if(nd!==dayT){dayT=nd;fcache=null}}
-return {famOf,recolor,SKIN,kit,tod:()=>dayT,BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */callOut:k=>{const a=CALLS[k];if(!a)return;const i=Math.floor(R()*a.length);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
+return {famOf,recolor,SKIN,kit,tod:()=>dayT,BOOKS,bookOf,inBook,pitch,canPitch,optLive:()=>!!optRB(),_deadTick:deadTick,learn,sleep:v=>{asleep=!!v;wake()},setVis:v=>{vis=!!v;wake()},_run:()=>!!raf,/* an announcer line with no play on the field */airSet,callOut:(k,only)=>{const a=CALLS[k];if(!a)return;const i=pickCall(k,only);try{hooks.call&&hooks.call(k,a[i],'pbp/'+k+i)}catch(e){}},_off:offside,_end:end,_fs:falseStart,_rough:()=>roughing(st.t,1),free:()=>!!(st&&st.free),sayFlag:k=>say(k),setBack,newGame(){heat={};pumpH=0},letters,_scr:(x,y)=>{const q=proj(X(x),Y(y));return [(q[0]-zfx)*zf+zfx,(q[1]-zfy)*zf+zfy]},_figs:fn=>{const k=[cx,dpr];fn({set:(c,d)=>{cx=c;dpr=d},figure,kit,SKIN,football,back:()=>{[cx,dpr]=k}});[cx,dpr]=k},setBoard,setUniform,_spr:()=>sprC.size,_q:()=>qS,setWind,setCover:v=>{uiCover=v||0},setCam:v=>{camMode=v==='flat'?'flat':'3d'},helmet,colors:id=>{const H=HEL[id];return H?[H[1],H[0],H[2]].filter(Boolean):[]},fxTest:(c)=>{confetti([c,"#ffffff",c,"#ffd21f"]);if(st)burst(st.los!=null?MID:0,st.los||50,14,1.5)},callIds:()=>Object.entries(CALLS).flatMap(([k,a])=>a.map((_,i)=>"pbp/"+k+i)),setVenue,rockCrowd,standsShot,setCtl,ctlOn:()=>!!(st&&st.ctl),retDir:()=>st&&st.mode==='ret'?st.retDir:0,setFlip,flipped:()=>!!(st&&st.flip),hotRoute,receivers,motion,motionUsed:()=>!!(st&&st.motion),HOT,pause,setCpuSpeed,stiff,_st:()=>st,setTime,runOut,cpuRun,isCpu,setAim,throwSpot,setPad,padSteer,padThrow,padTick,padPos,inPocket,replaying:()=>!!rp,skipReplay:()=>{if(rp)rp.done()},paused:()=>paused,hasReplay,replay,ret,fairCatch,mode:()=>st&&st.mode,tick:dt=>{if(st&&st.phase==="live")(st.mode==="ret"?updRet:update)(dt)},setDiff,setWeather,init,setup,setPlay,snap,scramble,throwAway,juke,spin,truck,hurdle,dive,pocket,pump,goUp,canGo,dMode,switchD,bigHit,playBall,rushMove,qbRun:()=>!!(st&&st.carrier&&st.carrier===st.qb&&st.mode!=='ret'),ctlBlocked:()=>!!(st&&st.ctl&&blockerOf(st.ctl)),idle,clear,PLAYS,COV,RT,OFF,ELIG,get phase(){return st?st.phase:null},get state(){return st}};
 })();
