@@ -657,7 +657,7 @@ function pick(d,x,y){sfx('crowd',.8);d.reach=.35;st.ball={state:'held',by:d};
 }
 function runCarrier(p,dt){
  if(st.ai)aiSteer(p);
- const sp=p.spd*(st.slow>0?.7:1)*(st.spin>0?.82:1)*(st.truck>0?.94:1);
+ const sp=p.spd*(st.slow>0?.7:1)*(st.spin>0?.82:1)*((st.truck>0||st.stiff>0)&&!st.mvOn?.76:st.truck>0?.94:1);
  /* laid out for the pylon or a last yard, or up in the air over a tackler: no steering until he lands */
  if(st.dv||st.hurd>0){const D=st.dv;if(D){p.vx=D.dx*D.v;p.vy=D.dy*D.v;D.t-=dt}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.y>=100)return finishRun(p,'td');if(p.x<0||p.x>W){p.x=clamp(p.x,0,W);return finishRun(p,'oob')}if(D&&D.t<=0){burst(p.x,p.y,10,.7);return finishRun(p,'dive')}return}
  /* your finger: he runs to where it is, cutting back or even giving ground if you drag behind him */

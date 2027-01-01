@@ -203,7 +203,7 @@ function airTick(){const g=E.g,c=air;if(!g||!c||cur&&cur.prac)return;
  c.seen=g.log.length;const once=k=>!c.said[k]&&(c.said[k]=1),Q=[],add=(p,k,only)=>Q.push([p,k,only]);
  for(const i of [0,1])c.def[i]=Math.max(c.def[i],g.T[1-i].pts-g.T[i].pts);
  if(L)c.L=L;
- if(watchFast){return}
+ if(watchFast){c.pts=A.pts+H.pts;c.pl+=N.length;for(const i of [0,1]){c.att[i]=g.T[i].att;c.cmp[i]=g.T[i].cmp}c.hot=0;return}/* skipped ahead: keep up, say nothing */
  if(g.over){if(once('over')&&!cur.chal){const w=lead;airSay(w===dog?'winup':c.def[w]>=14?'winback':ab<=7?'winclose':ab>=28?'winbig':'win',900,ab>10&&ab<28?[0,1]:null)}return}
  const txt=N.map(l=>l.text).join(' ');
  if(g.ot){if(once('ot'))add(9,'ot')}
