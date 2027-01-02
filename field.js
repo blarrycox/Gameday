@@ -1238,7 +1238,8 @@ function loop(ts){
 const CELE=['spike','jump','spin','leap','huddle','point','flex','dance','roof','salute','slide','bump','bow'];
 function celebrate(dt){
  const C=st.cele,c=C.who;C.t+=dt;const t=C.t,mates=st.O.filter(p=>p!==c);
- mates.forEach((p,i)=>{if(t<.35){p.vx=p.vy=0;return}const a=i/mates.length*Math.PI*2,r=C.kind==='huddle'?1.7:2.8;
+ if(C.kind==='bump'&&!C.m){/* whoever is closest comes flying in; nobody near, and he jumps for joy instead */const m=mates.filter(p=>!p.ol&&!p.fall).sort((a,b)=>hyp(a.x-c.x,a.y-c.y)-hyp(b.x-c.x,b.y-c.y))[0];if(m&&hyp(m.x-c.x,m.y-c.y)<9){C.m=m;C.d=m.x<c.x?-1:1}else C.kind='jump'}
+ mates.forEach((p,i)=>{if(p===C.m)return;if(t<.35){p.vx=p.vy=0;return}const a=i/mates.length*Math.PI*2,r=C.kind==='huddle'?1.7:2.8;
   moveTo(p,c.x+Math.cos(a)*r,c.y+Math.sin(a)*r*.85-(C.kind==='huddle'?0:1.2),5.5,fdt);
   p.hop=C.kind==='huddle'&&hyp(p.x-c.x,p.y-c.y)<2.4?Math.abs(Math.sin(t*7+i))*.22:0});
  for(const d of st.D){d.vx*=.85;d.vy*=.85;d.y-=.4*dt}
@@ -1249,7 +1250,7 @@ function celebrate(dt){
   if(C.ball){const B=C.ball;B.vh-=40*dt;B.h+=B.vh*dt;if(B.h<0){B.h=0;B.vh=Math.abs(B.vh)*.5;if(B.vh<1.5)B.vh=0;B.x+=.35;B.y+=.15}}}
  else if(C.kind==='dance'){c.vx=c.vy=0;if(C.x0==null)C.x0=c.x;c.x=C.x0+Math.sin(t*6)*.45;c.hop=Math.abs(Math.sin(t*12))*.08}
  else if(C.kind==='slide'){/* to his knees, sliding across the paint */if(C.x0==null){C.x0=c.x;C.d=c.x<MID?1:-1}c.vx=c.vy=0;const q=clamp((t-.15)/.7,0,1);c.x=C.x0+C.d*3.2*(1-(1-q)*(1-q));if(q>0&&q<.9&&R()<dt*40)parts.push({x:c.x,y:c.y,z:0,vx:C.d*rand(1,3),vy:rand(-1,1),vz:rand(1,4),l:.35,c:'#3f8a3f'})}
- else if(C.kind==='bump'){/* chest bump with the first man there */c.vx=c.vy=0;const m=C.m||(C.m=mates.filter(p=>!p.ol).sort((a,b)=>hyp(a.x-c.x,a.y-c.y)-hyp(b.x-c.x,b.y-c.y))[0]);if(m){const d=m.x<c.x?-1:1;if(C.b0==null){moveTo(m,c.x+d*.95,c.y,9,dt);if(hyp(m.x-c.x-d*.95,m.y-c.y)<.3)C.b0=t}else{m.x=c.x+d*.95;m.y=c.y;m.vx=m.vy=0;const q=(t-C.b0)%1.1;m.hop=c.hop=q<.5?Math.sin(q/.5*Math.PI)*.45:0}}}
+ else if(C.kind==='bump'){/* chest bump */c.vx=c.vy=0;const m=C.m,d=C.d;if(C.b0==null){moveTo(m,c.x+d*1.5,c.y,9,dt);if(hyp(m.x-c.x-d*1.5,m.y-c.y)<.5)C.b0=t}else{m.x=c.x+d*1.5;m.y=c.y;m.vx=m.vy=0;const q=(t-C.b0)%1.1;m.hop=c.hop=q<.5?Math.sin(q/.5*Math.PI)*.45:0}}
  else if(C.kind==='roof'||C.kind==='salute'||C.kind==='bow'){c.vx=c.vy=0;c.hop=0}
  else if(C.kind==='point'||C.kind==='flex'){c.vx=c.vy=0;c.hop=0}
  else{c.vx=c.vy=0;c.hop=Math.abs(Math.sin(t*7))*.25}
@@ -1581,7 +1582,7 @@ function drawPlayer(p,k){
    cx.strokeStyle=`rgba(255,255,255,${k*w})`;cx.lineWidth=Math.max(1,s*.18*q2);cx.beginPath();cx.moveTo(x1,y1-u*.9);cx.lineTo(x2,y2-u*.9);cx.stroke()}cx.restore()}
  const str=clamp(sp/7,0,1);
  /* going down: he tips over with gravity and hits the grass; afterwards he pushes himself back up instead of popping up */
- const fl=p.fall||p.dive;if(fl){fl.t=Math.min(fl.t+(st.phase==='replay'?fdt*.5:fdt),1);const T=fl.k==='arm'&&!p.dive?.5:p.dive?.26:.36,q=Math.min(1,fl.t/T);p._fa=fl.a;p._tk=fl.k;p._tm=fl.m;p._fk=Math.max(p._fk||0,p.dive?Math.pow(q,1.25)*.96:Math.pow(q,1.6)*.97)}
+ const fl=p.fall||p.dive;if(fl){p.ck=p.rx=null;/* a man on the ground is done with his catch */fl.t=Math.min(fl.t+(st.phase==='replay'?fdt*.5:fdt),1);const T=fl.k==='arm'&&!p.dive?.5:p.dive?.26:.36,q=Math.min(1,fl.t/T);p._fa=fl.a;p._tk=fl.k;p._tm=fl.m;p._fk=Math.max(p._fk||0,p.dive?Math.pow(q,1.25)*.96:Math.pow(q,1.6)*.97)}
  else if(p._fk>0)p._fk=Math.max(0,p._fk-fdt*2.4);
  const fk=p._fk||0,lie=fk;
  /* which way he shows: screen "up" (math angle +90°) is away from you, so you see his back */
@@ -1617,7 +1618,7 @@ function drawPlayer(p,k){
  if(carry)F.hands[1]=[.33,.26,-.4];
  if(fk){/* on his way down, on the grass, or getting back up */
   const up=!fl;F.fk=fk;F.fdx=X(p.x+Math.cos(p._fa))-X(p.x);F.fdy=Y(p.y-Math.sin(p._fa))-Y(p.y);{const n=Math.hypot(F.fdx,F.fdy)||1,x0=F.fdx/n;F.fdx=Math.abs(x0)<.72?(x0||(id%2?1:-1))<0?-.72:.72:x0;F.fdy=Math.sign(F.fdy)*Math.sqrt(1-F.fdx*F.fdx)}/* nobody falls straight away from the camera, where he'd look squashed */
-  const w=id%3*.12,tk=up?null:p._tk,air=Math.sin(Math.min(1,fk)*Math.PI),hit=p===(st.carrier||0)||carry;F.lean=up?.5*fk:.12;F.hop=0;
+  const w=id%3*.12,tk=up?null:p._tk,air=Math.sin(Math.min(1,fk)*Math.PI);F.lean=up?.5*fk:.12;F.hop=0;
   F.legs=[[.5-w,.75+w,.12],[-.12+w,.35+w*2,.1]];
   F.hands=p.dive?[[-.26,.24,.66],[.26,.24,.62]]:up?[[-.4,.42,-.3],[.4,.42,-.3]]:[[-.62,.3,.2+w],[.6,.34,.05-w]];
   if(tk&&p.dive){
