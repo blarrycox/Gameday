@@ -44,8 +44,8 @@ async def wait(pg,js,ms=9000):
         await pg.wait_for_timeout(100)
     return False
 CALL="!!document.querySelector('#call [data-p=iz]')&&!document.querySelector('#stage .tip,#stage .venue,#stage .ctoss')"
-async def to_call(P,bad,ms=60000,want=CALL):
-    """get back to the play sheet pressing only X, the way someone holding a controller would"""
+async def to_call(P,bad,ms=180000,want=CALL):
+    """get back to the play sheet pressing only X, the way someone holding a controller would (the other team can open with a 15-play drive, so allow a few minutes)"""
     pg=P.pg
     for i in range(ms//300):
         if await pg.evaluate(want):
